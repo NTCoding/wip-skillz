@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Icon } from '../icon/icon'
+import { OutboxFooter } from '../outbox-message/outbox-message'
 import './decision-card.css'
 
 // A round of changes that Nick has asked the agent to make on a decision. A round without an
@@ -34,6 +35,7 @@ interface DecisionCardProps {
   readonly showFields?: boolean
   // The rounds of changes that Nick has requested, oldest first
   readonly reviews?: readonly DecisionCardReview[] | undefined
+  readonly onRemoveFromOutbox?: (() => Promise<void>) | undefined
   readonly children?: ReactNode
 }
 
@@ -47,6 +49,7 @@ export function DecisionCard({
   answer,
   showFields = true,
   reviews = [],
+  onRemoveFromOutbox,
   children,
 }: DecisionCardProps) {
   const answered = answer !== undefined
@@ -107,6 +110,9 @@ export function DecisionCard({
             </li>
           ))}
         </ol>
+      )}
+      {answered && onRemoveFromOutbox !== undefined && (
+        <OutboxFooter onRemove={onRemoveFromOutbox} />
       )}
       {children}
     </section>

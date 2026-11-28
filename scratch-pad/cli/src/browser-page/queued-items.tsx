@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { type QueuedComment, type QueuedItem } from './api-responses'
+import { type Answer, type QueuedComment, type QueuedItem } from './api-responses'
 import {
   MarginCard,
   MarginMarker,
@@ -52,6 +52,30 @@ export function queuedRepliesTo(
     (item): item is Extract<QueuedItem, { readonly kind: 'reply' }> =>
       item.kind === 'reply' && item.thread === id,
   )
+}
+
+export function queuedCommentsOnPage(outbox: readonly QueuedItem[], page: string): QueuedComment[] {
+  return outbox.filter(
+    (item): item is QueuedComment => item.kind === 'comment' && item.page === page,
+  )
+}
+
+export function queuedDecisionsOnPage(
+  outbox: readonly QueuedItem[],
+  page: string,
+  choices: ReadonlyMap<string, Answer>,
+): {
+  readonly answers: ReadonlyMap<string, Answer>
+  readonly numbers: ReadonlyMap<string, number>
+} {
+  const queued = outbox.filter(
+    (item): item is Extract<QueuedItem, { readonly kind: 'decision' }> =>
+      item.kind === 'decision' && item.page === page,
+  )
+  return {
+    answers: new Map([...choices, ...queued.map((item) => [item.decision, item.answer] as const)]),
+    numbers: new Map(queued.map((item) => [item.decision, item.number])),
+  }
 }
 
 // Returns true while Nick edits an item in the outbox. It also returns the function that the

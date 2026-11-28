@@ -3,6 +3,7 @@ import { Icon } from '../icon/icon'
 import { IconButton } from '../icon-button/icon-button'
 import { MarginCard } from '../margin-card/margin-card'
 import { MarginMarker } from '../margin-marker/margin-marker'
+import { OutboxFooter } from '../outbox-message/outbox-message'
 import './margin-decision.css'
 
 // A decision that Nick has answered is shown in the margin beside its question rather than in the
@@ -21,6 +22,7 @@ interface MarginDecisionProps {
   readonly context: readonly string[]
   readonly open: boolean
   readonly onToggle: () => void
+  readonly onRemoveFromOutbox?: (() => Promise<void>) | undefined
 }
 
 interface DecisionContentProps extends Omit<MarginDecisionProps, 'open' | 'onToggle'> {
@@ -65,6 +67,9 @@ function DecisionContent(props: DecisionContentProps) {
         {fullSize && <Icon name="check" />}
         Nick&apos;s answer: {props.answer}
       </p>
+      {props.onRemoveFromOutbox !== undefined && (
+        <OutboxFooter onRemove={props.onRemoveFromOutbox} />
+      )}
     </>
   )
 }

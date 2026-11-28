@@ -8,6 +8,7 @@ import {
   type ContentsEntry,
   type DecisionPageState,
 } from './design-system/design-system'
+import { removeQueuedDecision } from './page-element-context'
 import { type PageElementContext } from './page-elements'
 
 type DecisionOnPage = ViewedPage['decisions'][number]
@@ -129,6 +130,7 @@ function pageDecisionElement(element: Element, key: Key, context: PageElementCon
         answer={answer === undefined ? undefined : answerLabel(decision, answer)}
         showFields={false}
         reviews={decision?.reviews}
+        onRemoveFromOutbox={removeQueuedDecision(id, decision, context)}
       >
         {open && <DecisionForm id={id} options={decision?.options} actions={context} />}
       </DecisionCard>

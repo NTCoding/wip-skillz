@@ -153,9 +153,7 @@ describe('the outbox on a page', () => {
       within(card('Comment c-1')).getByRole('textbox', { name: 'Write a reply…' }),
       'Can a shop ask for 10?',
     )
-    await userEvent.click(
-      within(card('Comment c-1')).getByRole('button', { name: 'Outbox' }),
-    )
+    await userEvent.click(within(card('Comment c-1')).getByRole('button', { name: 'Outbox' }))
 
     expect(queueReply).toHaveBeenCalledWith('c-1', 'Can a shop ask for 10?')
     expect(replyToThread).not.toHaveBeenCalled()
@@ -182,9 +180,7 @@ describe('the outbox on a page', () => {
       within(card('Grammar / tone g-1')).getByRole('textbox', { name: 'Write a reply…' }),
       'And the tone?',
     )
-    expect(
-      within(card('Grammar / tone g-1')).queryByRole('button', { name: 'Outbox' }),
-    ).toBeNull()
+    expect(within(card('Grammar / tone g-1')).queryByRole('button', { name: 'Outbox' })).toBeNull()
   })
 
   it('shows the queued comments of this page and the queued replies to its threads after a reload', async () => {
