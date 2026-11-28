@@ -114,6 +114,7 @@ export function MessageBox({
           )}
           <Button
             variant="primary"
+            icon={submitLabel === 'Outbox' ? 'plus' : undefined}
             onClick={() => {
               void submit()
             }}
