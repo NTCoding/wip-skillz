@@ -10,6 +10,8 @@ export type PageContext = Omit<
   | 'onRequestDecisionChanges'
   | 'onCommentOnBlock'
   | 'answersOnThisPage'
+  | 'queuedDecisions'
+  | 'onRemoveQueuedItem'
 >
 
 type AnswerDecision = (id: string, page: string, answer: Answer) => Promise<void>
@@ -26,6 +28,25 @@ interface ElementEvents {
   readonly answered: (id: string, choice: Answer) => void
 }
 
+export function queuedDecisionField(
+  id: string,
+  decision: ViewedPage['decisions'][number] | undefined,
+  context: Pick<PageElementContext, 'queuedDecisions'>,
+): { readonly queuedNumber?: number } {
+  const number = decision?.answer === undefined ? context.queuedDecisions?.get(id) : undefined
+  return number === undefined ? {} : { queuedNumber: number }
+}
+
+export function removeQueuedDecision(
+  id: string,
+  decision: ViewedPage['decisions'][number] | undefined,
+  context: Pick<PageElementContext, 'queuedDecisions' | 'onRemoveQueuedItem'>,
+): (() => Promise<void>) | undefined {
+  const { queuedNumber } = queuedDecisionField(id, decision, context)
+  const remove = context.onRemoveQueuedItem
+  return queuedNumber !== undefined && remove !== undefined ? () => remove(queuedNumber) : undefined
+}
+
 // Without answerDecision, the page is read only, so Nick can't comment on a block or answer a
 // decision.
 export function elementContextOf(
@@ -35,11 +56,15 @@ export function elementContextOf(
   answerDecision: AnswerDecision | undefined,
   changeRequests: DecisionChangeRequests | undefined,
   events: ElementEvents,
+  queuedDecisions?: ReadonlyMap<string, number>,
+  onRemoveQueuedItem?: (number: number) => Promise<void>,
 ): PageElementContext {
   return {
     ...context,
     page,
     answersOnThisPage: choices,
+    queuedDecisions,
+    onRemoveQueuedItem,
     onCommentOnBlock:
       answerDecision === undefined
         ? undefined

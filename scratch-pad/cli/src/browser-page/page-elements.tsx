@@ -25,6 +25,7 @@ import {
 import { DecisionForm } from './decision-form'
 import { canBeAnswered, decisionPageElement } from './decision-page-elements'
 import { opensAnotherSite } from './other-site-link'
+import { queuedDecisionField, removeQueuedDecision } from './page-element-context'
 import { taskLabel, taskReferenceScheme, type FindTask } from './task-references'
 
 export interface PageElementContext {
@@ -39,6 +40,8 @@ export interface PageElementContext {
   readonly onRequestDecisionChanges: ((id: string, reason: string) => Promise<void>) | undefined
   readonly onCommentOnBlock: ((lines: string) => void) | undefined
   readonly answersOnThisPage: ReadonlyMap<string, Answer>
+  readonly queuedDecisions?: ReadonlyMap<string, number> | undefined
+  readonly onRemoveQueuedItem?: ((number: number) => Promise<void>) | undefined
   readonly findTask: FindTask
 }
 
@@ -116,6 +119,7 @@ export interface AnsweredDecision {
   readonly alternative: ReactNode
   readonly pick: ReactNode
   readonly answer: string
+  readonly queuedNumber?: number | undefined
   readonly context: readonly string[]
 }
 
@@ -155,6 +159,7 @@ function answeredDecisionOf(
     blockLines: element.getAttribute('data-lines') ?? undefined,
     ...decisionFields(element, context),
     answer: answerText(answer),
+    ...queuedDecisionField(id, decision, context),
     context: above
       .slice(0, headingIndex)
       .filter((each) => each.tagName === 'P')
@@ -200,6 +205,7 @@ function decisionElement(element: Element, key: Key, context: ConversionContext)
         pick={fields.pick}
         answer={answer === undefined ? undefined : answerText(answer)}
         reviews={decision?.reviews}
+        onRemoveFromOutbox={removeQueuedDecision(id, decision, context)}
       >
         {warnings.map((warning, index) => nodeElement(warning, index, context))}
         {answerable && <DecisionForm id={id} actions={context} />}

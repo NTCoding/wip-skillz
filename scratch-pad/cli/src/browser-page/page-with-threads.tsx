@@ -24,6 +24,8 @@ import {
 import { shownTime } from './message-time'
 import {
   queuedCommentItems,
+  queuedCommentsOnPage,
+  queuedDecisionsOnPage,
   queuedItemMessage,
   queuedKey,
   queuedRepliesTo,
@@ -246,13 +248,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   const shownThreads = useMemo(() => withPostedThreads(threads, posted), [threads, posted])
   const placed = useMemo(() => placeThreads(body, shownThreads), [body, shownThreads])
   const placedQueued = useMemo(
-    () =>
-      placeThreads(
-        body,
-        props.outbox.filter(
-          (item): item is QueuedComment => item.kind === 'comment' && item.page === page.page,
-        ),
-      ),
+    () => placeThreads(body, queuedCommentsOnPage(props.outbox, page.page)),
     [body, props.outbox, page.page],
   )
   // Only Nick's own resolve returns a resolved thread. In a wide reading column, the card of that
@@ -292,10 +288,11 @@ export function PageWithThreads(props: PageWithThreadsProps) {
     setDraft(undefined)
   }
   const { draftMode } = props
+  const queuedDecisions = queuedDecisionsOnPage(props.outbox, page.page, choices)
   const elementContext = elementContextOf(
     context,
     page,
-    choices,
+    queuedDecisions.answers,
     draftMode ? actions?.queueDecision : actions?.answerDecision,
     actions,
     {
@@ -303,10 +300,12 @@ export function PageWithThreads(props: PageWithThreadsProps) {
       answered: (id, choice) => {
         if (!draftMode) {
           setChoices((current) => new Map([...current, [id, choice]]))
-          setActive(id)
         }
+        setActive(id)
       },
     },
+    queuedDecisions.numbers,
+    actions?.removeQueuedItem,
   )
   const decisions = answeredDecisions(elementContext, body)
   const toggle = (key: string): void => {
@@ -318,6 +317,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
     decisions,
     draft === undefined ? active : undefined,
     toggle,
+    actions?.removeQueuedItem,
   )
   const items: MarginItem[] = placed.map(({ thread, blockLines, textChanged }) => ({
     key: thread.id,

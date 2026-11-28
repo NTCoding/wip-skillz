@@ -19,19 +19,15 @@ interface OutboxMessageProps {
   readonly onEditingChange: (editing: boolean) => void
 }
 
-export function OutboxMessage(props: OutboxMessageProps) {
-  const { label, text, onEdit, onRemove } = props
-  const [editing, setEditing] = useState(false)
+interface OutboxFooterProps {
+  readonly onRemove: () => Promise<void>
+  readonly showActions?: boolean
+  readonly onEdit?: (() => void) | undefined
+}
+
+export function OutboxFooter({ onRemove, showActions = true, onEdit }: OutboxFooterProps) {
   const [pending, setPending] = useState(false)
   const [problem, setProblem] = useState<string | undefined>(undefined)
-  const editingChanged = useEffectEvent((now: boolean) => props.onEditingChange(now))
-  useEffect(() => {
-    if (!editing) {
-      return undefined
-    }
-    editingChanged(true)
-    return () => editingChanged(false)
-  }, [editing])
   const remove = (): void => {
     setPending(true)
     setProblem(undefined)
@@ -40,6 +36,52 @@ export function OutboxMessage(props: OutboxMessageProps) {
       setPending(false)
     })
   }
+  return (
+    <>
+      <div className="outbox-message__footer">
+        <p className="outbox-message__state">
+          <Icon name="outbox" />
+          In outbox
+        </p>
+        {showActions && (
+          <span className="outbox-message__actions">
+            {onEdit !== undefined && (
+              <Button
+                onClick={() => {
+                  setProblem(undefined)
+                  onEdit()
+                }}
+                disabled={pending}
+              >
+                Edit
+              </Button>
+            )}
+            <Button onClick={remove} disabled={pending}>
+              Remove
+            </Button>
+          </span>
+        )}
+      </div>
+      {problem !== undefined && (
+        <p className="outbox-message__problem" role="alert">
+          {problem}
+        </p>
+      )}
+    </>
+  )
+}
+
+export function OutboxMessage(props: OutboxMessageProps) {
+  const { label, text, onEdit, onRemove } = props
+  const [editing, setEditing] = useState(false)
+  const editingChanged = useEffectEvent((now: boolean) => props.onEditingChange(now))
+  useEffect(() => {
+    if (!editing) {
+      return undefined
+    }
+    editingChanged(true)
+    return () => editingChanged(false)
+  }, [editing])
   return (
     <div className="outbox-message" role="group" aria-label={label}>
       <Message
@@ -63,33 +105,7 @@ export function OutboxMessage(props: OutboxMessageProps) {
           ) : undefined
         }
       />
-      <div className="outbox-message__footer">
-        <p className="outbox-message__state">
-          <Icon name="outbox" />
-          In outbox
-        </p>
-        {!editing && (
-          <span className="outbox-message__actions">
-            <Button
-              onClick={() => {
-                setProblem(undefined)
-                setEditing(true)
-              }}
-              disabled={pending}
-            >
-              Edit
-            </Button>
-            <Button onClick={remove} disabled={pending}>
-              Remove
-            </Button>
-          </span>
-        )}
-      </div>
-      {problem !== undefined && (
-        <p className="outbox-message__problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <OutboxFooter onRemove={onRemove} showActions={!editing} onEdit={() => setEditing(true)} />
     </div>
   )
 }

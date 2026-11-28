@@ -17,26 +17,35 @@ export function decisionMarginItems(
   decisions: readonly AnsweredDecision[],
   open: string | undefined,
   toggle: (id: string) => void,
+  onRemoveQueuedItem?: ((number: number) => Promise<void>) | undefined,
 ): MarginItem[] {
-  return decisions.map((decision) => ({
-    key: decision.id,
-    anchorLines: decision.headingLines,
-    content: (
-      <MarginDecision
-        {...decision}
-        open={decision.id === open}
-        onToggle={() => toggle(decision.id)}
-      />
-    ),
-    marker: (
-      <MarginMarker
-        label={`Decision ${decision.id}`}
-        kind="decision"
-        messages={1}
-        open={decision.id === open}
-        onClick={() => toggle(decision.id)}
-      />
-    ),
-    popup: decision.id === open,
-  }))
+  return decisions.map((decision) => {
+    const { queuedNumber } = decision
+    return {
+      key: decision.id,
+      anchorLines: decision.headingLines,
+      content: (
+        <MarginDecision
+          {...decision}
+          open={decision.id === open}
+          onToggle={() => toggle(decision.id)}
+          onRemoveFromOutbox={
+            queuedNumber !== undefined && onRemoveQueuedItem !== undefined
+              ? () => onRemoveQueuedItem(queuedNumber)
+              : undefined
+          }
+        />
+      ),
+      marker: (
+        <MarginMarker
+          label={`Decision ${decision.id}`}
+          kind="decision"
+          messages={1}
+          open={decision.id === open}
+          onClick={() => toggle(decision.id)}
+        />
+      ),
+      popup: decision.id === open,
+    }
+  })
 }
