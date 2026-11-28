@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const optionalText = z
   .string()
-  .nullable()
+  .nullish()
   .transform((text) => text ?? undefined)
 
 const waitingForNick = z.object({ decisions: z.number(), replies: z.number() })
