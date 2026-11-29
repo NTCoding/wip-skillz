@@ -18,6 +18,7 @@ import {
   PageLink,
   TableBlock,
   TaskLink,
+  TextBlock,
   type DecisionAnswer,
   type Navigate,
   type PreviewContent,
@@ -330,6 +331,9 @@ function nodeElement(node: ChildNode, key: Key, context: ConversionContext): Rea
   }
   if (node.classList.contains('agent-note')) {
     return wrapped(node, key, <AgentNote>{childrenOf(node, context)}</AgentNote>)
+  }
+  if (node.classList.contains('text-block')) {
+    return wrapped(node, key, <TextBlock>{childrenOf(node, context)}</TextBlock>)
   }
   if (node.classList.contains('named-block-warning')) {
     return (

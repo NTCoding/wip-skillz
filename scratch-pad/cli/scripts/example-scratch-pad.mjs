@@ -261,6 +261,15 @@ const minute = 60_000
 // example to this list for every new feature.
 const featureExamples = [
   {
+    feature: 'A text block that shows Markdown in a box',
+    add: (demo) =>
+      demo.changePage(
+        '1-how-the-job-runs.md',
+        (text) =>
+          `${text}\n:::text type=markdown\nThe **goal** of this MR is one sentence.\n\n- the first point\n- the second point\n:::\n`,
+      ),
+  },
+  {
     feature: 'The progress tracker shows the item that the agent waits for',
     add: (demo) => demo.agentWaitsFor('t-1'),
   },

@@ -1,0 +1,40 @@
+.text-block {
+  margin: var(--space-0);
+  border: var(--hairline) solid var(--code-bar-line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  color: var(--text);
+}
+
+.text-block__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--code-bar-padding);
+  background: var(--code-bar-bg);
+  color: var(--code-bar-fg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-strong);
+}
+
+.text-block__icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.text-block__body {
+  padding: var(--space-xl) var(--space-5xl);
+}
+
+.text-block__body > * {
+  margin: var(--space-0);
+}
+
+.text-block__body > * + * {
+  margin-top: var(--space-xl);
+}

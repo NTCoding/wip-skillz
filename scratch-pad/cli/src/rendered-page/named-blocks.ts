@@ -4,6 +4,7 @@ import { agentNoteBlockContent, agentNoteBlockName } from './agent-note-block'
 import { decisionBlockContent, type DecisionBlock } from './decision-block'
 import { htmlBlockContent, type CustomFileReader } from './html-block'
 import { type NamedBlock, type NamedBlockContent } from './named-block'
+import { textBlockContent, textBlockName } from './text-block'
 import { type Heading } from './page-headings'
 import {
   blockBodyParser,
@@ -14,7 +15,7 @@ import {
 import { type PageProblem } from './page-problem'
 import { linesAttribute, sourceLinesOf } from './source-lines'
 
-const blockNames = ['decision', decisionPageBlockName, 'html', agentNoteBlockName]
+const blockNames = ['decision', decisionPageBlockName, 'html', agentNoteBlockName, textBlockName]
 const blockList = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 interface NamedBlockContext {
@@ -116,6 +117,9 @@ function namedBlockContent(block: NamedBlock, context: NamedBlockContext): Named
   }
   if (block.name === agentNoteBlockName) {
     return agentNoteBlockContent(block)
+  }
+  if (block.name === textBlockName) {
+    return textBlockContent(block)
   }
   return unknownBlockContent(block)
 }
