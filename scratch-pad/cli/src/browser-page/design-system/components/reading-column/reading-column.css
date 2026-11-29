@@ -22,8 +22,9 @@
   min-width: 0;
 }
 
+/* The lane only takes space when the column has a margin beside its text. */
 @container reading-column (width >= 1040px) {
-  .reading-column__grid {
+  .reading-column[data-margin-scope] > .reading-column__grid {
     grid-template-columns:
       minmax(var(--lane-side-min), 1fr) minmax(0, var(--col-w))
       calc(var(--lane-w-narrow) + var(--lane-gap)) minmax(var(--lane-side-min-end), 1fr);
@@ -38,7 +39,7 @@
 }
 
 @container reading-column (width >= 1152px) {
-  .reading-column__grid {
+  .reading-column[data-margin-scope] > .reading-column__grid {
     grid-template-columns:
       minmax(var(--lane-side-min), 1fr) var(--col-w)
       calc(var(--lane-w) + var(--lane-gap)) minmax(var(--lane-side-min-end), 1fr);

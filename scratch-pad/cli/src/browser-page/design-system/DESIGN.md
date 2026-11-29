@@ -84,6 +84,8 @@ The reading column is the area beside the sidebar. Its layout depends on its own
 
 The widths are written out in `reading-column.css` and `margin-lane.css`, because a container query can't read a custom property. `reading-column.spec.tsx` will fail if the widths in the 2 files differ.
 
+The lane only takes space when the column has a margin. A page without one, like the progress tracker or the home page, keeps its text centred at every width. The wide rules in `reading-column.css` therefore match only a column with `data-margin-scope`.
+
 ## Positions that are measured at runtime
 
 The position of the selection tools and of the cards in the margin is only known in the browser, because they're placed beside text. Only a design system component is allowed to place an element like that. The design system component measures the page in a layout effect and then sets the position as a custom property through a ref.

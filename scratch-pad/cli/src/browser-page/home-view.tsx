@@ -1,11 +1,16 @@
-import { Notice, ReadingColumn } from './design-system/design-system'
+import { Notice, PadList, ReadingColumn } from './design-system/design-system'
 import { useLoadedValue } from './loaded-value'
 import { LoadingView } from './pad-views'
+import { padNameParts } from './pad-name'
 
 interface HomeViewProps {
   readonly home: string
   // The folder of the server, which the page passes as the subject of the load
   readonly loadPads: (home: string) => Promise<string[]>
+}
+
+function countedPads(count: number): string {
+  return count === 1 ? '1 scratch pad' : `${count} scratch pads`
 }
 
 // The home page lists the scratch pads in the home of the server so Nick can open one. The list is
@@ -15,20 +20,20 @@ export function HomeView({ home, loadPads }: HomeViewProps) {
   if (loaded.status !== 'loaded') {
     return <LoadingView loaded={loaded} />
   }
+  const entries = loaded.value.map((name) => ({
+    href: `/${encodeURIComponent(name)}/`,
+    ...padNameParts(name),
+  }))
   return (
     <ReadingColumn>
       <h1>Scratch pads</h1>
-      <p>{home}</p>
-      {loaded.value.length === 0 ? (
+      <p>
+        {countedPads(entries.length)} in {home}
+      </p>
+      {entries.length === 0 ? (
         <Notice tone="info">There aren’t any scratch pads in this folder yet.</Notice>
       ) : (
-        <ul>
-          {loaded.value.map((name) => (
-            <li key={name}>
-              <a href={`/${encodeURIComponent(name)}/`}>{name}</a>
-            </li>
-          ))}
-        </ul>
+        <PadList label="Scratch pads" entries={entries} />
       )}
     </ReadingColumn>
   )

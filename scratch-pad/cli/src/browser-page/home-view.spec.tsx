@@ -8,6 +8,7 @@ const home = '/Users/jo/scratchpads'
 // The view loads once, so each test passes a function that is always the same.
 const twoPads = (): Promise<string[]> =>
   Promise.resolve(['2026-03-04-retry-limit', '2026-03-14-export-job'])
+const onePad = (): Promise<string[]> => Promise.resolve(['2026-03-14-export-job'])
 const noPads = (): Promise<string[]> => Promise.resolve([])
 const unreachable = (): Promise<string[]> =>
   Promise.reject(new BrowserPageError('The server didn’t respond.'))
@@ -23,10 +24,25 @@ describe('HomeView', () => {
     ])
   })
 
-  it('writes the name of each scratch pad as the text of its link', async () => {
+  it('writes the topic and the date of each scratch pad rather than its folder name', async () => {
     render(<HomeView home={home} loadPads={twoPads} />)
 
-    expect(await screen.findByRole('link', { name: '2026-03-14-export-job' })).toBeDefined()
+    expect((await screen.findByText('Export job')).closest('a')?.getAttribute('href')).toBe(
+      '/2026-03-14-export-job/',
+    )
+    expect(screen.getByText('14 Mar 2026')).toBeDefined()
+  })
+
+  it('counts the scratch pads that it lists', async () => {
+    render(<HomeView home={home} loadPads={twoPads} />)
+
+    expect(await screen.findByText(`2 scratch pads in ${home}`)).toBeDefined()
+  })
+
+  it('counts one scratch pad in the singular when the folder has one', async () => {
+    render(<HomeView home={home} loadPads={onePad} />)
+
+    expect(await screen.findByText(`1 scratch pad in ${home}`)).toBeDefined()
   })
 
   it('shows the folder of the scratch pads under the heading', async () => {
@@ -35,7 +51,7 @@ describe('HomeView', () => {
     expect((await screen.findByRole('heading', { level: 1, name: 'Scratch pads' })).tagName).toBe(
       'H1',
     )
-    expect(screen.getByText(home)).toBeDefined()
+    expect(screen.getByText(`2 scratch pads in ${home}`)).toBeDefined()
   })
 
   it('shows a notice instead of a list when the folder doesn’t have any scratch pads', async () => {
