@@ -21,7 +21,7 @@ describe('wait --follow', () => {
     setTimeout(() => stopping.abort(), 400)
 
     const exitCode = await runCommandLine({
-      argv: ['wait', '--follow', '--quiet', '0'],
+      argv: ['wait', '--until', 'c-1', '--follow', '--quiet', '0'],
       environment,
       stdout: { write: (text: string) => writes.push(text) },
       stderr: { write: () => true },
@@ -41,7 +41,7 @@ describe('wait --follow', () => {
     setTimeout(() => stopping.abort(), 50)
 
     const exitCode = await runCommandLine({
-      argv: ['wait', '--follow'],
+      argv: ['wait', '--until', 'c-1', '--follow'],
       environment: environmentWithScratchPad(),
       stdout: { write: (text: string) => writes.push(text) },
       stderr: { write: () => true },
@@ -56,10 +56,28 @@ describe('wait --follow', () => {
 
   it('wait prints an error when --follow and --timeout are both given', async () => {
     expect(
-      (await runScratchPad(['wait', '--follow', '--timeout', '5'], environmentWithScratchPad()))
-        .stderr,
+      (
+        await runScratchPad(
+          ['wait', '--until', 'c-1', '--follow', '--timeout', '5'],
+          environmentWithScratchPad(),
+        )
+      ).stderr,
     ).toBe(
-      'Pass either --follow or --timeout. Usage: scratch-pad wait [--follow] [--quiet <seconds>] [--timeout <seconds>]\n',
+      'Pass either --follow or --timeout. Usage: scratch-pad wait --until <id> [--follow] [--quiet <seconds>] [--timeout <seconds>]\n',
+    )
+  })
+
+  it('wait prints an error when the --until option is missing', async () => {
+    expect((await runScratchPad(['wait'], environmentWithScratchPad())).stderr).toBe(
+      'The --until option is missing. Usage: scratch-pad wait --until <id> [--follow] [--quiet <seconds>] [--timeout <seconds>]\n',
+    )
+  })
+
+  it('wait prints an error when --until is not an id', async () => {
+    expect(
+      (await runScratchPad(['wait', '--until', 'the review'], environmentWithScratchPad())).stderr,
+    ).toBe(
+      `"the review" isn't an id. Pass the id of the item you wait for, like t-5, c-1 or d-1.\n`,
     )
   })
 })

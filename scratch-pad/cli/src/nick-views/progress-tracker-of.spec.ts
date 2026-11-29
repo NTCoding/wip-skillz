@@ -25,6 +25,7 @@ describe('progressTrackerOf', () => {
 
     expect(progressTrackerOf(folder)).toStrictEqual({
       title: 'Export job',
+      waiting: undefined,
       goal: undefined,
       tasks: [
         {
@@ -127,5 +128,15 @@ describe('progressTrackerOf', () => {
     addTaskToTracker(folder, 'Export the invoices')
 
     expect(progressTrackerOf(folder).tasks[0]?.assignment).toBeUndefined()
+  })
+
+  it('returns the item that the agent waits for while the wait runs', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    folder.change((pad) => pad.writeAgentWait({ item: 't-1', time: '2026-03-14T09:30:00.000Z' }))
+
+    expect(progressTrackerOf(folder).waiting).toBe('t-1')
+
+    folder.change((pad) => pad.clearAgentWait())
+    expect(progressTrackerOf(folder).waiting).toBeUndefined()
   })
 })

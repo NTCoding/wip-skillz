@@ -17,6 +17,7 @@ export const padTables = [
   'agent_inbox',
   'improvements',
   'outbox',
+  'agent_wait',
   'read_pages',
   'read_sections',
 ] as const
@@ -337,8 +338,18 @@ INSERT INTO outbox
 DROP TABLE outbox_before_decisions;
 `
 
+// The item that the agent waits for, while it waits for it. A migration runs again on a pad that was
+// created after the migration, so the table is only made when it isn't there yet.
+const agentWaitTable = `
+CREATE TABLE IF NOT EXISTS agent_wait (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  item TEXT NOT NULL ${notEmpty('item')},
+  time TEXT NOT NULL
+) STRICT;
+`
+
 export const padSchema: PadSchema = {
-  version: 10,
+  version: 11,
   firstTables: firstPadTables,
   migrations: [
     { version: 2, sql: improvementsTable },
@@ -350,6 +361,7 @@ export const padSchema: PadSchema = {
     { version: 8, sql: decisionReviewsTable },
     { version: 9, sql: threadsOnTasks },
     { version: 10, sql: decisionsInOutbox },
+    { version: 11, sql: agentWaitTable },
   ],
 }
 

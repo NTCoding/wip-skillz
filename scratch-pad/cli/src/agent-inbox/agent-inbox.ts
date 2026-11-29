@@ -16,6 +16,13 @@ import { type Thread } from '../threads/thread'
 // A task is a task or a subtask that was assigned to Nick, which Nick has marked as done in the
 // browser. The started task is the next task, which the server started when Nick's task was done.
 // A decision review is a decision that Nick has asked the agent to change.
+// The item that the agent waits for. The agent writes it when it starts a wait and deletes it when
+// the wait ends, so the browser can show that the agent waits for Nick and for what.
+export interface AgentWait {
+  readonly item: string
+  readonly time: string
+}
+
 export type AgentInboxItem =
   | { readonly kind: 'thread'; readonly thread: Thread }
   | { readonly kind: 'decision'; readonly decision: DecisionAnswer }

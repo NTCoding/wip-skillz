@@ -14,7 +14,7 @@ Every command prints a few short lines. If a command fails, it will exit with a 
 | `serve [--port <port>]`                            | Runs the server in the foreground. `start` runs this command in the background.                                                                                                                                                                                            |
 | `status`                                           | Prints the current task and what's waiting for the agent and for Nick. It will also print the scratch pad's address if the server is running.                                                                                                                              |
 | `inbox [--type <types>]`                           | Prints the new items that are waiting for the agent. `--all` also prints the items that were printed before.                                                                                                                                                               |
-| `wait [--follow]`                                  | Waits until Nick has been quiet for 2 minutes and then prints the new items in the same way as `inbox`. `--follow` keeps running and prints each new batch                                                                                                                 |
+| `wait --until <id> [--follow]`                     | Waits until Nick has been quiet for 2 minutes and then prints the new items in the same way as `inbox`. `--until` is the id of the subtask or the decision that Nick has, and it is required. `--follow` keeps running and prints each new batch                           |
 | `show <id>`                                        | Prints one whole thread or decision                                                                                                                                                                                                                                        |
 | `reply <id> <text>`                                | Adds your reply to a thread, which then waits for Nick                                                                                                                                                                                                                     |
 | `done <id> <outcome>`                              | Closes a note or a decision with one line about what you changed                                                                                                                                                                                                           |
@@ -54,8 +54,9 @@ The types for `--type` are `comment`, `decision`, `grammar` and `improvement`. Y
 
 `--all` prints an item again for as long as the item waits for you. A thread waits for you until you reply to it or close it with `done`, whereas a decision waits for you until you close it with `done`. A decision with changes requested waits for you until you run `reopen`.
 
-`wait` takes 3 more options:
+`wait` takes 4 more options:
 
+- `--until <id>` is the id of the subtask or the decision that Nick has, such as `t-5` or `d-3`. It is required. The id isn't looked up in the pad, so a wait that names an item that isn't there still waits.
 - `--quiet <seconds>` changes how long Nick has to be quiet, which is 2 minutes by default.
 - `--timeout <seconds>` ends the wait after that many seconds, even if there aren't any new items.
 - `--follow` keeps `wait` running when the new items have been printed. The next batch is printed in the same way after Nick was quiet again. `wait --follow` only ends when somebody stops it. A stopped `wait --follow` doesn't print anything and exits with 0. Start it with the `Monitor` tool, which adds each batch to the conversation as a notification. `--follow` doesn't work with `--timeout`.

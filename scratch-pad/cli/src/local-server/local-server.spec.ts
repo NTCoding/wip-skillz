@@ -40,7 +40,7 @@ describe('serveScratchPads', () => {
     await expect(getFrom(server, `${padApi}/progress-tracker`)).resolves.toMatchObject({
       status: 200,
       contentType: 'application/json; charset=utf-8',
-      body: '{"title":"Export job","goal":null,"tasks":[]}',
+      body: '{"title":"Export job","goal":null,"tasks":[],"waiting":null}',
     })
   })
 

@@ -33,6 +33,7 @@ const allTypes = ['comment', 'decision', 'grammar', 'improvement'] as const
 function waitRequest(changes: Partial<WaitRequest> = {}): WaitRequest {
   return {
     types: ['comment', 'decision'],
+    until: 't-1',
     quietMilliseconds: 0,
     timeoutMilliseconds: undefined,
     checkMilliseconds: 10,

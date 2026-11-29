@@ -10,6 +10,8 @@ import { printedInboxText, recordAsPrinted, selectFromPadDb } from './inbox-comm
 
 export interface WaitRequest {
   readonly types: readonly ItemType[]
+  // The id of the subtask or the decision that Nick has, which the browser shows while the wait runs
+  readonly until: string
   readonly quietMilliseconds: number
   readonly timeoutMilliseconds: number | undefined
   readonly checkMilliseconds: number
@@ -51,6 +53,9 @@ async function waitForBatches(
       : Date.now() + request.timeoutMilliseconds
   const watch = folder.watchPadDb()
   const problems = new KnownProblems(folder)
+  folder.change((pad) =>
+    pad.writeAgentWait({ item: request.until, time: new Date().toISOString() }),
+  )
   try {
     for (;;) {
       const timedOut = Date.now() >= deadline
@@ -72,6 +77,7 @@ async function waitForBatches(
       }
     }
   } finally {
+    folder.change((pad) => pad.clearAgentWait())
     watch.close()
   }
 }

@@ -173,8 +173,24 @@ function pointedTask(
   return entry?.id ?? openSection
 }
 
+// The item that the agent waits for, named as it is on the tracker. An item that isn't on the
+// tracker, such as a decision, is shown by its id.
+function waitingLine(tracker: ProgressTracker): string | undefined {
+  const { waiting } = tracker
+  if (waiting === undefined) {
+    return undefined
+  }
+  const item = tracker.tasks
+    .flatMap((task) => [task, ...task.subtasks])
+    .find((each) => each.id === waiting)
+  return item === undefined
+    ? `The agent is waiting for ${waiting}.`
+    : `The agent is waiting for ${waiting}: ${item.title}.`
+}
+
 export function ProgressTrackerView(props: ProgressTrackerViewProps) {
   const { tracker, context } = props
+  const waiting = waitingLine(tracker)
   const rowContext = { context, threads: props.threads, actions: props.actions }
   const rows = tracker.tasks.map((task) => ({
     ...rowOf(task, hasSection(task), rowContext),
@@ -188,6 +204,7 @@ export function ProgressTrackerView(props: ProgressTrackerViewProps) {
       <p>
         {tracker.goal === undefined ? 'The goal hasn’t been set yet.' : `Goal: ${tracker.goal}`}
       </p>
+      {waiting === undefined ? null : <Notice tone="info">{waiting}</Notice>}
       {tracker.tasks.length === 0 ? (
         <Notice tone="info">There aren’t any tasks yet.</Notice>
       ) : (
