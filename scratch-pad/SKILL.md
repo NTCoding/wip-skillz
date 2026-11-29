@@ -236,12 +236,28 @@ Nick can start a thread on each task and each subtask that's assigned to him. He
 
 ### Wait for Nick
 
-Follow these steps to wait for Nick:
+Determine which shell tools exist in your current environment and follow the **first** matching mode below. Do not end your turn without initiating the wait loop unless you are in **Mode 3**.
 
-1. Start `scratch-pad wait --follow --pad <folder>` with the `Monitor` tool and the longest timeout, which is 30 minutes. Then end your turn. Once Nick has been quiet for 2 minutes, `wait --follow` prints the new items, which Claude Code adds to the conversation as a notification. It keeps running after that and prints each new batch of items.
-2. The monitor runs until Claude Code tells you that the monitor has stopped. Start the monitor again as soon as you're told.
-3. If you can't use `Monitor`, run `wait` without `--follow` in the background with the `Bash` tool and `run_in_background`. That `wait` prints the new items and ends. It has always ended by the time that its notification starts a turn. Start `wait` again before you end your turn.
-4. If you can't run a command in the background, run `inbox` at the start of each turn instead.
+#### Mode 1: Streaming Watch (Claude Code `Monitor`)
+Use this if you have a `Monitor` tool that streams stdout lines into the conversation:
+1. Call `Monitor` with `scratch-pad wait --follow --pad <folder>` and the maximum timeout (30 minutes).
+2. End your turn. After Nick is quiet for 2 minutes, `wait --follow` prints new items as a notification and stays alive.
+3. Whenever the runtime notifies you that the monitor stopped, immediately start it again.
+
+#### Mode 2: Async Background Shell (Antigravity `run_command`, Claude Code `Bash` background, or OpenCode background task)
+Use this if your shell tool can detach a command to run in the background while you end your turn (for example: Antigravity's `run_command` with a short `WaitMsBeforeAsync` so it backgrounds automatically, or `Bash` with `run_in_background: true`):
+1. Start `scratch-pad wait --pad <folder>` (without `--follow`) as a background command using the longest available timeout.
+2. End your turn. The background process stays alive while you are idle and will notify you (or can be checked via `command_status` / task output) when Nick finishes a batch of items.
+3. Once items arrive, address them, and **before ending your turn**, launch a fresh background `scratch-pad wait --pad <folder>`.
+
+#### Mode 3: Synchronous Blocking Shell (pi.dev `bash` / OpenCode blocking `bash`)
+Use this if your only shell tool is a standard synchronous `bash` tool that blocks until a command finishes (no `Monitor` tool and no background detach):
+* **Rule:** Do NOT write a closing summary before calling `wait`. Call `scratch-pad wait --pad <folder>` (without `--follow`) **as your next tool call immediately after updating the pad**, passing the maximum timeout allowed by your `bash` tool.
+* **Why:** In synchronous environments, ending your response stops the agent loop completely. Calling `wait` keeps the turn alive until Nick responds.
+* **When `wait` returns:**
+  * If it prints new items, handle them, update the pad, and immediately call `scratch-pad wait --pad <folder>` again.
+  * If it times out with no output, immediately call `scratch-pad wait --pad <folder>` again.
+  * Only stop calling `wait` if Nick explicitly says they are done, or if your harness enforces short timeouts (under 2 minutes) that prevent blocking—in which case tell Nick *"Ready for your review—send any message here once you've left comments"* and run `scratch-pad inbox --pad <folder>` at the start of the next turn.
 
 This is an example of what `wait` prints:
 
