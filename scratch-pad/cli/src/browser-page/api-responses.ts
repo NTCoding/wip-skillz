@@ -23,6 +23,9 @@ const pageSummary = z.object({
 
 export const pagesResponse = z.object({ pages: z.array(pageSummary) })
 
+// The names of the folders in the home of the server, which is what the home page lists.
+export const scratchPadsResponse = z.object({ scratchPads: z.array(z.string()) })
+
 const pageLink = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('page'),

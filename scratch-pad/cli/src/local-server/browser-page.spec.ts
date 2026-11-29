@@ -4,6 +4,7 @@ import {
   browserPageJson,
   browserPagePolicy,
   exportedBrowserPageHtml,
+  homePageHtml,
 } from './browser-page'
 
 describe('browserPagePolicy', () => {
@@ -21,6 +22,22 @@ describe('browserPageHtml', () => {
     expect(html).toContain('<script type="module" src="/browser-page/scratch-pad.js"></script>')
     expect(html).toContain('<link rel="stylesheet" href="/browser-page/scratch-pad.css">')
     expect(html).not.toContain('<script>')
+  })
+})
+
+describe('homePageHtml', () => {
+  it('loads the bundle and the stylesheet with the root of the home page when the home address is asked for', () => {
+    const html = homePageHtml('/Users/jo/scratchpads')
+    expect(html).toContain(
+      '<div id="scratch-pad-home" data-pads-home="/Users/jo/scratchpads"></div>',
+    )
+    expect(html).toContain('<script type="module" src="/browser-page/scratch-pad.js"></script>')
+    expect(html).toContain('<link rel="stylesheet" href="/browser-page/scratch-pad.css">')
+  })
+
+  it('escapes the characters of the folder that end the attribute when the folder has one', () => {
+    const html = homePageHtml('/Users/jo/my "pads" & more')
+    expect(html).toContain('data-pads-home="/Users/jo/my &quot;pads&quot; &amp; more"')
   })
 })
 

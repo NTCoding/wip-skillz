@@ -5,8 +5,13 @@ import { browserNotifications } from './desktop-notifications'
 import { narrowAppFrameQuery } from './design-system/design-system'
 import { exportedAddresses, servedAddresses } from './browser-route'
 import { exportedScratchPad } from './exported-scratch-pad'
+import { HomeView } from './home-view'
 import { ScratchPadApp } from './scratch-pad-app'
-import { scratchPadConnection } from './scratch-pad-connection'
+import {
+  scratchPadConnection,
+  scratchPadsInHome,
+  type BrowserNetwork,
+} from './scratch-pad-connection'
 
 export class MissingPageRootError extends BrowserPageError {
   constructor() {
@@ -14,13 +19,29 @@ export class MissingPageRootError extends BrowserPageError {
   }
 }
 
-const exportedDataId = 'scratch-pad-export'
+export class MissingHomeRootError extends BrowserPageError {
+  constructor() {
+    super(
+      'The home page doesn’t have an element with the id scratch-pad-home and a data-pads-home.',
+    )
+  }
+}
 
-function servedScratchPad(pad: string) {
-  const connection = scratchPadConnection(pad, {
+const exportedDataId = 'scratch-pad-export'
+const homeRootId = 'scratch-pad-home'
+
+function servedNetwork(): BrowserNetwork {
+  return {
     fetch: (url, request) => window.fetch(url, request),
     openChangeStream: (url) => new EventSource(url),
-  })
+  }
+}
+
+// The entry passes this function to the view, so it has to stay the same on every render.
+const loadHomePads = (): Promise<string[]> => scratchPadsInHome(servedNetwork())
+
+function servedScratchPad(pad: string) {
+  const connection = scratchPadConnection(pad, servedNetwork())
   return {
     addresses: servedAddresses(pad),
     connection,
@@ -40,7 +61,24 @@ function exportedScratchPadOf(pad: string, data: Element) {
   }
 }
 
+function startHomePage(root: HTMLElement): void {
+  const home = root.dataset['padsHome']
+  if (home === undefined) {
+    throw new MissingHomeRootError()
+  }
+  createRoot(root).render(
+    <StrictMode>
+      <HomeView home={home} loadPads={loadHomePads} />
+    </StrictMode>,
+  )
+}
+
 export function startBrowserPage(): void {
+  const homeRoot = document.getElementById(homeRootId)
+  if (homeRoot !== null) {
+    startHomePage(homeRoot)
+    return
+  }
   const root = document.getElementById('scratch-pad-page')
   const pad = root?.dataset['scratchPad']
   if (root === null || pad === undefined) {

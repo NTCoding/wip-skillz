@@ -8,9 +8,10 @@ import {
   pageSummaries,
   progressTracker,
 } from './browser-page-fixtures'
-import { MissingPageRootError, startBrowserPage } from './start-browser-page'
+import { MissingHomeRootError, MissingPageRootError, startBrowserPage } from './start-browser-page'
 
 const responses: Readonly<Record<string, unknown>> = {
+  '/api/scratch-pads': { scratchPads: ['2026-03-04-retry-limit', '2026-03-14-export-job'] },
   [`/api/scratch-pads/${exportPad}/pages`]: { pages: pageSummaries },
   [`/api/scratch-pads/${exportPad}/pages/index.md`]: indexPage,
   [`/api/scratch-pads/${exportPad}/progress-tracker`]: progressTracker,
@@ -104,6 +105,29 @@ describe('startBrowserPage', () => {
   it('throws MissingPageRootError when the root doesn’t name a scratch pad', () => {
     document.body.innerHTML = '<div id="scratch-pad-page"></div>'
     expect(() => startBrowserPage()).toThrow(MissingPageRootError)
+  })
+})
+
+describe('startBrowserPage on the home page', () => {
+  it('renders the scratch pads of the folder when the page has the root of the home page', async () => {
+    document.body.innerHTML =
+      '<div id="scratch-pad-home" data-pads-home="/Users/jo/scratchpads"></div>'
+    window.history.replaceState(null, '', '/')
+    startBrowserPage()
+
+    const links = await screen.findAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
+      '/2026-03-04-retry-limit/',
+      '/2026-03-14-export-job/',
+    ])
+  })
+
+  it('throws MissingHomeRootError when the root of the home page doesn’t name the folder', () => {
+    document.body.innerHTML = '<div id="scratch-pad-home"></div>'
+    expect(() => startBrowserPage()).toThrow(MissingHomeRootError)
+    expect(() => startBrowserPage()).toThrow(
+      'The home page doesn’t have an element with the id scratch-pad-home and a data-pads-home.',
+    )
   })
 })
 

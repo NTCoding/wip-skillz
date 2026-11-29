@@ -248,7 +248,7 @@ const routes: readonly Route[] = [
   {
     method: 'GET',
     path: /^\/$/,
-    respond: (request) => html(homePageHtml(request.home, scratchPadNames(request.home))),
+    respond: (request) => html(homePageHtml(request.home)),
   },
   {
     method: 'GET',

@@ -39,19 +39,16 @@ function htmlDocument(title: string, body: string, head: readonly string[] = [])
   ].join('\n')
 }
 
-export function homePageHtml(home: string, names: readonly string[]): string {
-  const links = names.map(
-    (name) => `<li><a href="/${encodeURIComponent(name)}/">${escaped(name)}</a></li>`,
-  )
+// The home page is built by the browser page like every other page. The server only sends the
+// root and the folder, and the page reads the names of the scratch pads from the API.
+export function homePageHtml(home: string): string {
   return htmlDocument(
     'Scratch pads',
     [
-      '<main>',
-      '<h1>Scratch pads</h1>',
-      `<p>${escaped(home)}</p>`,
-      `<ul>${links.join('')}</ul>`,
-      '</main>',
+      `<div id="scratch-pad-home" data-pads-home="${escaped(home)}"></div>`,
+      `<script type="module" src="${browserPageScriptPath}"></script>`,
     ].join('\n'),
+    [`<link rel="stylesheet" href="${browserPageStylesheetPath}">`],
   )
 }
 
