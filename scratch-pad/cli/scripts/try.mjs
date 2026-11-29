@@ -139,6 +139,7 @@ async function examplesAdded() {
 }
 
 if (server.exitCode === null && (folder !== undefined || (await examplesAdded()))) {
+  console.log(`Try the home page at http://127.0.0.1:${port}/`)
   console.log(`Try the scratch pad at http://127.0.0.1:${port}/${pad}/`)
   console.log(`The scratch pads of the try server are in ${home}.`)
   console.log(`Press Ctrl+C to stop the try server, or run: kill ${process.pid}`)

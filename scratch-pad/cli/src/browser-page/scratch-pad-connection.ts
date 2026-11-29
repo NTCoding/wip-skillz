@@ -14,6 +14,7 @@ import {
   pagesResponse,
   progressTrackerResponse,
   readMarksResponse,
+  scratchPadsResponse,
   searchResponse,
   taskDoneResponse,
   threadResponse,
@@ -170,6 +171,12 @@ function postOf(body: unknown): PostRequest {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   }
+}
+
+// The home page lists the scratch pads in the home of the server, so it reads this one list
+// without a connection to a scratch pad.
+export async function scratchPadsInHome(network: BrowserNetwork): Promise<string[]> {
+  return (await readJson(network, '/api/scratch-pads', scratchPadsResponse)).scratchPads
 }
 
 export function scratchPadConnection(pad: string, network: BrowserNetwork): ScratchPadConnection {

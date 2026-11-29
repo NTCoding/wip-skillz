@@ -16,4 +16,4 @@ pnpm try <folder>               # a copy of the scratch pad <folder> in ~/scratc
 pnpm try <folder> --port 4810   # another port
 ```
 
-The command prints the address of the scratch pad. Ctrl+C stops the server and removes the temporary folder.
+The command prints the address of the home page and the address of the scratch pad. Ctrl+C stops the server and removes the temporary folder.

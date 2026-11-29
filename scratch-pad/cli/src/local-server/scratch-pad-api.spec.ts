@@ -81,11 +81,12 @@ describe('respondToApiRequest for the server and the scratch pads', () => {
     })
   })
 
-  it('returns an HTML page with a link to each scratch pad when the home address is asked for', () => {
-    const response = get(homeWithExportJob(), '/')
+  it('returns the home page that the browser page fills with the scratch pads when the home address is asked for', () => {
+    const home = homeWithExportJob()
+    const response = get(home, '/')
 
     expect(response.kind === 'html' && response.html).toContain(
-      `<li><a href="/${exportJobPadName}/">${exportJobPadName}</a></li>`,
+      `<div id="scratch-pad-home" data-pads-home="${home}"></div>`,
     )
   })
 })
