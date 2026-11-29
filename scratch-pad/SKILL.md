@@ -245,7 +245,7 @@ Nick can start a thread on each task and each subtask that's assigned to him. He
 
 ### Wait for Nick
 
-Wait only when you are waiting for a response. Do the work while you have work. Then check that Nick has something in front of him: a subtask assigned to him or a decision that waits for him. Pass its id as `--until`. Wait only when he does. If there isn't anything in front of him, he can't reply, so don't wait.
+Never end your turn without a wait. Do the work while you have work. When there isn't any work left, put a subtask assigned to Nick or a decision in front of him, then pass its id as `--until` and wait.
 
 When the wait ends, do this:
 
