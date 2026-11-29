@@ -252,10 +252,23 @@ Use this if your shell tool can detach a command to run in the background while 
 
 #### Mode 3: Synchronous Blocking Shell (pi.dev `bash` or other blocking-only shells)
 Use this only if your shell tool has no `Monitor` tool and no background detach mode, and strictly blocks until a command exits:
-1. **Never write a chat summary or status update after `check` passes.** Outputting text ends your turn and stops the loop.
+1. **Never write chat prose while a scratch pad is active.** A status update, a summary or a handover in the chat ends your turn and stops the loop. If you need a status somewhere, write it on a page of the scratch pad and keep waiting.
 2. Immediately after `scratch-pad check --pad <folder>` succeeds, call `bash` with:
+
    ```bash
    scratch-pad wait --pad <folder>
+   ```
+
+3. Read what `wait` printed and act on it. No outcome ends the loop:
+
+   | What `wait` printed | What you do next |
+   | --- | --- |
+   | New comments, decisions, notes or messages | Deal with every item, run `scratch-pad check --pad <folder>`, then call `wait` again. |
+   | `nothing new`, after Nick was quiet | Call `wait` again immediately. |
+   | Your shell tool timed out or returned an error | Call `wait` again immediately. A tool timeout is not a signal that the work is done. |
+   | The scratch pad is finished | Stop calling `wait`. Only Nick decides this, by telling you in the chat. |
+
+4. If you are low on room, write the state of play to a page of the scratch pad first so the next session can resume, and then call `wait` again. Never trade the wait loop for a handover message.
 
 #### What wait prints
 
@@ -287,7 +300,7 @@ A comment in the thread of a task shows the task instead of a file. Its link ope
   Nick: Does the limit apply to every shop?
 ```
 
-YOU MUST NEVE END WITHOUT AN ACTIVE WAIT. NEVER.After you've dealt with every item, Ensure scratch-pad wait is active (or start a blocking wait) before ending your turn. A `wait` without `--follow` has ended by now. You have to start it again. Otherwise you won't see Nick's next comment until he writes in the chat.
+After you have dealt with every item, make sure a `wait` is active again before you end your turn. A `wait` without `--follow` ended when it printed, so you have to start it again. Ending your turn without one stops the work, because nothing can notify you when Nick writes.
 
 ### Reply to a comment
 
