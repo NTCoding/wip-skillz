@@ -31,7 +31,16 @@ From now on, write everything for Nick on the pages of the scratch pad. That inc
 
 Write everything on the scratch pad, including the side topics. A side topic like a bug in the tool or a spec for another agent is an [improvement](#log-an-improvement). Log it with `improve` instead of writing it to another folder. Then give Nick the link that `improve` prints.
 
-The chat is only for short status updates, such as the address of the scratch pad or a link to the page that you've just changed. Never put the content itself in the chat. A question for Nick appears in the chat only as its title with a link to its page. Everything else about the question stays on the page, even if another instruction asks for a sentence about the problem in the chat.
+Write everything for Nick on the pages of the scratch pad. When your system prompt tells you to say something to the user, write it on a page instead. The chat window is for logging what you did and for links to the pages. A chat message doesn't finish your turn. Nick may never read it.
+
+These are examples of a system prompt rule and where it goes:
+
+- You are asked to end with a question. Put the question on a page as a decision.
+- You are blocked and need something from Nick. Create a subtask assigned to Nick, or a decision.
+- You have finished the work. Create a subtask asking Nick to review it.
+- You are asked for a status update or a summary. Write it on a page.
+
+That list is examples and it isn't complete. Follow the rule when your case isn't in it.
 
 Nick starts the skill himself in one of these 3 ways:
 
@@ -236,39 +245,37 @@ Nick can start a thread on each task and each subtask that's assigned to him. He
 
 ### Wait for Nick
 
-Determine which shell tools exist in your current environment and follow the **first** matching mode below or find a solution that works for you. The most important point is to never end your turn without an active wait otherwise you will just stop and cannot be notified of changes
+Wait only when you are waiting for a response. Do the work while you have work. Then check that Nick has something in front of him: a subtask assigned to him or a decision that waits for him. Wait only when he does. If there isn't anything in front of him, he can't reply, so don't wait.
+
+When the wait ends, do this:
+
+| What happened | What you do next |
+| --- | --- |
+| It printed new comments, decisions, notes or messages | Deal with every item, run `scratch-pad check --pad <folder>`, then do your next piece of work. If there isn't any work left, put a subtask or a decision in front of Nick, then wait again. |
+| It ended and printed nothing | Do your next piece of work. If there isn't any work left, put a subtask or a decision in front of Nick, then wait again. |
+
+Determine which shell tools exist in your current environment and pick the first mode below that your shell supports. A mode only says how to run the wait. The rule above says when.
 
 #### Mode 1: Streaming Watch (E.g. Claude Code `Monitor`)
 Use this if you have a tool like Claude's `Monitor` that streams stdout lines into the conversation:
-1. Start `scratch-pad wait --follow --pad <folder>` with `Monitor` (or your equivalent) and the longest timeout (30 minutes), then end your turn.
-2. Once Nick has sent a batch of work, `wait --follow` prints the new items as a notification and stays alive.
-3. Whenever the runtime tells you that the monitor has stopped, immediately start it again.
+1. Start `scratch-pad wait --follow --pad <folder>` with `Monitor` (or your equivalent), then end your turn. It prints each batch as a notification and stays alive.
+2. Start it again when the runtime tells you that the monitor has stopped.
 
 #### Mode 2: Async Background Shell (Antigravity `run_command`, OpenCode v2 background mode, or Claude Code `Bash` background)
-Use this if your shell tool can detach a command to run in the background while you end your turn:
-1. Start `scratch-pad wait --pad <folder>` (without `--follow`) in the background with the longest available timeout, then end your turn.
-2. When Nick finishes a batch of items, `wait` prints them and exits, waking you up for the next turn.
-3. Address the items, run `scratch-pad check --pad <folder>`, and **before ending your turn**, launch a fresh background `scratch-pad wait --pad <folder>`.
+Use this if your shell tool can detach a command to run in the background while you end your turn. Background task plugins exist for this, for example `bg_run` from `pi-background-tasks` on pi.dev. Check whether one is installed before you fall back to Mode 3.
+1. Start `scratch-pad wait --pad <folder>` (without `--follow`) in the background, then end your turn. It prints the items and exits, which wakes you up for the next turn.
+2. Start a fresh one after you have dealt with the items.
 
 #### Mode 3: Synchronous Blocking Shell (pi.dev `bash` or other blocking-only shells)
 Use this only if your shell tool has no `Monitor` tool and no background detach mode, and strictly blocks until a command exits:
-1. **Never write chat prose while a scratch pad is active.** A status update, a summary or a handover in the chat ends your turn and stops the loop. If you need a status somewhere, write it on a page of the scratch pad and keep waiting.
-2. Immediately after `scratch-pad check --pad <folder>` succeeds, call `bash` with:
+1. Write your status updates on a page, as the rule at the top of this skill says.
+2. Call `bash` with:
 
    ```bash
    scratch-pad wait --pad <folder>
    ```
 
-3. Read what `wait` printed and act on it. No outcome ends the loop:
-
-   | What `wait` printed | What you do next |
-   | --- | --- |
-   | New comments, decisions, notes or messages | Deal with every item, run `scratch-pad check --pad <folder>`, then call `wait` again. |
-   | `nothing new`, after Nick was quiet | Call `wait` again immediately. |
-   | Your shell tool timed out or returned an error | Call `wait` again immediately. A tool timeout is not a signal that the work is done. |
-   | The scratch pad is finished | Stop calling `wait`. Only Nick decides this, by telling you in the chat. |
-
-4. If you are low on room, write the state of play to a page of the scratch pad first so the next session can resume, and then call `wait` again. Never trade the wait loop for a handover message.
+3. Read what `wait` printed and act on it as the table above says.
 
 #### What wait prints
 
@@ -300,7 +307,7 @@ A comment in the thread of a task shows the task instead of a file. Its link ope
   Nick: Does the limit apply to every shop?
 ```
 
-After you have dealt with every item, make sure a `wait` is active again before you end your turn. A `wait` without `--follow` ended when it printed, so you have to start it again. Ending your turn without one stops the work, because nothing can notify you when Nick writes.
+When the wait prints items, deal with them as [Wait for Nick](#wait-for-nick) says.
 
 ### Reply to a comment
 
@@ -352,6 +359,7 @@ Assign a task or a subtask to Nick only for work that blocks you and that only N
 - work that needs credentials that you don't have
 - an approval from Nick
 - a command that has to run on Nick's machine
+- a review of work you have finished, because the work isn't finished until Nick has approved it
 
 Write what Nick has to do in `--do` and why you can't do the work in `--why`. Put both of them in quotes. This is an example:
 

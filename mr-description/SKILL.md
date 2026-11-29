@@ -5,7 +5,7 @@ description: Use before creating a merge request or pull request, or before chan
 
 # MR descriptions
 
-Every MR and PR description is approved by Nick before it is posted. Claude's
+Every MR and PR description is approved by Nick before it is posted (unless he gave up-front approval to skip the approval step). Claude's
 own style reads as AI slop, and an MR should sound like Nick wrote it.
 
 ## Before posting

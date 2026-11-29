@@ -25,8 +25,10 @@ import {
   inboxTypes,
   milliseconds,
   portNumber,
+  requiredOption,
   requiredWord,
   restOfWords,
+  waitUntilId,
 } from './command-words'
 import { improvementCommands } from './improvement-commands'
 import { taskCommands, withTrackerLink } from './task-commands'
@@ -142,11 +144,12 @@ export const scratchPadCommands: ReadonlyMap<string, ScratchPadCommand> = new Ma
   [
     'wait',
     {
-      usage: 'wait [--follow] [--quiet <seconds>] [--timeout <seconds>]',
+      usage: 'wait --until <id> [--follow] [--quiet <seconds>] [--timeout <seconds>]',
       summary:
-        'print the new items like inbox once Nick has been quiet for 2 minutes (--follow keeps printing each batch, --type works as for inbox)',
-      options: ['pad', 'type', 'quiet', 'timeout', 'follow'],
+        'print the new items like inbox once Nick has been quiet for 2 minutes (--until names the item you wait for, --follow keeps printing each batch, --type works as for inbox)',
+      options: ['pad', 'type', 'until', 'quiet', 'timeout', 'follow'],
       run: async (input: CommandInput) => {
+        waitUntilId(requiredOption(input.options.until, 'until', input.usage))
         if (input.options.follow && input.options.timeout !== undefined) {
           throw new FollowWithTimeoutError(input.usage)
         }

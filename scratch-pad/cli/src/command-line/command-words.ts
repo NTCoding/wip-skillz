@@ -9,6 +9,7 @@ import { ScratchPadError } from '../scratch-pad-error'
 export const optionNames = [
   'pad',
   'type',
+  'until',
   'all',
   'port',
   'quiet',
@@ -27,6 +28,7 @@ const knownOptions: readonly string[] = [...optionNames, 'help']
 const parserOptions = {
   pad: { type: 'string' },
   type: { type: 'string' },
+  until: { type: 'string' },
   all: { type: 'boolean' },
   port: { type: 'string' },
   quiet: { type: 'string' },
@@ -47,6 +49,7 @@ type StartsText = (wordsBefore: readonly string[]) => boolean
 export interface CommandOptions {
   readonly pad: string | undefined
   readonly type: string | undefined
+  readonly until: string | undefined
   readonly all: boolean
   readonly port: string | undefined
   readonly quiet: string | undefined
@@ -129,6 +132,23 @@ export class FollowWithTimeoutError extends ScratchPadError {
   constructor(usage: string) {
     super(`Pass either --follow or --timeout. Usage: scratch-pad ${usage}`)
   }
+}
+
+// The item that the agent waits for. The id isn't looked up in the pad yet, so an agent that names
+// an item that isn't there still waits.
+const waitUntilIdPattern = /^[cdgit]-[1-9]\d*$/
+
+export class InvalidWaitUntilIdError extends ScratchPadError {
+  constructor(text: string) {
+    super(`"${text}" isn't an id. Pass the id of the item you wait for, like t-5, c-1 or d-1.`)
+  }
+}
+
+export function waitUntilId(text: string): string {
+  if (!waitUntilIdPattern.test(text)) {
+    throw new InvalidWaitUntilIdError(text)
+  }
+  return text
 }
 
 class UnquotedAssignmentTextError extends ScratchPadError {
@@ -291,7 +311,7 @@ export function assignmentTextOf(
   }
 }
 
-function requiredOption(value: string | undefined, name: OptionName, usage: string): string {
+export function requiredOption(value: string | undefined, name: OptionName, usage: string): string {
   if (value === undefined) {
     throw new MissingArgumentError(`--${name} option`, usage)
   }
