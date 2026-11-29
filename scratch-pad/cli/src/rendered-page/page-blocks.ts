@@ -4,6 +4,7 @@ import { isDecision } from './decision-block'
 import { blockBodyParser, namedBlockType, pageMarkdownParser } from './page-markdown-parser'
 import { taskReferenceScheme } from './page-links'
 import { sourceLinesOf, type SourceLines } from './source-lines'
+import { isTextBlock } from './text-block'
 
 export interface PageBlock extends SourceLines {
   readonly text: string
@@ -51,7 +52,7 @@ function insideTaskReference(parts: readonly Token[], index: number): boolean {
 // because the browser shows the text of a link rather than its Markdown. A link in the context of a
 // decision is an example.
 function textOf(token: Token): string {
-  if (isAgentNote(token) || isDecision(token)) {
+  if (isAgentNote(token) || isDecision(token) || isTextBlock(token)) {
     return textOfTokens(blockBodyParser.parse(token.content, {}))
   }
   if (token.type === 'text' || token.type === 'code_inline' || blockTextTypes.has(token.type)) {

@@ -1,5 +1,5 @@
 import { type DatabaseSync } from 'node:sqlite'
-import { type LastPrintedEvents } from '../agent-inbox/agent-inbox'
+import { type AgentWait, type LastPrintedEvents } from '../agent-inbox/agent-inbox'
 import { type DecisionAnswer } from '../decisions/decision-answer'
 import { type DecisionLogEntry } from '../decisions/decision-log'
 import { type DecisionReview } from '../decisions/decision-review'
@@ -15,6 +15,7 @@ import { type ProgressTracker } from '../progress-tracker/progress-tracker'
 import { type ReadMarks, type SectionHash } from '../read-marks/read-marks'
 import { type Thread } from '../threads/thread'
 import { StoredAgentInbox } from './stored-agent-inbox'
+import { StoredAgentWait } from './stored-agent-wait'
 import { StoredDecisionAnswers } from './stored-decision-answers'
 import { StoredDecisionLog } from './stored-decision-log'
 import { StoredDecisionReviews } from './stored-decision-reviews'
@@ -35,6 +36,7 @@ export class PadDb {
   private readonly outbox: StoredOutbox
   private readonly events: StoredEvents
   private readonly agentInbox: StoredAgentInbox
+  private readonly agentWait: StoredAgentWait
   private readonly readMarks: StoredReadMarks
 
   constructor(db: DatabaseSync, padName: string) {
@@ -47,6 +49,7 @@ export class PadDb {
     this.outbox = new StoredOutbox(db, padName)
     this.events = new StoredEvents(db, padName)
     this.agentInbox = new StoredAgentInbox(db, padName)
+    this.agentWait = new StoredAgentWait(db, padName)
     this.readMarks = new StoredReadMarks(db, padName)
   }
 
@@ -140,6 +143,18 @@ export class PadDb {
 
   deleteQueuedItem(number: number): void {
     this.outbox.delete(number)
+  }
+
+  readAgentWait(): AgentWait | undefined {
+    return this.agentWait.read()
+  }
+
+  writeAgentWait(wait: AgentWait): void {
+    this.agentWait.write(wait)
+  }
+
+  clearAgentWait(): void {
+    this.agentWait.clear()
   }
 
   readLastPrintedEvents(): LastPrintedEvents {

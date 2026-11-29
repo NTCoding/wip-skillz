@@ -39,6 +39,7 @@ describe('parseCommandWords', () => {
       options: {
         pad: 'export',
         type: 'grammar',
+        until: undefined,
         all: true,
         port: undefined,
         quiet: undefined,
@@ -61,6 +62,7 @@ describe('parseCommandWords', () => {
       options: {
         pad: undefined,
         type: undefined,
+        until: undefined,
         all: false,
         port: undefined,
         quiet: undefined,
@@ -102,6 +104,7 @@ describe('parseCommandWords', () => {
       options: {
         pad: undefined,
         type: undefined,
+        until: undefined,
         all: false,
         port: undefined,
         quiet: undefined,
@@ -126,6 +129,7 @@ describe('parseCommandWords', () => {
       options: {
         pad: undefined,
         type: undefined,
+        until: undefined,
         all: false,
         port: undefined,
         quiet: undefined,
@@ -158,6 +162,7 @@ describe('parseCommandWords', () => {
       options: {
         pad: 'export',
         type: undefined,
+        until: undefined,
         all: false,
         port: undefined,
         quiet: undefined,

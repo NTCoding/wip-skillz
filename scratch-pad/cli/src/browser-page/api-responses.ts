@@ -100,6 +100,7 @@ const task = subtask.extend({ number: z.number(), subtasks: z.array(subtask) })
 export const progressTrackerResponse = z.object({
   title: z.string(),
   goal: optionalText,
+  waiting: optionalText,
   tasks: z.array(task),
 })
 

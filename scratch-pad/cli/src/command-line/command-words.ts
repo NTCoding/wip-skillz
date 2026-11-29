@@ -138,7 +138,7 @@ export class FollowWithTimeoutError extends ScratchPadError {
 // an item that isn't there still waits.
 const waitUntilIdPattern = /^[cdgit]-[1-9]\d*$/
 
-export class InvalidWaitUntilIdError extends ScratchPadError {
+class InvalidWaitUntilIdError extends ScratchPadError {
   constructor(text: string) {
     super(`"${text}" isn't an id. Pass the id of the item you wait for, like t-5, c-1 or d-1.`)
   }
@@ -206,6 +206,7 @@ export function parseCommandWords(argv: readonly string[], startsText: StartsTex
     options: {
       pad: textOption(values, 'pad'),
       type: textOption(values, 'type'),
+      until: textOption(values, 'until'),
       all: flagOption(values, 'all'),
       port: textOption(values, 'port'),
       quiet: textOption(values, 'quiet'),

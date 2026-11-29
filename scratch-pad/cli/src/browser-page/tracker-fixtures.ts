@@ -22,6 +22,7 @@ export function assignmentOf(what: string, why: string) {
 export const progressTracker: ProgressTracker = {
   title: 'Invoice export',
   goal: 'Ship the invoice export job.',
+  waiting: undefined,
   tasks: [
     {
       id: 't-1',

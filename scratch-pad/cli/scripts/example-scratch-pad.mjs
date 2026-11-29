@@ -261,6 +261,19 @@ const minute = 60_000
 // example to this list for every new feature.
 const featureExamples = [
   {
+    feature: 'A text block that shows Markdown in a box',
+    add: (demo) =>
+      demo.changePage(
+        '1-how-the-job-runs.md',
+        (text) =>
+          `${text}\n:::text type=markdown\nThe **goal** of this MR is one sentence.\n\n- the first point\n- the second point\n:::\n`,
+      ),
+  },
+  {
+    feature: 'The progress tracker shows the item that the agent waits for',
+    add: (demo) => demo.agentWaitsFor('t-1'),
+  },
+  {
     feature: 'A comment that the agent has replied to, which waits for Nick',
     add: async (demo) => {
       await demo.comment('comment', '1-how-the-job-runs.md', {
@@ -769,6 +782,21 @@ export async function addFeatureExamples({ run, home, pad, address }) {
     post,
     comment: (type, file, { selectedText, message }) =>
       post('threads', { type, page: pageOf(file), ...anchorOf(file, selectedText), message }),
+    // The row that `scratch-pad wait` writes when it starts a wait, and that it deletes when the wait
+    // ends. The tracker shows it while it is there.
+    agentWaitsFor: (item) => {
+      const database = new DatabaseSync(join(home, pad, 'pad.db'), { timeout: 5000 })
+      try {
+        database
+          .prepare(
+            `INSERT INTO agent_wait (id, item, time) VALUES (1, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET item = excluded.item, time = excluded.time`,
+          )
+          .run(item, new Date().toISOString())
+      } finally {
+        database.close()
+      }
+    },
     // Moves the time of every message of a thread back, as if Nick had written it earlier
     writtenAgo: (thread, milliseconds) => {
       const database = new DatabaseSync(join(home, pad, 'pad.db'), { timeout: 5000 })

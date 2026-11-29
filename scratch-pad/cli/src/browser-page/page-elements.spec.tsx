@@ -222,6 +222,19 @@ describe('pageElements', () => {
     expect(onNavigate).toHaveBeenCalledWith(`/${exportPad}/export-job.md#retry-limit`)
   })
 
+  it('puts a text block in a box with a preview icon and the name of the type', () => {
+    const page = withHtml(
+      '<div class="text-block" data-lines="1-3">\n<p>The <strong>goal</strong> is one sentence.</p>\n</div>',
+    )
+
+    renderPage(page)
+
+    const block = screen.getByRole('figure')
+    expect(block.textContent).toContain('Markdown')
+    expect(block.textContent).toContain('The goal is one sentence.')
+    expect(block.querySelector('.text-block__icon')).toBeDefined()
+  })
+
   it('shows the text of a link without the link when the link runs a script or isn’t a web address', () => {
     const { container } = renderPage(
       withHtml(

@@ -7,7 +7,7 @@ const padTimeFormat = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 })
 
-export interface PadNameParts {
+interface PadNameParts {
   // The words of the topic with a capital letter, like "Invoice export"
   readonly title: string
   // The date that the folder starts with, or undefined when the folder doesn't start with one

@@ -196,7 +196,7 @@ describe('respondToApiRequest for the pages', () => {
       jsonBody(get(home, `${padApi}/decision-log`)),
       jsonBody(get(home, `${padApi}/improvements`)),
     ]).toStrictEqual([
-      { title: 'Export job', goal: undefined, tasks: [] },
+      { title: 'Export job', goal: undefined, tasks: [], waiting: undefined },
       { decisions: [] },
       { improvements: [], notes: [] },
     ])

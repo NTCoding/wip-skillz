@@ -71,10 +71,10 @@ describe('ScratchPadFolder.create', () => {
   })
 
   it('stores the version of the tables in pad.db when the scratch pad is created', () => {
-    expect(pragma(exportJobScratchPad(temporaryHome()), 'user_version')).toBe(10)
+    expect(pragma(exportJobScratchPad(temporaryHome()), 'user_version')).toBe(11)
   })
 
-  it('migrates pad.db to version 10 when a scratch pad of version 1 is read by a schema of version 10', () => {
+  it('migrates pad.db to version 11 when a scratch pad of version 1 is read by a schema of version 11', () => {
     const folder = firstVersionScratchPad(temporaryHome())
     const thread = folder.read((pad) => pad.readThread('c-1'))
 
@@ -85,7 +85,7 @@ describe('ScratchPadFolder.create', () => {
       prefix: undefined,
       suffix: undefined,
     })
-    expect(pragma(folder, 'user_version')).toBe(10)
+    expect(pragma(folder, 'user_version')).toBe(11)
   })
 
   it('keeps the threads of version 1 when the migrated scratch pad is changed', () => {
@@ -339,12 +339,12 @@ describe('ScratchPadFolder', () => {
 
   it('throws NewerPadDbError when the tables come from a newer scratch-pad', () => {
     const folder = exportJobScratchPad(temporaryHome())
-    runSqlOnPadDb(folder, 'PRAGMA user_version = 11')
+    runSqlOnPadDb(folder, 'PRAGMA user_version = 12')
     const read = () => folder.read((pad) => pad.readEvents())
 
     expect(read).toThrow(NewerPadDbError)
     expect(read).toThrow(
-      'pad.db in 2026-03-14-export-job has the tables of version 11, but this scratch-pad only knows version 10. Update scratch-pad.',
+      'pad.db in 2026-03-14-export-job has the tables of version 12, but this scratch-pad only knows version 11. Update scratch-pad.',
     )
   })
 

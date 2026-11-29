@@ -34,12 +34,18 @@ interface TaskOnTracker
 
 interface TrackerOnTab extends Omit<ProgressTracker, 'tasks'> {
   readonly tasks: readonly TaskOnTracker[]
+  // The item that the agent waits for, which it deletes when the wait ends
+  readonly waiting: string | undefined
 }
 
 export function progressTrackerOf(folder: ScratchPadFolder): TrackerOnTab {
-  const tracker = folder.read((pad) => pad.readProgressTracker())
+  const { tracker, waiting } = folder.read((pad) => ({
+    tracker: pad.readProgressTracker(),
+    waiting: pad.readAgentWait()?.item,
+  }))
   return {
     ...tracker,
+    waiting,
     tasks: tracker.tasks.map(({ description, subtasks, ...task }) => ({
       ...task,
       ...descriptionHtml(folder, description),

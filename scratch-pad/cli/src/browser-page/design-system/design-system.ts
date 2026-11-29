@@ -2,6 +2,7 @@ import './tokens/tokens.css'
 import './page-base.css'
 
 export { AgentNote } from './components/agent-note/agent-note'
+export { TextBlock } from './components/text-block/text-block'
 export { AppFrame, narrowAppFrameQuery } from './components/app-frame/app-frame'
 export { Button } from './components/button/button'
 export { CodeBlock } from './components/code-block/code-block'

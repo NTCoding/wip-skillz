@@ -450,7 +450,7 @@ describe('the server commands and wait', () => {
 
   it('wait prints the new items once Nick has been quiet for the quiet time', async () => {
     await expect(
-      runScratchPad(['wait', '--quiet', '0'], environmentWithItems()),
+      runScratchPad(['wait', '--until', 'c-1', '--quiet', '0'], environmentWithItems()),
     ).resolves.toMatchObject({
       stdout: expect.stringMatching(/^2 new items in 2026-03-14-export-job\n/),
     })
@@ -458,7 +458,7 @@ describe('the server commands and wait', () => {
 
   it('wait prints that the wait ended when the timeout is up before a new item arrives', async () => {
     await expect(
-      runScratchPad(['wait', '--timeout', '0.05'], environmentWithScratchPad()),
+      runScratchPad(['wait', '--until', 'c-1', '--timeout', '0.05'], environmentWithScratchPad()),
     ).resolves.toMatchObject({
       stdout: 'the wait ended before a new item arrived in 2026-03-14-export-job\n',
     })

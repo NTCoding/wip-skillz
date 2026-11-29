@@ -125,6 +125,7 @@ describe('wait with a decision page that breaks', () => {
   function waitRequest(changes: Partial<WaitRequest> = {}): WaitRequest {
     return {
       types: ['comment', 'decision'],
+      until: 't-1',
       quietMilliseconds: 0,
       timeoutMilliseconds: undefined,
       checkMilliseconds: 10,

@@ -245,34 +245,40 @@ Nick can start a thread on each task and each subtask that's assigned to him. He
 
 ### Wait for Nick
 
-Wait only when you are waiting for a response. Do the work while you have work. Then check that Nick has something in front of him: a subtask assigned to him or a decision that waits for him. Wait only when he does. If there isn't anything in front of him, he can't reply, so don't wait.
+Never end your turn without a wait. Do the work while you have work. When there isn't any work left, put a subtask assigned to Nick or a decision in front of him, then pass its id as `--until` and wait.
 
 When the wait ends, do this:
 
-| What happened | What you do next |
-| --- | --- |
+| What happened                                         | What you do next                                                                                                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | It printed new comments, decisions, notes or messages | Deal with every item, run `scratch-pad check --pad <folder>`, then do your next piece of work. If there isn't any work left, put a subtask or a decision in front of Nick, then wait again. |
-| It ended and printed nothing | Do your next piece of work. If there isn't any work left, put a subtask or a decision in front of Nick, then wait again. |
+| It ended and printed nothing                          | Do your next piece of work. If there isn't any work left, put a subtask or a decision in front of Nick, then wait again.                                                                    |
 
 Determine which shell tools exist in your current environment and pick the first mode below that your shell supports. A mode only says how to run the wait. The rule above says when.
 
 #### Mode 1: Streaming Watch (E.g. Claude Code `Monitor`)
+
 Use this if you have a tool like Claude's `Monitor` that streams stdout lines into the conversation:
-1. Start `scratch-pad wait --follow --pad <folder>` with `Monitor` (or your equivalent), then end your turn. It prints each batch as a notification and stays alive.
+
+1. Start `scratch-pad wait --until <id> --follow --pad <folder>` with `Monitor` (or your equivalent), then end your turn. It prints each batch as a notification and stays alive.
 2. Start it again when the runtime tells you that the monitor has stopped.
 
 #### Mode 2: Async Background Shell (Antigravity `run_command`, OpenCode v2 background mode, or Claude Code `Bash` background)
+
 Use this if your shell tool can detach a command to run in the background while you end your turn. Background task plugins exist for this, for example `bg_run` from `pi-background-tasks` on pi.dev. Check whether one is installed before you fall back to Mode 3.
-1. Start `scratch-pad wait --pad <folder>` (without `--follow`) in the background, then end your turn. It prints the items and exits, which wakes you up for the next turn.
+
+1. Start `scratch-pad wait --until <id> --pad <folder>` (without `--follow`) in the background, then end your turn. It prints the items and exits, which wakes you up for the next turn.
 2. Start a fresh one after you have dealt with the items.
 
 #### Mode 3: Synchronous Blocking Shell (pi.dev `bash` or other blocking-only shells)
+
 Use this only if your shell tool has no `Monitor` tool and no background detach mode, and strictly blocks until a command exits:
+
 1. Write your status updates on a page, as the rule at the top of this skill says.
 2. Call `bash` with:
 
    ```bash
-   scratch-pad wait --pad <folder>
+   scratch-pad wait --until <id> --pad <folder>
    ```
 
 3. Read what `wait` printed and act on it as the table above says.
@@ -282,7 +288,7 @@ Use this only if your shell tool has no `Monitor` tool and no background detach 
 This is an example of what `wait` prints:
 
 ```text
-$ scratch-pad wait --pad 2026-11-21-invoice-export
+$ scratch-pad wait --until d-1 --pad 2026-11-21-invoice-export
 2 new items in 2026-11-21-invoice-export
 
 [c-1] comment · pages/1-how-the-job-runs.md:3 · section "How the job runs"

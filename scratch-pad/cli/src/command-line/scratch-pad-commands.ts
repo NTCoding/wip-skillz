@@ -149,13 +149,14 @@ export const scratchPadCommands: ReadonlyMap<string, ScratchPadCommand> = new Ma
         'print the new items like inbox once Nick has been quiet for 2 minutes (--until names the item you wait for, --follow keeps printing each batch, --type works as for inbox)',
       options: ['pad', 'type', 'until', 'quiet', 'timeout', 'follow'],
       run: async (input: CommandInput) => {
-        waitUntilId(requiredOption(input.options.until, 'until', input.usage))
+        const until = waitUntilId(requiredOption(input.options.until, 'until', input.usage))
         if (input.options.follow && input.options.timeout !== undefined) {
           throw new FollowWithTimeoutError(input.usage)
         }
         const folder = input.folder()
         const request = {
           types: inboxTypes(input.options.type),
+          until,
           quietMilliseconds: milliseconds('quiet', input.options.quiet) ?? defaultQuietMilliseconds,
           timeoutMilliseconds: milliseconds('timeout', input.options.timeout),
           checkMilliseconds,
