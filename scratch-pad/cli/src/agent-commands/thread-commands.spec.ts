@@ -14,12 +14,23 @@ import {
   temporaryHome,
 } from '../scratch-pad-folder/scratch-pad-folder-fixtures'
 import {
+  agentReadsEveryThread,
   commentAndGrammarNoteAndDecision,
   threadOnAssignedSubtask,
 } from './agent-commands-fixtures'
-import { DecisionReplyError, finishItem, replyToThread, showItem } from './thread-commands'
+import { nickReplies } from '../nick-actions/nick-actions'
+import { readAgentInbox } from './inbox-commands'
+import {
+  DecisionReplyError,
+  finishItem,
+  replyToThread,
+  showItem,
+  UnreadMessagesError,
+} from './thread-commands'
 
 const time = '2026-03-14T09:30:00.000Z'
+const mainTypes = { types: ['comment'] as const, includeSeen: false }
+const followUp = 'And is 30 seconds enough between 2 retries?'
 
 freezeClockAt(time)
 
@@ -30,12 +41,14 @@ afterEach(() => {
 function preparedScratchPad() {
   const folder = exportJobScratchPad(temporaryHome())
   commentAndGrammarNoteAndDecision(folder)
+  agentReadsEveryThread(folder)
   return folder
 }
 
 function scratchPadWithThreadOnTask() {
   const folder = exportJobScratchPad(temporaryHome())
   threadOnAssignedSubtask(folder)
+  agentReadsEveryThread(folder)
   return folder
 }
 
@@ -82,6 +95,15 @@ describe('showItem', () => {
         missingLinksText,
       ].join('\n'),
     )
+  })
+
+  it('records that the agent has read every message of the thread', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    commentAndGrammarNoteAndDecision(folder)
+
+    showItem(folder, 'c-1', servedLinks)
+
+    expect(folder.read((pad) => pad.readThreadReads())).toStrictEqual(new Map([['c-1', 1]]))
   })
 })
 
@@ -140,6 +162,60 @@ describe('replyToThread', () => {
     expect(folder.read((pad) => pad.readThread('c-1').messages)).toStrictEqual([
       { author: 'nick', text: 'Is 5 retries enough on a slow network?', time },
     ])
+  })
+
+  it('records the thread as read up to the reply of the agent', () => {
+    const folder = preparedScratchPad()
+
+    replyToThread(folder, 'c-1', 'I raised the limit to 8.', servedLinks)
+
+    expect(folder.read((pad) => pad.readThreadReads()).get('c-1')).toBe(2)
+  })
+
+  it('refuses a reply when Nick wrote a message after the inbox printed the thread', () => {
+    const folder = preparedScratchPad()
+    readAgentInbox(folder, mainTypes, servedLinks)
+    nickReplies(folder, 'c-1', followUp)
+
+    expect(() => replyToThread(folder, 'c-1', 'I raised the limit to 8.', servedLinks)).toThrow(
+      UnreadMessagesError,
+    )
+  })
+
+  it('names the messages of Nick that the agent has not read', () => {
+    const folder = preparedScratchPad()
+    readAgentInbox(folder, mainTypes, servedLinks)
+    nickReplies(folder, 'c-1', followUp)
+
+    expect(() => replyToThread(folder, 'c-1', 'I raised the limit to 8.', servedLinks)).toThrow(
+      `c-1 has 1 message from Nick that the agent hasn't read. Run "scratch-pad show c-1 --pad 2026-03-14-export-job" to read the whole thread, then reply again.`,
+    )
+  })
+
+  it('keeps the thread waiting for the agent when it refuses the reply', () => {
+    const folder = preparedScratchPad()
+    readAgentInbox(folder, mainTypes, servedLinks)
+    nickReplies(folder, 'c-1', followUp)
+
+    expect(() => replyToThread(folder, 'c-1', 'I raised the limit to 8.', servedLinks)).toThrow(
+      UnreadMessagesError,
+    )
+    expect(folder.read((pad) => pad.readThread('c-1').messages)).toStrictEqual([
+      { author: 'nick', text: 'Is 5 retries enough on a slow network?', time },
+      { author: 'nick', text: followUp, time },
+    ])
+    expect(folder.read((pad) => pad.readThread('c-1').waitsFor)).toBe('agent')
+  })
+
+  it('replies once show has printed the whole thread to the agent', () => {
+    const folder = preparedScratchPad()
+    readAgentInbox(folder, mainTypes, servedLinks)
+    nickReplies(folder, 'c-1', followUp)
+    showItem(folder, 'c-1', servedLinks)
+
+    expect(replyToThread(folder, 'c-1', 'I raised the limit to 8.', servedLinks)).toBe(
+      `c-1 now waits for Nick\nlink: ${exportJobAddress}#c-1`,
+    )
   })
 
   it('throws DecisionReplyError when the id is a decision', () => {

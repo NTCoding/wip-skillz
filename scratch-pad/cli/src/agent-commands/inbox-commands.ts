@@ -7,6 +7,7 @@ import { type ItemLinks } from '../item-links/item-links'
 import { type PadDb } from '../scratch-pad-folder/pad-db'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { statusText } from '../status/status-text'
+import { type Thread } from '../threads/thread'
 import { brokenDecisionPageLines } from './decision-page-commands'
 
 interface InboxRequest {
@@ -42,6 +43,11 @@ export function selectFromPadDb(pad: PadDb, request: InboxRequest): AgentInboxSe
 
 export function recordAsPrinted(pad: PadDb, selected: AgentInboxSelection): void {
   pad.writeLastPrintedEvents(selected.lastPrinted)
+  printedThreads(selected).forEach((thread) => pad.markThreadRead(thread))
+}
+
+function printedThreads(selected: AgentInboxSelection): Thread[] {
+  return selected.printed.flatMap((item) => (item.kind === 'thread' ? [item.thread] : []))
 }
 
 export function printedInboxText(

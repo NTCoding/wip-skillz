@@ -32,6 +32,11 @@ export function commentAndGrammarNoteAndDecision(folder: ScratchPadFolder): void
   })
 }
 
+// The agent has read every thread, like it does with inbox --all or show before it replies.
+export function agentReadsEveryThread(folder: ScratchPadFolder): void {
+  folder.change((pad) => pad.readThreads().forEach((thread) => pad.markThreadRead(thread)))
+}
+
 // Subtask 2.2, whose id is t-5, is assigned to Nick. Nick has started the thread c-1 on it.
 export function threadOnAssignedSubtask(folder: ScratchPadFolder): void {
   const tracker = assignSubtask(

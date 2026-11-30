@@ -341,6 +341,8 @@ link: http://127.0.0.1:4747/2026-11-21-invoice-export/how-the-job-runs.md#c-1
 Check that `wait` is still running before you end your turn.
 ```
 
+Nick can write another message while you write the reply. The tool then refuses the reply and tells you which messages you haven't read, so that you don't answer only the first one. Run the `show` command that it prints, answer every message and reply again.
+
 ### Follow Nick's decision
 
 When Nick has decided, rewrite the text under the question so that it describes his choice. Leave the `:::decision` block where it is, because the page shows his choice in the margin beside the question. The decision waits for you until you close it with `done` and one line about the change. This is an example of how you close a decision:

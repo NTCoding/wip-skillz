@@ -6,7 +6,7 @@ import {
   removeTemporaryHomes,
   temporaryHome,
 } from '../scratch-pad-folder/scratch-pad-folder-fixtures'
-import { nickComments } from '../nick-actions/nick-actions'
+import { nickComments, nickReplies } from '../nick-actions/nick-actions'
 import { missingLinksText } from '../item-links/item-links-fixtures'
 import { ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { retryAnchor } from '../threads/thread-fixtures'
@@ -28,8 +28,12 @@ function commentOnRetryPolicy(folder: ScratchPadFolder): void {
   })
 }
 
-function lastMessageOfComment(environment: ReturnType<typeof environmentWithScratchPad>) {
+function folderOf(environment: ReturnType<typeof environmentWithScratchPad>): ScratchPadFolder {
   return new ScratchPadFolder(join(environment.SCRATCH_PADS_HOME, environment.SCRATCH_PAD))
+}
+
+function lastMessageOfComment(environment: ReturnType<typeof environmentWithScratchPad>) {
+  return folderOf(environment)
     .read((pad) => pad.readThread('c-1'))
     .messages.at(-1)?.text
 }
@@ -88,6 +92,7 @@ describe('runCommandLine', () => {
 
   it('saves a reply that starts with a dash', async () => {
     const environment = environmentWithScratchPad(commentOnRetryPolicy)
+    await runScratchPad(['show', 'c-1'], environment)
     await runScratchPad(['reply', 'c-1', '- I changed the limit to 7'], environment)
 
     expect(lastMessageOfComment(environment)).toBe('- I changed the limit to 7')
@@ -95,6 +100,7 @@ describe('runCommandLine', () => {
 
   it('saves a reply that contains --help instead of printing the help', async () => {
     const environment = environmentWithScratchPad(commentOnRetryPolicy)
+    await runScratchPad(['show', 'c-1'], environment)
     await runScratchPad(['reply', 'c-1', 'Run the export job with', '--help'], environment)
 
     expect(lastMessageOfComment(environment)).toBe('Run the export job with --help')
@@ -102,6 +108,7 @@ describe('runCommandLine', () => {
 
   it('saves a reply and exits with 0 when the text starts with --help', async () => {
     const environment = environmentWithScratchPad(commentOnRetryPolicy)
+    await runScratchPad(['show', 'c-1'], environment)
 
     expect(
       await runScratchPad(['reply', 'c-1', '--help', 'prints', 'the', 'usage'], environment),
@@ -111,6 +118,36 @@ describe('runCommandLine', () => {
       stderr: '',
     })
     expect(lastMessageOfComment(environment)).toBe('--help prints the usage')
+  })
+
+  it('refuses to reply and returns 1 when Nick wrote a message after the agent read the thread', async () => {
+    const environment = environmentWithScratchPad(commentOnRetryPolicy)
+    await runScratchPad(['inbox'], environment)
+    nickReplies(folderOf(environment), 'c-1', 'And is 30 seconds enough between 2 retries?')
+
+    expect(
+      await runScratchPad(['reply', 'c-1', 'I raised the limit to 8.'], environment),
+    ).toStrictEqual({
+      exitCode: 1,
+      stdout: '',
+      stderr:
+        'c-1 has 1 message from Nick that the agent hasn\'t read. Run "scratch-pad show c-1 --pad 2026-03-14-export-job" to read the whole thread, then reply again.\n',
+    })
+  })
+
+  it('saves the reply and returns 0 once show has read the message of Nick', async () => {
+    const environment = environmentWithScratchPad(commentOnRetryPolicy)
+    await runScratchPad(['inbox'], environment)
+    nickReplies(folderOf(environment), 'c-1', 'And is 30 seconds enough between 2 retries?')
+    await runScratchPad(['show', 'c-1'], environment)
+
+    expect(
+      await runScratchPad(['reply', 'c-1', 'I raised the limit to 8.'], environment),
+    ).toStrictEqual({
+      exitCode: 0,
+      stdout: `c-1 now waits for Nick\n${missingLinksText}\n${waitReminderText}\n`,
+      stderr: '',
+    })
   })
 
   it('prints the help when --help is the last word after the id', async () => {

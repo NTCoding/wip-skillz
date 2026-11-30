@@ -14,6 +14,7 @@ import {
 import { type ProgressTracker } from '../progress-tracker/progress-tracker'
 import { type ReadMarks, type SectionHash } from '../read-marks/read-marks'
 import { type Thread } from '../threads/thread'
+import { type ThreadReads } from '../threads/thread-reads'
 import { StoredAgentInbox } from './stored-agent-inbox'
 import { StoredAgentWait } from './stored-agent-wait'
 import { StoredDecisionAnswers } from './stored-decision-answers'
@@ -24,6 +25,7 @@ import { StoredImprovements } from './stored-improvements'
 import { StoredOutbox } from './stored-outbox'
 import { StoredProgressTracker } from './stored-progress-tracker'
 import { StoredReadMarks } from './stored-read-marks'
+import { StoredThreadReads } from './stored-thread-reads'
 import { StoredThreads } from './stored-threads'
 
 export class PadDb {
@@ -38,6 +40,7 @@ export class PadDb {
   private readonly agentInbox: StoredAgentInbox
   private readonly agentWait: StoredAgentWait
   private readonly readMarks: StoredReadMarks
+  private readonly threadReads: StoredThreadReads
 
   constructor(db: DatabaseSync, padName: string) {
     this.progressTracker = new StoredProgressTracker(db, padName)
@@ -51,6 +54,7 @@ export class PadDb {
     this.agentInbox = new StoredAgentInbox(db, padName)
     this.agentWait = new StoredAgentWait(db, padName)
     this.readMarks = new StoredReadMarks(db, padName)
+    this.threadReads = new StoredThreadReads(db, padName)
   }
 
   readProgressTracker(): ProgressTracker {
@@ -71,6 +75,14 @@ export class PadDb {
 
   writeThread(thread: Thread): void {
     this.threads.write(thread)
+  }
+
+  readThreadReads(): ThreadReads {
+    return this.threadReads.read()
+  }
+
+  markThreadRead(thread: Thread): void {
+    this.threadReads.write(thread)
   }
 
   readDecisionAnswers(): DecisionAnswer[] {

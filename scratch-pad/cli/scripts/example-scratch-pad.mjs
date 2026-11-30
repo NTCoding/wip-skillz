@@ -303,6 +303,7 @@ A shop without any invoices still receives the file, with the header row and no 
         selectedText: 'uploads the file to the storage of the shop',
         message: 'Does the upload retry with the same limit as the export job?',
       })
+      demo.agent('show', 'c-1')
       demo.agent(
         'reply',
         'c-1',
@@ -327,6 +328,7 @@ A shop without any invoices still receives the file, with the header row and no 
         selectedText: 'the line is left out',
         message: 'Is the line left out for a company outside the EU too?',
       })
+      demo.agent('show', 'c-3')
       demo.agent(
         'reply',
         'c-3',
@@ -436,10 +438,12 @@ pick: proposal, because a shop expects its file in the morning.
         selectedText: 'handles every shop in 3 steps',
         message: 'Does the job handle the shops one after another or all at the same time?',
       })
+      demo.agent('show', 'c-4')
       demo.agent('reply', 'c-4', 'One after another, so a slow shop delays the shops after it.')
       await demo.post('threads/c-4/replies', {
         message: 'Can a slow shop make the job run past the morning?',
       })
+      demo.agent('show', 'c-4')
       demo.agent(
         'reply',
         'c-4',
@@ -552,6 +556,7 @@ The template that shows the numbers is built in <task:t-2>.
       const { thread } = await demo.post(`tasks/${alertTeam.id}/threads`, {
         message: 'Does the alert go to the support team or to the shop as well?',
       })
+      demo.agent('show', thread.id)
       demo.agent(
         'reply',
         thread.id,
@@ -570,6 +575,7 @@ The template that shows the numbers is built in <task:t-2>.
       const { thread: templateThread } = await demo.post(`tasks/${template.id}/threads`, {
         message: 'Is the version with the new logo the one to send?',
       })
+      demo.agent('show', templateThread.id)
       demo.agent('reply', templateThread.id, 'Yes. The new logo was added yesterday.')
       demo.agent('task', 'unassign', String(template.number))
     },
@@ -775,6 +781,20 @@ Option 1, because the invoice is the legal document.
       await demo.post('outbox/decisions/d-2', {
         page: 'pages/wait-between-retries.md',
         choice: 'proposal',
+      })
+    },
+  },
+  {
+    feature:
+      'A comment with a message of Nick that the agent has not read. The agent read the first message before Nick wrote the second one, so the tool refuses the reply until the agent has read the thread. Run `scratch-pad reply <id> "..."` with SCRATCH_PADS_HOME set to the folder that pnpm try prints to see the reason it prints, then `scratch-pad reply` again after `scratch-pad show <id>`.',
+    add: async (demo) => {
+      const { thread } = await demo.comment('comment', '1-how-the-job-runs.md', {
+        selectedText: 'The job reads the paid invoices of the day',
+        message: 'Does the job read an invoice that a shop paid twice?',
+      })
+      demo.agent('show', thread.id)
+      await demo.post(`threads/${thread.id}/replies`, {
+        message: 'And does it read an invoice that was paid after the job ran?',
       })
     },
   },
