@@ -71,7 +71,10 @@ const baseNames = new Map()
 const methods = new Map()
 const declarations = []
 const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'return', 'super', 'constructor', 'catch', 'throw', 'await'])
-function index (file) {
+// A file that the merge request changes gives a link to each name it exports. A file that the merge request doesn't
+// change gives a link to its names too, when a code block shows that file, because a paragraph names things like the
+// page of a screen. Such a file only adds a link to a name, so that the type diagram stays the same.
+function index (file, extra = false) {
   const name = basename(file)
   baseNames.set(name, baseNames.has(name) ? null : file)
   if (!/\.(ts|tsx|mjs|js)$/.test(file)) return
@@ -80,7 +83,7 @@ function index (file) {
   lines.forEach((line, i) => {
     const m = /^export (?:default )?(?:abstract )?(?:async )?(?:class|interface|type|const|function|enum) (\w+)/.exec(line)
     if (m && !symbols.has(m[1])) symbols.set(m[1], { file, line: i + 1 })
-    if (m) declarations.push({ name: m[1], file, line: i + 1, text: line })
+    if (m && !extra) declarations.push({ name: m[1], file, line: i + 1, text: line })
     const method = /^  (?:static |private |readonly |async |get )*(#?[a-z]\w*)(?:<[^>]*>)?\(/.exec(line)
     if (method && !KEYWORDS.has(method[1])) methods.set(method[1], methods.has(method[1]) ? null : { file, line: i + 1 })
   })
@@ -338,6 +341,12 @@ tabs.forEach((t, ti) => t.points.forEach((p, pi) => {
     else b.notes = []
     b.first = b.rows.find(r => r.n)?.n
     if (b.file && changed.has(b.file) && b.ref === 'head') changed.get(b.file).shownIn.add(p.id)
+    // A block that shows only the lines around a change hides the change. The reader sees that the merge request
+    // changes the file, without a line that shows what changed.
+    const entry = b.file && b.ref === 'head' ? changed.get(b.file) : undefined
+    if (entry && entry.status !== 'A' && entry.status !== 'D' && !b.rows.some(r => r.add)) {
+      notices.push(`${where}: the merge request changes this file, but no line of the block is a line that the merge request changes. Show the line that changes, or say in the text why the block shows the lines around it:\n    ${b.file}`)
+    }
   }
   for (const b of p.title ? [...p.intro, ...p.parts] : p.blocks) {
     if (b.type === 'attention') { b.id = `${p.id}.w${++w}`; p.attention = true; attention++; continue }
@@ -364,6 +373,10 @@ const shownLines = new Set(shownBlocks.flatMap(b => b.rows.map(r => `${b.file}\t
 const missing = boundary.filter(b => !shownLines.has(`${b.file}\t${b.text}`))
 if (missing.length) errors.push(`${missing.length} boundary changes aren't shown in any code block:\n${missing.map(b => `  ${b.file}  ${b.text}`).join('\n')}`)
 if (errors.length) throw new Error(`${errors.length} problems in the source:\n\n${errors.join('\n\n')}`)
+
+// The files that the code blocks show are indexed too, so that a paragraph gives a link to a name that an unchanged file
+// exports, such as `ExportController` from export.controller.ts.
+for (const file of shownBlocks.map(b => b.file)) if (!changed.has(file) && !baseNames.has(basename(file))) index(file, true)
 
 // ── what the page shows about each passage ───────────────────────────────
 // The first sentence of a paragraph. A full stop inside backticks doesn't end the sentence.
@@ -408,6 +421,16 @@ for (const t of tabs) {
       // passage are the contexts of its other code blocks and the contexts that its lines import.
       x.files = x.blocks.filter(b => b.type === 'code' && b.file)
       x.files.forEach((b, k) => { b.g = `${x.id}-${k}` })
+      // The notes of a passage are numbered across the whole passage. A page with a note 1 in 2 code blocks makes the
+      // reader work out which note 1 is meant, because a number on the left can line up with the other 1 on the right.
+      let counted = 0
+      for (const b of x.files) {
+        if (counted) {
+          for (const note of b.notes) note.k += counted
+          for (const r of b.rows) if (r.k) r.k += counted
+        }
+        counted += b.notes.length
+      }
       const own = [...new Set(x.files.map(b => contextOf(b.file)))]
       const lines = x.files.flatMap(b => b.rows.map(r => r.text ?? ''))
       x.ctxs = [...own, ...CONTEXTS.filter(c => !own.includes(c) && c.pkg && lines.some(l => l.includes(`'${c.pkg}'`)))]
@@ -746,18 +769,28 @@ function slideHtml (x, p, next) {
   META.push({ id: x.id, point: p.title, label: `${x.n}. ${bare(x.title)}` })
   const isText = b => b.type === 'text' || b.type === 'list'
   const shown = x.blocks.filter(b => !isText(b))
-  // The text column has the paragraphs and the notes of each code block, in the order of the source.
-  const text = x.blocks.map(b => isText(b) ? textBlock(b) : b.type === 'code' && b.file ? notesPanel(b) : '').join('')
+  // A section has one block of the right column, with the text above it and its notes in the left column. The 2
+  // columns aren't independent, because then the notes of one block can sit beside the code of another block.
+  const sections = []
+  let text = ''
+  for (const b of x.blocks) {
+    if (isText(b)) { text += textBlock(b); continue }
+    sections.push({ text, notes: b.type === 'code' && b.file ? notesPanel(b) : '', code: evidence(b) })
+    text = ''
+  }
+  if (text || x.warnings.length) sections.push({ text: text + x.warnings.map(attnHtml).join(''), notes: '', code: '' })
   const before = p.passages[x.n - 2]; const after = p.passages[x.n]
   return `
         <article class="row slide step${shown.length ? '' : ' solo'}" id="${x.id}" data-s="${x.n}"${x.who >= 0 ? ` data-w="${x.who}"` : ''}>
           <h3 class="slide-h"><span class="slide-n">${p.n}.${x.n}</span><span>${inline(x.title)}</span></h3>
-          <div class="r-text">
+          <div class="srows">
             ${shown.length ? `<button type="button" class="tcol" aria-label="Hide the text" title="Hide the text">${ICON.left}<span class="tcol-l">Show text</span></button>` : ''}
-            ${text}
-            ${x.warnings.map(attnHtml).join('')}
+            <div class="slist">${sections.map(s => `
+              <div class="srow">
+                <div class="r-text">${s.text}${s.notes}</div>${s.code ? `<div class="r-code">${s.code}</div>` : ''}
+              </div>`).join('')}
+            </div>
           </div>
-          ${shown.length ? `<div class="r-code">${shown.map(evidence).join('')}</div>` : ''}
           <div class="sfoot">
             ${before ? `<button type="button" class="sgo" data-to="${before.n}" title="${esc(bare(before.title))}">‹ ${p.n}.${before.n}</button>` : '<span></span>'}
             ${after ? `<button type="button" class="sgo next" data-to="${after.n}" title="${esc(bare(after.title))}">Next: ${p.n}.${after.n} ›</button>`
@@ -773,7 +806,7 @@ function sidebarHtml (p) {
           <p class="sb-heading">Passages</p>
           <ul class="sb-list">
             <li class="sb-li ov-li" data-li="0"><a class="sb-item" data-to="0" title="Overview"><span class="sb-n ov">◎</span><span class="sb-b"><span class="sb-t">Overview</span></span></a></li>${p.passages.map(x => `
-            <li class="sb-li" data-li="${x.n}"><a class="sb-item" data-to="${x.n}" title="${esc(bare(x.title))}"><span class="sb-n ${cx(x.lane)}">${x.n}</span><span class="sb-b"><span class="sb-t">${esc(bare(x.title))}${x.warnings.length ? ' ⚠️' : ''}</span>${x.ctxs.length ? `<span class="sb-c ctx-t ${cx(x.lane)}">${contextsOf(x)}</span>` : ''}<span class="sb-say" data-say="${x.id}"></span></span></a>${x.files.length ? `
+            <li class="sb-li" data-li="${x.n}"><div class="sb-item" data-to="${x.n}" title="${esc(bare(x.title))}"><span class="sb-n ${cx(x.lane)}">${x.n}</span><span class="sb-b"><span class="sb-t">${inline(x.title)}${x.warnings.length ? ' ⚠️' : ''}</span>${x.ctxs.length ? `<span class="sb-c ctx-t ${cx(x.lane)}">${contextsOf(x)}</span>` : ''}<span class="sb-say" data-say="${x.id}"></span></span></div>${x.files.length ? `
               <ul class="sb-sub">${x.files.map(b => `<li><a class="sb-file" data-file="${b.g}" title="${esc(b.file)}">${ICON.file}<span class="sb-fn">${esc(b.file.split('/').pop())}</span>${b.notes.length ? `<span class="sb-cnt">${b.notes.length}</span>` : ''}</a></li>`).join('')}</ul>` : ''}</li>`).join('')}
           </ul>
         </nav>`
@@ -793,7 +826,7 @@ function overviewSlideHtml (p) {
           ${diagramsHtml(p, 'big')}
           <div class="ide">
             <div class="ide-h ide-cols"><span>#</span><span>Passage</span><span>Context</span><span>Files</span><span>Notes</span></div>${p.passages.map(x => `
-            <div class="ide-r ide-cols" data-to="${x.n}"><span class="ide-n">${x.n}</span><span class="ide-t">${esc(bare(x.title))}${x.warnings.length ? ' ⚠️' : ''}</span><span class="ide-c">${x.ctxs.length ? `<span class="cdot ${cx(x.lane)}" aria-hidden="true"></span><span>${contextsOf(x)}</span>` : ''}</span><span class="ide-num">${new Set(x.files.map(b => b.file)).size}</span><span class="ide-num">${x.noteCount}</span></div>`).join('')}
+            <div class="ide-r ide-cols" data-to="${x.n}"><span class="ide-n">${x.n}</span><span class="ide-t">${inline(x.title)}${x.warnings.length ? ' ⚠️' : ''}</span><span class="ide-c">${x.ctxs.length ? `<span class="cdot ${cx(x.lane)}" aria-hidden="true"></span><span>${contextsOf(x)}</span>` : ''}</span><span class="ide-num">${new Set(x.files.map(b => b.file)).size}</span><span class="ide-num">${x.noteCount}</span></div>`).join('')}
           </div>
           ${p.passages.length ? '<button type="button" class="ov-go" data-to="1">Start with passage 1 →</button>' : ''}
         </div>`
@@ -954,7 +987,7 @@ if (process.argv.includes('--check')) {
   // The page measures itself when its address ends with "?check". This runs after the page is written, because a block
   // that runs past the edge can come from the CSS as well as from the source.
   const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-  const dom = execFileSync(CHROME, ['--headless=new', '--window-size=1440,900', '--virtual-time-budget=5000', '--dump-dom', `file://${resolve(outPath)}?check`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  const dom = execFileSync(CHROME, ['--headless=new', '--window-size=1440,900', '--virtual-time-budget=5000', '--dump-dom', `file://${resolve(outPath)}?check`], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
   const found = /<pre id="layout-check">(.*?)<\/pre>/s.exec(dom)?.[1]
   if (found === undefined) console.log('the layout check did not run: the page did not report a result')
   else {

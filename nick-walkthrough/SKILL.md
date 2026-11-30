@@ -162,6 +162,11 @@ read at the head of the merge request, or at the merge base if the block has
 `@base`. The renderer fails on a line that isn't in that file. It prints each
 line like that.
 
+The renderer prints a notice when a code block shows a file that the merge
+request changes, without the line that changes. The reader sees that the file
+changed and can't see what changed on the page. Show the line that changes, or
+say in the text why the block shows the lines around the change.
+
 Fix the source until the page renders. Never loosen the check.
 
 Tell Nick the page's path rather than repeating the walkthrough in the chat.
@@ -532,7 +537,8 @@ if (policy.isExhausted(attempts)) { //~[ `policy.isExhausted` stops a 4th upload
 ```
 ````
 
-The renderer numbers the notes of each code block from 1. Each note is shown
+The renderer numbers the notes of a passage from 1, across every code block of
+the passage. So no 2 notes on one page have the same number. Each note is shown
 in 3 places:
 
 - A numbered badge is drawn in the gutter of the note's first line. Every line
@@ -541,8 +547,9 @@ in 3 places:
   is in the text of the passage, which is next to the code. A row shows the
   lines and the name of the note. Every note starts open. A
   click on the row opens or closes the note and lights the lines of the note
-  in the code. The header of the panel has an expand all icon and a collapse
-  all icon, which act on every note on the page.
+  in the code. Pointing at the badge, or at a line of the note, lights the row
+  too, whether the row is open or closed. The header of the panel has an expand
+  all icon and a collapse all icon, which act on every note on the page.
 - A card shows the note next to its lines while the text of the passage is
   folded. The card is opened by hovering over the badge or by clicking the
   badge. The card is drawn under the last line of the note, or above the first
@@ -622,6 +629,24 @@ applying an entry to every sentence.
 **Bad:** ExportController.startExport checks the shop
 
 **Good:** `ExportController.startExport` checks the shop
+
+### Write the name that the code has, rather than a name in English for it
+
+**Bad:** The retry policy stops a 4th upload.
+
+**Good:** `UploadRetryPolicy` in the exports context stops a 4th upload.
+
+**Good, when the sentence needs the words of the class as well:** The retry
+policy (`UploadRetryPolicy`) stops a 4th upload.
+
+A reader who sees "the retry policy" has to work out which class the words mean.
+Those words don't name a file. The page draws a name in backticks as code and
+links the name to its file, so the reader sees where the code is without
+leaving the page.
+
+This applies to a component, a hook, a function, a type, a file and a field. It
+doesn't apply to a person, a role or a thing outside the code, such as "the
+customer" or "the browser".
 
 ### Write like a developer talks
 
@@ -1221,11 +1246,13 @@ constraints:
     diagram of the point
   - a table of the passages, which shows the context of each passage and how
     many files and notes the passage has
-- **On the slide of a passage, the text is on the left and the code is on the
-  right.** The text is the title and the paragraphs of the passage. The text
-  also has a notes panel for each code block. An arrow on the left of the text
-  folds the text so that the code has the whole width. A teal tab then opens
-  the text again.
+- **On the slide of a passage, the page is a stack of sections, one for each
+  code block.** A section has one code block on the right, with the text above
+  that block and the notes panel of the block on the left. A line separates 2
+  sections. The 2 columns aren't independent, so the notes of one block are
+  never drawn beside the code of another block. An arrow on the left
+  of the sections folds the text so that the code has the whole width. A teal
+  tab then opens the text again.
 - **A sidebar lists the passages of the open point.** The open passage also
   lists its files and how many notes each file has. The sidebar folds into a
   rail that is 40px wide, which still shows the number of each passage. A teal

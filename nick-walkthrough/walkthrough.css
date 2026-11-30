@@ -363,10 +363,20 @@ pre mark.cm-hl.on, pre mark.cm-hl:hover { background: rgba(74, 222, 128, .45) }
 
 /* One slide per passage. The text is on the left and the code is on the right. */
 .slide-top { margin-top: 20px } .slide-top[hidden] { display: none }
-.row { display: none; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 40px; align-items: start; padding: 0 0 40px }
-.row.cur { display: grid }
-.row.solo.cur { grid-template-columns: minmax(0, 1fr); padding-top: 4px } .row.solo .r-text { max-width: 86ch }
+.row { display: none; padding: 0 0 40px }
+.row.cur { display: block }
+.row.solo.cur { padding-top: 4px } .row.solo .r-text { max-width: 86ch }
 .row .ex-line { margin-bottom: 16px }
+/* A slide is a stack of sections. A section is one block of the right column, with the text above it and the notes of
+   that block in the left column. The 2 columns aren't independent, because then the notes of one block can sit beside
+   the code of another block. A number on the left would also line up with a different number on the right. */
+.srows { position: relative }
+.slist { display: flex; flex-direction: column }
+.srow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 40px; align-items: start; padding: 26px 0 }
+.srow:first-child { padding-top: 0 }
+.srow:last-child { padding-bottom: 0 }
+.srow + .srow { border-top: 1px solid var(--divider) }
+.row.solo .srow { grid-template-columns: minmax(0, 1fr) }
 .r-text { min-width: 0; position: relative }
 .r-text .ghp + .ghp, .r-text .ghp + .attn { margin-top: 10px }
 .r-text .ghp + .ex-line, .r-text .ghp + .text-list { margin-top: 18px }
@@ -385,9 +395,10 @@ pre mark.cm-hl.on, pre mark.cm-hl:hover { background: rgba(74, 222, 128, .45) }
 .tcol:hover { border-color: #0d9488; color: #0d9488 }
 .tcol-l { display: none }
 .sb-off .tcol { left: -29px }
-.text-off .row.cur:not(.solo) { grid-template-columns: 30px minmax(0, 1fr); column-gap: 20px }
-.text-off .row:not(.solo) .r-text { align-self: stretch }
-.text-off .row:not(.solo) .r-text > :not(.tcol) { display: none }
+.text-off .srows { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 20px }
+.text-off .slist { grid-column: 2 }
+.text-off .srow { grid-template-columns: minmax(0, 1fr) }
+.text-off .srow .r-text { display: none }
 .text-off .tcol { position: sticky; top: calc(var(--st, 150px) + 12px); left: auto; width: 30px; height: auto; padding: 10px 0 12px; border-radius: 8px; flex-direction: column; gap: 8px; background: #0d9488; border: 1px solid #0d9488; color: #fff; box-shadow: 0 2px 8px rgb(13 148 136 / 25%) }
 .text-off .tcol:hover { background: #0f766e; color: #fff }
 .text-off .tcol svg { transform: rotate(180deg) }
@@ -430,7 +441,7 @@ pre.focus .ln:not(.on) > :not(.nb) { opacity: .45 }
 .ghp-rows { list-style: none; margin: 0; padding: 0 }
 .ghp-row { position: relative }
 .ghp-line { appearance: none; border: 0; background: none; width: 100%; min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; font: inherit; color: inherit; text-align: left; cursor: pointer }
-.ghp-line:hover, .ghp-row.on:not(.open) > .ghp-line { background: var(--hover) }
+.ghp-line:hover, .ghp-row.lit > .ghp-line { background: var(--hover) }
 .ghp-at { flex: none; min-width: 76px; font-size: 12px; line-height: 20px; color: #4f4f4f; white-space: nowrap }
 .ghp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/20px var(--mono); color: #1f2328 }
 .ghp-row.open { background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px var(--card), 0 1px 2px rgb(0 0 0 / 4%) }

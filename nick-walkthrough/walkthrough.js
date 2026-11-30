@@ -305,6 +305,9 @@ const rowOf = (g, k) => $(`.ghp-row[data-g="${g}"][data-k="${k}"]`)
 const pinned = (g, k) => Boolean(rowOf(g, k)?.classList.contains('pin')) || (pop?.pin && pop.g === g && pop.k === k)
 function light (g, k, on) {
   for (const x of $$(`[data-g="${g}"][data-k="${k}"], [data-g="${g}"] [data-k="${k}"]`)) x.classList.toggle('on', on)
+  // "lit" follows the pointer and the pin, so that a row lights while the row is open. Once a note opens a row, the row
+  // stays lit after the pointer leaves.
+  for (const x of $$(`.ghp-row[data-g="${g}"][data-k="${k}"]`)) x.classList.toggle('lit', on)
   const pre = $(`.code[data-g="${g}"] pre`)
   pre?.classList.toggle('focus', Boolean(pre.querySelector('.ln.on')))
 }
@@ -418,7 +421,13 @@ document.addEventListener('click', e => {
   }
 
   const to = e.target.closest('[data-to]')
-  if (to) { go(to.closest('.point'), Number(to.dataset.to), true); return }
+  if (to) {
+    // The title of a passage in the list of passages has a link to each name in it. The link wins over the jump to the
+    // passage.
+    if (e.target.closest('a[href]')) return
+    go(to.closest('.point'), Number(to.dataset.to), true)
+    return
+  }
   const step = e.target.closest('.sstep')
   if (step) { const point = step.closest('.point'); go(point, slideOf(point) + Number(step.dataset.d), true); return }
 
