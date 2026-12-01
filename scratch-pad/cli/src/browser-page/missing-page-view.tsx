@@ -3,12 +3,8 @@ import { type QueuedComment, type QueuedItem, type Thread } from './api-response
 import { MarginCard, Notice, ReadingColumn, ThreadCard } from './design-system/design-system'
 import { shownTime } from './message-time'
 import { queuedItemMessage, queuedKey, queuedRepliesTo } from './queued-items'
-import {
-  threadCardActions,
-  threadStates,
-  withPostedThreads,
-  type PageActions,
-} from './page-with-threads'
+import { threadCardActions, withPostedThreads, type PageActions } from './page-with-threads'
+import { threadStates } from './thread-state'
 
 interface MissingPageViewProps {
   readonly file: string

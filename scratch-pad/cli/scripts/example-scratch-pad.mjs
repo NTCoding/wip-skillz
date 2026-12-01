@@ -261,6 +261,29 @@ const minute = 60_000
 // example to this list for every new feature.
 const featureExamples = [
   {
+    feature:
+      'A section that the agent collapsed, which Nick opens with the control at the right end of its title',
+    add: (demo) =>
+      demo.changePage(
+        '1-how-the-job-runs.md',
+        (text) =>
+          `${text}
+## The columns of the file {collapsed}
+
+The file has one column for the invoice number, one for the shop and one for the total.
+
+A shop without any invoices still receives the file, with the header row and no lines.
+`,
+      ),
+  },
+  {
+    feature:
+      'The mini map marks a decision with a dot beside its section, and its button goes to the next decision that waits for Nick',
+    // The pages of the demo already ask 3 decisions, so this example doesn't change anything. Page
+    // 1 asks a decision that Nick has answered, and page 2 and page 2.1 ask one that waits for him.
+    add: () => undefined,
+  },
+  {
     feature: 'A text block that shows Markdown in a box',
     add: (demo) =>
       demo.changePage(

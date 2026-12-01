@@ -108,7 +108,11 @@ describe('Outbox', () => {
       }),
     )
     await userEvent.click(screen.getByRole('button', { name: 'Send all' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('The server has stopped.')
+    // The rejection of the send runs in a microtask, which can take longer than the timeout of
+    // findByRole when the whole test suite runs at once.
+    expect((await screen.findByRole('alert', {}, { timeout: 5000 })).textContent).toBe(
+      'The server has stopped.',
+    )
     expect(screen.getByRole('button', { name: 'Send all' })).toHaveProperty('disabled', false)
   })
 

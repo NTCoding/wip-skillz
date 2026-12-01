@@ -314,6 +314,23 @@ Nick marks a task or a subtask as done in the browser. The server finishes the t
 
 Until `inbox` or `wait` has printed the task, `status` counts the task on its "waiting for the agent" line, like `waiting for the agent: 1 task`.
 
+## The sections of a page
+
+Every heading of level 2, 3 or 4 collapses the blocks below it, up to the next heading of the same level or a higher one. Nick presses the control at the right end of the heading, and the blocks below the heading are left off the page until he presses it again. A section starts expanded, because Nick has to see the page as you wrote it.
+
+Write `{collapsed}` at the end of a heading to make that section start collapsed. The marker never shows on the page, in the outline or in a link to the section:
+
+<!-- prettier-ignore -->
+```markdown
+## The columns of the file {collapsed}
+
+The file has one column for the invoice number and one for the total.
+```
+
+A heading of level 1 is the title of the page, and a heading of level 5 or 6 isn't part of the outline, so neither of them collapses anything. `check` prints a problem when the marker is on one of them.
+
+The mini map at the right of the page marks each heading that asks a decision with a dot, and its button goes to the next decision that waits for Nick. A section that holds a decision can be collapsed, because Nick reaches the decision from the mini map too.
+
 ## The named blocks
 
 A named block starts with a line like `:::decision d-1` and ends with a `:::` line.

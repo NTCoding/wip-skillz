@@ -7,6 +7,7 @@ import {
   scanDecisionPage,
   type DecisionPage,
 } from '../decision-pages/decision-page'
+import { collapsedHeadingProblems } from './collapsed-heading'
 import { type DecisionBlock } from './decision-block'
 import { type CustomFileReader } from './html-block'
 import { renderNamedBlocks, type HtmlBlockSource } from './named-blocks'
@@ -187,7 +188,11 @@ function rendered(
         : [decisionOfPage(decisionPage, view.decisionId, lines)]),
     ],
     htmlBlocks: namedBlocks.htmlBlocks,
-    problems: [...namedBlocks.problems, ...(view.draft ? draftProblems : [])].toSorted(byLine),
+    problems: [
+      ...namedBlocks.problems,
+      ...(view.draft ? draftProblems : []),
+      ...collapsedHeadingProblems(tokens),
+    ].toSorted(byLine),
     decisionPage,
     draft: view.draft,
   }

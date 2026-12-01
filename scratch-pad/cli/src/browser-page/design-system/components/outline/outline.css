@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-md);
+  gap: var(--space-0);
   width: max-content;
   max-height: calc(100vh - var(--outline-bars-reserve));
   margin-left: auto;
@@ -20,14 +20,29 @@
   padding: var(--space-xl) var(--space-5xl) var(--space-xl) var(--space-0);
 }
 
-.outline__bar {
-  display: block;
+/* The bar and its dot are one link to the section, with a box that is taller and wider than the bar
+   so that Nick can click them. The gap of the column is 0 because the padding of the link keeps the
+   bars the same distance apart. */
+.outline__bar-link {
+  display: flex;
   flex: none;
+  justify-content: flex-end;
+  padding: var(--space-xs) var(--space-0) var(--space-xs) var(--space-5xl);
+  cursor: pointer;
+}
+
+.outline__bar {
+  position: relative;
+  display: block;
   width: var(--outline-bar-w);
   height: var(--line-w-thick);
   border-radius: var(--r-xs);
   background: var(--outline-bar);
   transition: background 0.2s ease;
+}
+
+.outline__bar-link:hover .outline__bar {
+  background: var(--line-strong);
 }
 
 .outline__bar[data-level='3'] {
@@ -42,10 +57,68 @@
   background: var(--accent);
 }
 
+/* A dot beside the bar of a heading that asks a decision. A decision that waits for Nick is filled
+   with the colour of a decision, whereas a decision that waits for the agent or that he has decided
+   is only outlined. */
+.outline__decision-dot {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: var(--outline-decision-size);
+  height: var(--outline-decision-size);
+  margin-right: var(--space-md);
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--r-round);
+  transform: translateY(-50%);
+}
+
+.outline__decision-dot[data-state='open'] {
+  border-color: var(--decision-accent);
+  background: var(--decision-accent);
+}
+
+.outline__decision-dot[data-state='changes-requested'] {
+  border-color: var(--warning-ink);
+}
+
+/* The button goes to the next decision that waits for Nick. It sits above the bars so that it stays
+   in place when the page has more bars than the window can show. */
+.outline__next-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-xl) var(--space-5xl) var(--space-0) var(--space-0);
+}
+
+.outline__next {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  pointer-events: auto;
+  gap: var(--space-2xs);
+  height: var(--marker-h);
+  padding: var(--space-0) var(--space-sm);
+  border-radius: var(--r-pill);
+  border: 0;
+  background: var(--decision-accent);
+  color: var(--decision-state-fg);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.outline__next:hover {
+  background: var(--warning-line);
+}
+
+/* The card sits beside the bars rather than over them, so that Nick can still click a bar while the
+   card is open. */
 .outline__card {
   position: absolute;
   top: 0;
-  right: var(--space-lg);
+  right: var(--outline-w);
   width: var(--outline-card-w);
   max-height: min(var(--outline-card-max-h), calc(100vh - var(--outline-card-reserve)));
   overflow-y: auto;
@@ -104,5 +177,27 @@
 
 .outline__link[aria-current='location'] {
   color: var(--accent-strong);
+  font-weight: var(--fw-medium);
+}
+
+/* The state of the decision under the text of its question in the card, because the dot alone
+   doesn't say which state the decision is in. It goes to the decision too, like its question. */
+.outline__decision {
+  display: block;
+  padding: var(--space-0) var(--space-lg) var(--space-sm);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+}
+
+.outline__decision:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.outline__decision[data-state='open'] {
+  color: var(--decision-ink);
   font-weight: var(--fw-medium);
 }

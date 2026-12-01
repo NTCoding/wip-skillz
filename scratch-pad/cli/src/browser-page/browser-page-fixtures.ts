@@ -115,6 +115,7 @@ export const indexPage: ViewedPage = {
     {
       id: 'd-1',
       question: 'Will the export job retry 8 times?',
+      headingId: 'will-the-export-job-retry-8-times',
       answer: undefined,
       reviews: [],
       options: undefined,

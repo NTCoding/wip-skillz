@@ -70,6 +70,7 @@ describe('a decision page that the agent has finished', () => {
         firstLine: 4,
         lastLine: 30,
         question: 'How long should a retry wait?',
+        headingId: undefined,
         context: undefined,
         proposal: undefined,
         alternative: undefined,

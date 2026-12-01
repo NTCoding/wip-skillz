@@ -1,13 +1,8 @@
-import {
-  cloneElement,
-  createElement,
-  Fragment,
-  isValidElement,
-  type Key,
-  type ReactNode,
-} from 'react'
+import { createElement, Fragment, type Key, type ReactNode } from 'react'
 import { type Answer, type ViewedPage } from './api-responses'
 import { fileOfPage, type PadAddresses } from './browser-route'
+import { type PageSection } from './page-sections'
+import { type PageSectionState } from './page-section-state'
 import {
   AgentNote,
   CodeBlock,
@@ -16,6 +11,7 @@ import {
   ImageBlock,
   Notice,
   PageLink,
+  PageSectionToggle,
   TableBlock,
   TaskLink,
   TextBlock,
@@ -314,7 +310,7 @@ function textOf(node: ChildNode, context: ConversionContext): ReactNode {
   return context.highlightedText.get(node) ?? node.textContent
 }
 
-function nodeElement(node: ChildNode, key: Key, context: ConversionContext): ReactNode {
+export function nodeElement(node: ChildNode, key: Key, context: ConversionContext): ReactNode {
   if (!(node instanceof Element)) {
     return textOf(node, context)
   }
@@ -388,64 +384,39 @@ export interface PageMarks {
   readonly afterTitle: ReactNode
 }
 
-const noMarks: PageMarks = { changedSections: new Map(), afterTitle: undefined }
+// The marks of a page that nothing has changed, like the details of an improvement
+export const noMarks: PageMarks = { changedSections: new Map(), afterTitle: undefined }
 
-const sectionTags = new Set(['H1', 'H2', 'H3'])
-
-// Each block of the page belongs to the section of the heading of level 2 or 3 above it. A heading
-// of level 1 ends the section above it.
-function sectionsOfBlocks(blocks: readonly ChildNode[]): (string | undefined)[] {
-  return blocks.reduce<(string | undefined)[]>((sections, block) => {
-    const above = sections.at(-1)
-    if (!(block instanceof Element) || !sectionTags.has(block.tagName)) {
-      return [...sections, above]
-    }
-    return [...sections, block.tagName === 'H1' ? undefined : block.id]
-  }, [])
-}
-
-interface ChangedSectionProps {
-  readonly 'data-changed-section'?: string
-  readonly onClick?: () => void
-}
-
-// A click anywhere inside the block marks its section as read. That includes a click on a link and
-// the click at the end of a selection, because the click event bubbles up to the block.
-function markedChanged(element: ReactNode, markRead: () => void): ReactNode {
-  return isValidElement<ChangedSectionProps>(element) && typeof element.type === 'string'
-    ? cloneElement(element, { 'data-changed-section': '', onClick: markRead })
-    : element
-}
-
-// movedDecisions contains the ids of the answered decisions that the margin shows, which
-// answeredDecisions returns, so those decisions are left out of the text.
-export function pageElements(
-  context: PageElementContext,
-  body: Element,
-  highlightedText: ReadonlyMap<Node, readonly ReactNode[]>,
-  marks: PageMarks = noMarks,
-  movedDecisions: ReadonlySet<string> = new Set(),
-): ReactNode[] {
-  const conversion = { ...context, highlightedText, movedDecisions }
-  const blocks = [...body.childNodes].filter(
-    (node) => node instanceof Element || String(node.textContent).trim() !== '',
+// A section shows its title with the control that collapses it, and then the blocks of the section
+// when it is open. The blocks of a closed section are left off the page rather than hidden. A
+// section without any blocks below its title has nothing to collapse, so it doesn't get the control.
+export function sectionHeading(
+  section: PageSection,
+  key: Key,
+  context: ConversionContext,
+  state: PageSectionState,
+): ReactNode {
+  const collapsible = section.endIndex > section.headingIndex + 1
+  return createElement(
+    section.heading.tagName.toLowerCase(),
+    // The label keeps the title as the name of the heading, because the control inside the heading
+    // would otherwise be read as part of the title.
+    {
+      key,
+      ...attributesOf(section.heading),
+      'aria-label': collapsible ? section.title : undefined,
+    },
+    ...(collapsible
+      ? [
+          <PageSectionToggle
+            key="collapse"
+            level={section.level}
+            title={section.title}
+            open={!state.closed.has(section.id)}
+            onToggle={(open) => state.onToggle(section.id, open)}
+          />,
+        ]
+      : []),
+    ...childrenOf(section.heading, context),
   )
-  const sections = sectionsOfBlocks(blocks)
-  const title = blocks.findIndex((node) => node instanceof Element && node.tagName === 'H1')
-  const afterTitle =
-    marks.afterTitle === undefined
-      ? []
-      : [<Fragment key="after-title">{marks.afterTitle}</Fragment>]
-  const elements = keyedBlocks(blocks).flatMap(({ node, key }, index) => {
-    const section = sections[index]
-    const element = nodeElement(node, key, conversion)
-    const markRead = section === undefined ? undefined : marks.changedSections.get(section)
-    const shown = (
-      <Fragment key={key}>
-        {markRead === undefined ? element : markedChanged(element, markRead)}
-      </Fragment>
-    )
-    return index === title ? [shown, ...afterTitle] : [shown]
-  })
-  return title === -1 ? [...afterTitle, ...elements] : elements
 }

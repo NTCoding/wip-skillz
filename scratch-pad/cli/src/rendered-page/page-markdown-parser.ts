@@ -1,4 +1,5 @@
 import MarkdownIt, { type StateBlock, type Token } from 'markdown-it'
+import { markCollapsedHeadings } from './collapsed-heading'
 
 export const namedBlockType = 'named_block'
 const blockFence = ':::'
@@ -25,6 +26,11 @@ function pageParser(): MarkdownIt {
   parser.block.ruler.before('fence', namedBlockType, namedBlockRule, {
     alt: ['paragraph', 'reference', 'blockquote', 'list'],
   })
+  // The rule runs after the block rule and before the inline rule, which parses the text of a
+  // heading into its children.
+  parser.core.ruler.after('block', 'collapsed-heading', (state) =>
+    markCollapsedHeadings(state.tokens),
+  )
   parser.renderer.rules.fence = (tokens, index) =>
     tokens
       .slice(index, index + 1)

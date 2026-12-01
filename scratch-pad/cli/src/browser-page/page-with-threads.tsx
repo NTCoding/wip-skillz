@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import {
   type Answer,
   type PageReadMark,
-  type QueuedComment,
   type QueuedItem,
   type Thread,
   type ViewedPage,
@@ -19,7 +18,6 @@ import {
   type ImprovementEdit,
   type MarginItem,
   type ThreadKindName,
-  type ThreadState,
 } from './design-system/design-system'
 import { shownTime } from './message-time'
 import {
@@ -27,7 +25,6 @@ import {
   queuedCommentsOnPage,
   queuedDecisionsOnPage,
   queuedItemMessage,
-  queuedKey,
   queuedRepliesTo,
   type QueuedItemActions,
 } from './queued-items'
@@ -39,15 +36,24 @@ import {
 } from './page-element-context'
 import { fileOfPage } from './browser-route'
 import { changedSectionItems, usePageMarks, type ReadMarkActions } from './changed-section-items'
-import { answeredDecisions, pageElements, parsedPageBody } from './page-elements'
+import { pageElements } from './page-block-elements'
+import { answeredDecisions, parsedPageBody } from './page-elements'
+import {
+  anchoredInOpenSections,
+  blocksOfPage,
+  pageSectionsOf,
+  sectionsToOpen,
+} from './page-sections'
+import { useCollapsedSections, type PageSectionState } from './page-section-state'
 import { type PageAddress } from './current-section'
 import { type NewThread } from './scratch-pad-connection'
 import { type BlockSelection } from './selected-block'
 import { useSelectionTools } from './selection-tools-state'
-import { highlightedTexts, type SearchMatchOnPage, type TextHighlight } from './text-highlights'
+import { highlightedTexts, highlightsOf, type SearchMatchOnPage } from './text-highlights'
 import { type ResolvedThreads } from './resolved-threads'
 import { withTaskChips } from './task-references'
-import { placeThreads, type PlacedThread } from './thread-anchors'
+import { placeThreads } from './thread-anchors'
+import { isResolved, threadStates } from './thread-state'
 
 export interface PageActions extends QueuedItemActions, ReadMarkActions, DecisionChangeRequests {
   readonly startThread: (thread: NewThread) => Promise<Thread>
@@ -92,16 +98,6 @@ interface Draft {
   readonly selection: BlockSelection
 }
 
-export const threadStates: Readonly<Record<Thread['waitsFor'], ThreadState>> = {
-  agent: 'waits-for-agent',
-  nick: 'waits-for-nick',
-  nobody: 'resolved',
-}
-
-function isResolved(thread: Thread): boolean {
-  return threadStates[thread.waitsFor] === 'resolved'
-}
-
 function isBehind(loaded: Thread, posted: Thread): boolean {
   const resolvedByNick = isResolved(posted) && !isResolved(loaded)
   return (
@@ -122,39 +118,6 @@ export function withPostedThreads(
     (thread) => !loaded.some((each) => each.id === thread.id),
   )
   return [...shown, ...added]
-}
-
-function highlightsOf(
-  placed: readonly PlacedThread[],
-  queued: readonly PlacedThread<QueuedComment>[],
-  active: string | undefined,
-  draft: Draft | undefined,
-): TextHighlight[] {
-  const ofThreads = placed.flatMap(({ thread, highlight }) =>
-    highlight === undefined || isResolved(thread)
-      ? []
-      : [{ thread: thread.id, kind: thread.type, active: thread.id === active, ...highlight }],
-  )
-  const ofQueued = queued.flatMap(({ thread, highlight }) => {
-    const key = queuedKey(thread)
-    return highlight === undefined
-      ? []
-      : [{ thread: key, kind: 'comment' as const, active: key === active, ...highlight }]
-  })
-  const ofDraft =
-    draft === undefined
-      ? []
-      : [
-          {
-            thread: 'draft',
-            kind: draft.kind,
-            active: true,
-            blockLines: draft.selection.lines,
-            selectedText: draft.selection.selectedText,
-            occurrence: draft.selection.occurrence,
-          },
-        ]
-  return [...ofThreads, ...ofQueued, ...ofDraft]
 }
 
 interface ThreadCardActions {
@@ -181,6 +144,12 @@ export function threadCardActions(
 function newThreadOf(draft: Draft, page: string, message: string): NewThread {
   const { firstLine, lastLine, selectedText, prefix, suffix } = draft.selection
   return { type: draft.kind, page, firstLine, lastLine, selectedText, prefix, suffix, message }
+}
+
+// The heading of the section that the address points to. A link to a decision points to the
+// decision rather than to the heading of its question.
+function headingIdOf(page: ViewedPage, section: string | undefined): string | undefined {
+  return page.decisions.find((decision) => decision.id === section)?.headingId ?? section
 }
 
 function useActiveThread(
@@ -245,6 +214,17 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   const file = fileOfPage(page.page)
   const readMarks = usePageMarks(props.readMark, actions, file, setActive)
   const body = useMemo(() => parsedPageBody(page.html), [page.html])
+  const sections = useMemo(() => pageSectionsOf(blocksOfPage(body)), [body])
+  // A section inside a closed section isn't on the page, so a link to a section opens it and the
+  // sections above it.
+  const opening = sectionsToOpen(sections, headingIdOf(page, props.address.section))
+  const { closed, toggle: changeSection } = useCollapsedSections(
+    sections,
+    opening,
+    body,
+    props.address,
+  )
+  const sectionState: PageSectionState = { closed, onToggle: changeSection }
   const shownThreads = useMemo(() => withPostedThreads(threads, posted), [threads, posted])
   const placed = useMemo(() => placeThreads(body, shownThreads), [body, shownThreads])
   const placedQueued = useMemo(
@@ -393,7 +373,11 @@ export function PageWithThreads(props: PageWithThreadsProps) {
         margin={
           <MarginLane
             label="Comments and notes"
-            items={[...items, ...decisionItems, ...queuedItems, ...changedItems, ...draftItems]}
+            items={anchoredInOpenSections(
+              [...items, ...decisionItems, ...queuedItems, ...changedItems, ...draftItems],
+              sections,
+              closed,
+            )}
             onClosePopup={draft === undefined ? () => setActive(undefined) : undefined}
           />
         }
@@ -404,6 +388,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
           highlighted,
           withTaskChips(readMarks.marks, props.taskChips),
           new Set(decisions.map((decision) => decision.id)),
+          sectionState,
         )}
       </ReadingColumn>
       {selected !== undefined &&
