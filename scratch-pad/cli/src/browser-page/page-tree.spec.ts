@@ -4,6 +4,7 @@ import { type PageSummary } from './api-responses'
 import { type FullTreeNode } from './design-system/design-system'
 import {
   fullTreeNodes,
+  neighbourPage,
   pageListEntries,
   pageOfFileName,
   parentsOf,
@@ -206,5 +207,35 @@ describe('the subtree of a page', () => {
   it('doesn’t have a subtree when the page isn’t in the full tree', () => {
     expect(subtreeOf(exportPadAddresses, pageSummaries, 'pages/index.md')).toBeUndefined()
     expect(subtreeOf(exportPadAddresses, pageSummaries, 'pages/deleted.md')).toBeUndefined()
+  })
+})
+
+describe('the page before or after a page', () => {
+  it('finds the page after a page whose address is the id of the page', () => {
+    expect(neighbourPage(pageSummaries, 'index.md', 'after')?.page).toBe(
+      'pages/invoice-template.md',
+    )
+  })
+
+  it('finds the page before a page whose address is the file name with its number', () => {
+    expect(neighbourPage(pageSummaries, '1-invoice-template.md', 'before')?.page).toBe(
+      'pages/index.md',
+    )
+  })
+
+  it('finds the page before a page whose address is the id of the page', () => {
+    expect(neighbourPage(pageSummaries, 'invoice-template.md', 'before')?.page).toBe(
+      'pages/index.md',
+    )
+  })
+
+  it('has no page before the first page and no page after the last one', () => {
+    expect(neighbourPage(pageSummaries, 'index.md', 'before')).toBeUndefined()
+    expect(neighbourPage(pageSummaries, 'shop-storage.md', 'after')).toBeUndefined()
+  })
+
+  it('has no page before or after a page that the pad does not have', () => {
+    expect(neighbourPage(pageSummaries, 'deleted.md', 'before')).toBeUndefined()
+    expect(neighbourPage(pageSummaries, 'deleted.md', 'after')).toBeUndefined()
   })
 })

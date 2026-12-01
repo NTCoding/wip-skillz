@@ -1,0 +1,111 @@
+.shortcuts-panel {
+  position: relative;
+  display: flex;
+  font-family: var(--font-ui);
+}
+
+.shortcuts-panel__panel {
+  position: absolute;
+  bottom: calc(100% + var(--space-xl));
+  left: var(--space-0);
+  z-index: 40;
+  width: var(--shortcuts-panel-w);
+  padding: var(--space-md);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+
+.shortcuts-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-xl);
+}
+
+.shortcuts-panel__title {
+  margin: var(--space-0);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--fw-strong);
+}
+
+.shortcuts-panel__group {
+  margin-top: var(--space-2xl);
+}
+
+.shortcuts-panel__group-title {
+  margin: var(--space-0) var(--space-0) var(--space-2xs);
+  padding: var(--space-0) var(--space-xl);
+  color: var(--text-label);
+  font-size: var(--fs-2xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-medium);
+  text-transform: uppercase;
+}
+
+.shortcuts-panel__rows {
+  margin: var(--space-0);
+}
+
+.shortcuts-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  height: var(--shortcuts-row-h);
+  padding: var(--space-0) var(--space-xl);
+  border-radius: var(--r-sm);
+}
+
+.shortcuts-panel__label {
+  margin: var(--space-0);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.shortcuts-panel__keys {
+  display: flex;
+  gap: var(--space-2xs);
+  margin: var(--space-0);
+}
+
+.shortcuts-panel__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--key-size);
+  height: var(--key-size);
+  padding: var(--space-0) var(--space-xs);
+  border-radius: var(--r-xs);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-key);
+  color: var(--text-nav);
+  font-family: var(--font-ui);
+  font-size: var(--fs-2xs);
+  line-height: var(--lh-tight);
+}
+
+.shortcuts-panel__note {
+  margin: var(--space-lg) var(--space-xl) var(--space-2xs);
+  padding-top: var(--space-md);
+  border-top: var(--hairline) solid var(--line-soft);
+  color: var(--text-label);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-sm);
+}
+
+/* A narrow window shows the sidebar as a rail, so the panel is placed beside the rail rather than
+   above the icon, where there is no room for it. */
+@media (width < 600px) {
+  .shortcuts-panel__panel {
+    position: fixed;
+    bottom: var(--space-md);
+    left: calc(var(--sidebar-rail-w) + var(--space-md));
+    width: min(var(--shortcuts-panel-w), calc(100% - var(--sidebar-rail-w) - var(--space-md) * 2));
+  }
+}

@@ -49,6 +49,7 @@ import { type PageAddress } from './current-section'
 import { type NewThread } from './scratch-pad-connection'
 import { type BlockSelection } from './selected-block'
 import { useSelectionTools } from './selection-tools-state'
+import { useShortcutAction } from './shortcuts-context'
 import { highlightedTexts, highlightsOf, type SearchMatchOnPage } from './text-highlights'
 import { type ResolvedThreads } from './resolved-threads'
 import { withTaskChips } from './task-references'
@@ -218,12 +219,12 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   // A section inside a closed section isn't on the page, so a link to a section opens it and the
   // sections above it.
   const opening = sectionsToOpen(sections, headingIdOf(page, props.address.section))
-  const { closed, toggle: changeSection } = useCollapsedSections(
-    sections,
-    opening,
-    body,
-    props.address,
-  )
+  const {
+    closed,
+    toggle: changeSection,
+    toggleAll,
+  } = useCollapsedSections(sections, opening, body, props.address)
+  useShortcutAction('collapse-all', toggleAll)
   const sectionState: PageSectionState = { closed, onToggle: changeSection }
   const shownThreads = useMemo(() => withPostedThreads(threads, posted), [threads, posted])
   const placed = useMemo(() => placeThreads(body, shownThreads), [body, shownThreads])

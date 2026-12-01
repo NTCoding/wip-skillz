@@ -55,6 +55,9 @@ import {
   type ScratchPadWriting,
 } from './scratch-pad-connection'
 import { useSidebarState, type NarrowWindow } from './sidebar-state'
+import { PageShortcuts } from './page-shortcuts'
+import { ShortcutsProvider } from './shortcuts-context'
+import { useThreadsOfPad } from './threads-of-pad'
 import { taskChipsOn, taskFinder, type FindTask } from './task-references'
 import { pageActionOf, TopBarActions } from './top-bar-actions'
 import { DecisionsRoute } from './decisions-view'
@@ -75,7 +78,6 @@ interface ScratchPadAppProps {
 const emptyNickInbox: NickInbox = { threads: [], decisions: [] }
 const emptyOutbox: LoadedOutbox = { items: [] }
 const noReadMarks: ReadMarks = { pages: [] }
-const noThreads = (): Promise<ThreadOfPad[]> => Promise.resolve([])
 
 function loadedOr<T>(loaded: LoadedValue<T>, fallback: T): T {
   return loaded.status === 'loaded' ? loaded.value : fallback
@@ -242,24 +244,6 @@ function RouteView(props: RouteViewProps) {
   )
 }
 
-// The Inbox / Outbox view shows every thread of the scratch pad. The progress tracker shows the
-// threads on its tasks. The Outbox in the top bar needs the thread of each queued reply to show the
-// place of the reply.
-function useThreadsOfPad(
-  connection: ScratchPadReading,
-  route: BrowserRoute,
-  outbox: LoadedOutbox,
-  revision: number,
-): LoadedValue<ThreadOfPad[]> {
-  const withThreads = route.kind === 'inbox-outbox' || route.kind === 'progress-tracker'
-  const needed = withThreads || outbox.items.some((item) => item.kind === 'reply')
-  return useLoadedValue(
-    needed ? 'threads of the pad' : 'no threads',
-    revision,
-    needed ? connection.threadsOfPad : noThreads,
-  )
-}
-
 export function ScratchPadApp(props: ScratchPadAppProps) {
   const { pad, addresses, connection, writing, settings, narrowWindow } = props
   const { route, navigate, replace, navigations } = useBrowserNavigation(addresses.routeOf)
@@ -338,84 +322,92 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
   const [searchMatch, openSearchMatch] = useSearchMatch(navigate, addresses.pageHref)
 
   return (
-    <NavigationProvider onNavigate={navigate}>
-      <AppFrame
-        sidebarCollapsed={collapsed}
-        onSidebarCollapse={() => changeCollapsed(true)}
-        topBar={
-          <TopBar
-            title={padTitle}
-            titleHref={addresses.pageHref('index.md')}
-            parents={breadcrumb.parents}
-            current={breadcrumb.current}
-            subtree={breadcrumb.subtree}
-            pageAction={pageActionOf(actions, readMark)}
-            onNavigate={navigate}
-            actions={
-              <TopBarActions
-                serverStopped={serverStopped}
-                actions={actions}
-                draftMode={draftMode}
-                onDraftModeChange={changeDraftMode}
-                inboxEntries={inboxEntries}
-                outboxCount={outbox.items.length}
-                outboxEntries={queuedEntries}
-                outboxEditing={outboxEditing}
-                onNavigate={navigate}
-              />
-            }
+    <ShortcutsProvider>
+      <PageShortcuts
+        pages={pageList}
+        file={route.kind === 'page' ? route.file : undefined}
+        addresses={addresses}
+        onNavigate={navigate}
+      />
+      <NavigationProvider onNavigate={navigate}>
+        <AppFrame
+          sidebarCollapsed={collapsed}
+          onSidebarCollapse={() => changeCollapsed(true)}
+          topBar={
+            <TopBar
+              title={padTitle}
+              titleHref={addresses.pageHref('index.md')}
+              parents={breadcrumb.parents}
+              current={breadcrumb.current}
+              subtree={breadcrumb.subtree}
+              pageAction={pageActionOf(actions, readMark)}
+              onNavigate={navigate}
+              actions={
+                <TopBarActions
+                  serverStopped={serverStopped}
+                  actions={actions}
+                  draftMode={draftMode}
+                  onDraftModeChange={changeDraftMode}
+                  inboxEntries={inboxEntries}
+                  outboxCount={outbox.items.length}
+                  outboxEntries={queuedEntries}
+                  outboxEditing={outboxEditing}
+                  onNavigate={navigate}
+                />
+              }
+            />
+          }
+          sidebar={
+            <PadSidebar
+              addresses={addresses}
+              title={padTitle}
+              view={route.kind}
+              pages={pageList}
+              currentFile={route.kind === 'page' ? route.file : undefined}
+              currentPage={viewedPage}
+              currentSection={currentSection}
+              collapsed={collapsed}
+              onCollapsedChange={changeCollapsed}
+              onNavigate={navigate}
+              readMarks={readMarks}
+              withInboxOutbox={actions !== undefined}
+              notifications={props.notifications}
+              search={props.search}
+              onOpenSearchMatch={openSearchMatch}
+            />
+          }
+        >
+          <RouteView
+            route={route}
+            tracker={tracker}
+            log={log}
+            decisions={decisions}
+            improvements={improvements}
+            page={page}
+            pages={pages}
+            threads={loadedOr(threads, [])}
+            outbox={outbox}
+            inboxThreads={loadedOr(inbox, emptyNickInbox).threads}
+            inboxEntries={inboxEntries}
+            threadsOfPad={threadsOfPad}
+            readMark={readMark}
+            pageContext={{ addresses, onNavigate: navigate, loadPreview, findTask }}
+            actions={actions}
+            navigations={navigations}
+            resolvedThreads={resolvedThreads}
+            searchMatch={searchMatch}
+            draftMode={draftMode}
           />
-        }
-        sidebar={
-          <PadSidebar
-            addresses={addresses}
-            title={padTitle}
-            view={route.kind}
-            pages={pageList}
-            currentFile={route.kind === 'page' ? route.file : undefined}
-            currentPage={viewedPage}
-            currentSection={currentSection}
-            collapsed={collapsed}
-            onCollapsedChange={changeCollapsed}
-            onNavigate={navigate}
-            readMarks={readMarks}
-            withInboxOutbox={actions !== undefined}
-            notifications={props.notifications}
-            search={props.search}
-            onOpenSearchMatch={openSearchMatch}
-          />
-        }
-      >
-        <RouteView
-          route={route}
-          tracker={tracker}
-          log={log}
-          decisions={decisions}
-          improvements={improvements}
-          page={page}
-          pages={pages}
-          threads={loadedOr(threads, [])}
-          outbox={outbox}
-          inboxThreads={loadedOr(inbox, emptyNickInbox).threads}
-          inboxEntries={inboxEntries}
-          threadsOfPad={threadsOfPad}
-          readMark={readMark}
-          pageContext={{ addresses, onNavigate: navigate, loadPreview, findTask }}
-          actions={actions}
-          navigations={navigations}
-          resolvedThreads={resolvedThreads}
-          searchMatch={searchMatch}
-          draftMode={draftMode}
-        />
-        {viewedPage !== undefined && (
-          <PageOutline
-            addresses={addresses}
-            page={viewedPage}
-            onNavigate={navigate}
-            address={address}
-          />
-        )}
-      </AppFrame>
-    </NavigationProvider>
+          {viewedPage !== undefined && (
+            <PageOutline
+              addresses={addresses}
+              page={viewedPage}
+              onNavigate={navigate}
+              address={address}
+            />
+          )}
+        </AppFrame>
+      </NavigationProvider>
+    </ShortcutsProvider>
   )
 }

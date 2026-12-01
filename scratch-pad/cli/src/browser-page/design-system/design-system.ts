@@ -64,6 +64,11 @@ export { SectionChange } from './components/section-change/section-change'
 export { SelectionTools } from './components/selection-tools/selection-tools'
 export { Sidebar } from './components/sidebar/sidebar'
 export { SidebarLink } from './components/sidebar-link/sidebar-link'
+export {
+  ShortcutsPanel,
+  type ShortcutGroup,
+  type ShortcutRow,
+} from './components/shortcuts-panel/shortcuts-panel'
 export { TableBlock } from './components/table-block/table-block'
 export {
   TableOfContents,

@@ -1,13 +1,21 @@
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { type PageSummary, type ReadMarks, type ViewedPage } from './api-responses'
 import { fileOfPage, type BrowserRoute, type PadAddresses } from './browser-route'
 import { type DesktopNotifications } from './desktop-notifications'
-import { Sidebar, SidebarLink, TableOfContents, type Navigate } from './design-system/design-system'
+import {
+  ShortcutsPanel,
+  Sidebar,
+  SidebarLink,
+  TableOfContents,
+  type Navigate,
+} from './design-system/design-system'
 import { NotificationsButton } from './inbox-notifications'
 import { PadSearch, type SearchMatch } from './pad-search'
 import { parentsOf, subPagesOf, topLevelPages } from './page-tree'
 import { readMarkOf, sidebarMarkOf } from './read-marks'
 import { type ScratchPadSearch } from './scratch-pad-connection'
+import { shortcutGroups } from './shortcuts'
+import { useAvailableShortcuts, useShortcutAction } from './shortcuts-context'
 
 interface PadSidebarProps {
   readonly addresses: PadAddresses
@@ -43,6 +51,10 @@ function openBranchOf(pages: readonly PageSummary[], file: string | undefined): 
 
 export function PadSidebar(props: PadSidebarProps) {
   const { addresses, pages, currentFile, currentPage, onNavigate } = props
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const available = useAvailableShortcuts()
+  useShortcutAction('sidebar', () => props.onCollapsedChange(!props.collapsed))
+  useShortcutAction('show-shortcuts', () => setShortcutsOpen((open) => !open))
   const openBranch = openBranchOf(pages, currentFile)
   // A page that is already above in the tree isn’t shown again so that a cycle in `parent` can't loop forever.
   const pageLink = (
@@ -124,17 +136,21 @@ export function PadSidebar(props: PadSidebarProps) {
       collapsed={props.collapsed}
       onCollapsedChange={props.onCollapsedChange}
       footerTools={
-        props.withInboxOutbox &&
-        (props.search !== undefined || props.notifications !== undefined) ? (
-          <>
-            {props.search !== undefined && props.onOpenSearchMatch !== undefined && (
+        <>
+          <ShortcutsPanel
+            groups={shortcutGroups(available)}
+            open={shortcutsOpen}
+            onOpenChange={setShortcutsOpen}
+          />
+          {props.withInboxOutbox &&
+            props.search !== undefined &&
+            props.onOpenSearchMatch !== undefined && (
               <PadSearch search={props.search} pages={pages} onOpen={props.onOpenSearchMatch} />
             )}
-            {props.notifications !== undefined && (
-              <NotificationsButton notifications={props.notifications} />
-            )}
-          </>
-        ) : undefined
+          {props.withInboxOutbox && props.notifications !== undefined && (
+            <NotificationsButton notifications={props.notifications} />
+          )}
+        </>
       }
     >
       {topLevelPages(pages).map((summary) =>

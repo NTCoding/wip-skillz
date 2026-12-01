@@ -13,6 +13,8 @@ interface CollapsedSections {
   // The ids of the sections that are not on the page
   readonly closed: ReadonlySet<string>
   readonly toggle: (id: string, open: boolean) => void
+  // Closes every section on the page, or opens every one of them when they are all closed
+  readonly toggleAll: () => void
 }
 
 function without(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
@@ -46,5 +48,12 @@ export function useCollapsedSections(
   const toggle = (id: string, open: boolean): void => {
     setClosed((current) => (open ? without(current, id) : new Set([...current, id])))
   }
-  return { closed, toggle }
+  const toggleAll = (): void => {
+    setClosed((current) =>
+      sections.every((section) => current.has(section.id))
+        ? new Set()
+        : new Set(sections.map((section) => section.id)),
+    )
+  }
+  return { closed, toggle, toggleAll }
 }
