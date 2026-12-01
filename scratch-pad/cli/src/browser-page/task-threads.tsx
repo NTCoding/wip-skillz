@@ -2,12 +2,8 @@ import { useState } from 'react'
 import { type Thread } from './api-responses'
 import { ThreadCard, ThreadDraft, type RowThread } from './design-system/design-system'
 import { shownTime } from './message-time'
-import {
-  threadCardActions,
-  threadStates,
-  withPostedThreads,
-  type PageActions,
-} from './page-with-threads'
+import { threadCardActions, withPostedThreads, type PageActions } from './page-with-threads'
+import { threadStates } from './thread-state'
 
 interface TaskThreadProps {
   // The id of the task or the subtask, like t-4

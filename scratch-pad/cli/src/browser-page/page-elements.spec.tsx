@@ -2,14 +2,24 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { exportPad, indexPage } from './browser-page-fixtures'
+import { pageElements } from './page-block-elements'
 import {
   answeredDecisions,
   keyedBlocks,
-  pageElements,
   parsedPageBody,
   type PageElementContext,
 } from './page-elements'
+import { type PageSectionState } from './page-section-state'
 import { answeredDecision, contextFor, renderPage, withHtml } from './page-elements-fixtures'
+
+function renderSections(html: string, state: PageSectionState) {
+  const page = withHtml(html)
+  return render(
+    <article>
+      {pageElements(contextFor(page), parsedPageBody(html), new Map(), undefined, new Set(), state)}
+    </article>,
+  )
+}
 
 describe('pageElements', () => {
   it('keeps the headings with their ids and the lines of each block when the page is converted', () => {
@@ -328,6 +338,52 @@ describe('pageElements', () => {
     await userEvent.click(screen.getByRole('heading', { level: 2, name: 'Retry limit' }))
     await userEvent.click(screen.getByRole('link', { name: 'this section' }))
     expect(markRead).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the control that collapses a section and leaves out the blocks of a closed section', () => {
+    const html = [
+      '<h2 data-lines="1-1" id="retry-limit">Retry limit</h2>',
+      '<p data-lines="3-3">The job retries 5 times.</p>',
+      '<p data-lines="5-5">A slow shop fails more often.</p>',
+    ].join('\n')
+    const state: PageSectionState = { closed: new Set(['retry-limit']), onToggle: () => undefined }
+    renderSections(html, state)
+    expect(screen.getByRole('heading', { level: 2, name: 'Retry limit' }).id).toBe('retry-limit')
+    expect(screen.getByRole('button', { name: 'Expand Retry limit' })).toBeDefined()
+    expect(screen.queryByText('The job retries 5 times.')).toBeNull()
+  })
+
+  it('shows the blocks of a section that is open', () => {
+    const html = [
+      '<h2 data-lines="1-1" id="retry-limit">Retry limit</h2>',
+      '<p data-lines="3-3">The job retries 5 times.</p>',
+    ].join('\n')
+    const state: PageSectionState = { closed: new Set(), onToggle: () => undefined }
+    renderSections(html, state)
+    expect(screen.getByText('The job retries 5 times.')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Collapse Retry limit' })).toBeDefined()
+  })
+
+  it('leaves out the control when a section has nothing below its title', () => {
+    const html = [
+      '<h2 data-lines="1-1" id="retry-limit">Retry limit</h2>',
+      '<h2 data-lines="3-3" id="what-happens-next">What happens next</h2>',
+      '<p data-lines="5-5">The agent reads the invoices.</p>',
+    ].join('\n')
+    renderSections(html, { closed: new Set(), onToggle: () => undefined })
+    expect(screen.queryByRole('button', { name: 'Collapse Retry limit' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Collapse What happens next' })).toBeDefined()
+  })
+
+  it('collapses the section when Nick presses the control of its title', async () => {
+    const onToggle = vi.fn<(id: string, open: boolean) => void>()
+    const html = [
+      '<h2 data-lines="1-1" id="retry-limit">Retry limit</h2>',
+      '<p data-lines="3-3">The job retries 5 times.</p>',
+    ].join('\n')
+    renderSections(html, { closed: new Set(), onToggle })
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse Retry limit' }))
+    expect(onToggle).toHaveBeenCalledWith('retry-limit', false)
   })
 
   it('shows the line after the title above the first block when the page doesn’t have a heading of level 1', () => {

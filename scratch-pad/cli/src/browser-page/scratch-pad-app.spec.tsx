@@ -85,9 +85,7 @@ describe('ScratchPadApp on a page', () => {
     await shownPage('Invoice export')
     const outline = screen.getByRole('navigation', { name: 'Outline of Invoice export' })
     expect(
-      within(outline)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
+      [...outline.querySelectorAll('.outline__link')].map((link) => link.textContent),
     ).toStrictEqual(['Retry limit', 'Wait between retries', 'Will the export job retry 8 times?'])
     await waitFor(() =>
       expect(

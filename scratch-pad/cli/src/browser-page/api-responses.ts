@@ -55,6 +55,9 @@ const decisionReview = z.object({
 const decisionOnPage = z.object({
   id: z.string(),
   question: optionalText,
+  // The id of the heading above the decision, which the outline of the page marks as a decision.
+  // A decision without a heading above it doesn't have one.
+  headingId: optionalText.optional(),
   answer: answer.nullable().transform((value) => value ?? undefined),
   reviews: z.array(decisionReview),
   // The options of the decision on a decision page. An inline block doesn't have any.

@@ -1,6 +1,7 @@
 import { type Token } from 'markdown-it'
 import { isDecisionId } from '../items/item-id'
 import { bodyLines, type NamedBlock, type NamedBlockContent } from './named-block'
+import { type Heading } from './page-headings'
 import { firstWordOf, namedBlockType } from './page-markdown-parser'
 import { type PageProblem } from './page-problem'
 
@@ -30,6 +31,9 @@ export interface DecisionBlock extends DecisionFields {
   readonly firstLine: number
   readonly lastLine: number
   readonly question: string | undefined
+  // The id of the heading above the decision, which is the question that Nick answers. The outline
+  // of the page marks that heading as a decision.
+  readonly headingId: string | undefined
   // Only the decision of a decision page has options. An inline block has a proposal and an
   // alternative instead.
   readonly options?: readonly DecisionChoice[] | undefined
@@ -56,7 +60,7 @@ export function isDecision(token: Token): boolean {
 
 export function decisionBlockContent(
   block: NamedBlock,
-  question: string | undefined,
+  heading: Heading | undefined,
   render: DecisionRenderers,
 ): NamedBlockContent {
   const id = isDecisionId(block.options) ? block.options : undefined
@@ -70,7 +74,7 @@ export function decisionBlockContent(
   }
   const problems = [
     ...idProblems(block),
-    ...(question === undefined
+    ...(heading === undefined
       ? [
           {
             line: block.lines.firstLine,
@@ -94,7 +98,10 @@ export function decisionBlockContent(
       ...(id === undefined ? [] : [buttonsHtml]),
     ].join(''),
     problems,
-    decision: id === undefined ? undefined : { id, ...block.lines, question, ...fields },
+    decision:
+      id === undefined
+        ? undefined
+        : { id, ...block.lines, question: heading?.text, headingId: heading?.id, ...fields },
   }
 }
 

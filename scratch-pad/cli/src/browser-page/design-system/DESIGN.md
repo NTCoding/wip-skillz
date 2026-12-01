@@ -339,6 +339,28 @@ The browser fills in the status from the answer and the rounds of the decision. 
 
 An address in the scratch pad is opened in the browser page through the function that `NavigationProvider` supplies. An `http:`, `https:` or `mailto:` address on another site is opened in a new tab. Any other address is shown as text.
 
+## How a page collapses its sections
+
+Every heading of level 2, 3 or 4 collapses the blocks below it, up to the next heading of the same level or a higher one. The agent writes `{collapsed}` at the end of a heading to make that section start collapsed. `collapsed-heading.ts` in `src/rendered-page` takes the marker out of the heading and sets `data-collapsed` on it, so the marker never shows on the page or in the outline.
+
+`page-sections.ts` works out the sections from the HTML of the page. Each block belongs to the section of the heading above it, and a section keeps the last line of its last block so that a card in the margin can tell which section holds its text. `page-block-elements.tsx` shows a section as its heading followed by the blocks of the section, and leaves those blocks off the page when the section is closed. The page never hides a block with CSS, so the spacing of the reading column and the anchors of the cards stay the same as on a page without sections.
+
+`PageSectionToggle` is the control that collapses a section. It floats at the right edge of the first line of the title, so the title keeps its own spacing and the control never reaches into the blocks below it. The control rather than the whole title collapses the section, because a click on the title of a section that has changed marks that section as read.
+
+`useCollapsedSections` in `page-section-state.ts` keeps the sections that are closed. It starts with the sections that the agent collapsed, and it opens the sections that the address points into, because a section inside a closed section isn't on the page. A card in the margin whose block is in a closed section is shown beside the heading of that section, which is `anchoredInOpenSections` in `page-sections.ts`.
+
+## How the outline marks the decisions
+
+`PageOutline` gives each heading of level 2 to 4 to `Outline` with the state of the decision that the heading asks. It finds the decision by the `headingId` that the server puts on each decision. A decision whose newest round of changes doesn't have an outcome waits for the agent rather than for Nick, so it isn't marked as open.
+
+The bar of a heading that asks a decision has a dot: a filled dot is a decision that waits for Nick, and an outlined dot is a decision that waits for the agent or that Nick has decided. The card of the outline names the state under the question, because a dot alone doesn't say which state the decision is in.
+
+Each bar is a link to its section, with a box that is taller and wider than the bar so that Nick can hit it. The link is inside the `aria-hidden` list of bars, so it's out of the tab order and a screen reader gets the links of the card instead. The label of a decision in the card is a link to the decision too, because the label looks like the way in when Nick scans the card for a decision.
+
+The card opens beside the bars rather than over them, so a bar stays clickable while the card is open. The row of the button above the bars is `pointer-events: none` like the map around it, because the map only takes a click on one of its bars and on the button.
+
+The button above the bars goes to the decision after the current section, or the first decision of the page when every decision is above the current section. It's a button rather than a link, because it moves Nick to the next decision of the page rather than to a place that he would open in another tab.
+
 ## How the read marks work
 
 The scratch pad remembers which pages and which sections Nick has read. A section starts at a heading of level 2 or 3 and ends before the next heading whose level is 3 or less. The read marks are Nick's own state. The agent never sees them and a click on "Mark as read" doesn't end `wait`.

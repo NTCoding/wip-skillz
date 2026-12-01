@@ -43,6 +43,7 @@ describe('the :::decision block', () => {
         firstLine: 5,
         lastLine: 10,
         question: 'Will the invoice show the tax number?',
+        headingId: 'will-the-invoice-show-the-tax-number',
         context: undefined,
         proposal: 'Show the **tax number** on every invoice.',
         alternative: 'Show the tax number only for companies.',

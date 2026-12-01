@@ -48,10 +48,16 @@ export { NewPageLine } from './components/new-page-line/new-page-line'
 export { Notice } from './components/notice/notice'
 export { Outbox, type OutboxEntry } from './components/outbox/outbox'
 export { OutboxMessage } from './components/outbox-message/outbox-message'
-export { Outline } from './components/outline/outline'
+export {
+  Outline,
+  type NextDecision,
+  type OutlineDecisionState,
+  type OutlineEntry,
+} from './components/outline/outline'
 export { PadList, type PadListEntry } from './components/pad-list/pad-list'
 export { PageLink } from './components/page-link/page-link'
 export { PageList, type PageListEntry } from './components/page-list/page-list'
+export { PageSectionToggle } from './components/page-section-toggle/page-section-toggle'
 export { PanelMenu, type TextPart } from './components/panel-menu/panel-menu'
 export { ReadingColumn } from './components/reading-column/reading-column'
 export { SectionChange } from './components/section-change/section-change'

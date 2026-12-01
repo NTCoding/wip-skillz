@@ -352,6 +352,8 @@ export function decisionOfPage(
     firstLine: page.titleLine,
     lastLine: lines.length,
     question: page.title ?? `Decision ${id}`,
+    // The title of a decision page is the question, which the page's own Decision section holds
+    headingId: undefined,
     context: undefined,
     proposal: undefined,
     alternative: undefined,

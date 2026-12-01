@@ -1,8 +1,12 @@
 import { type ReactNode } from 'react'
-import { type ThreadType } from './api-responses'
+import { type QueuedComment, type ThreadType } from './api-responses'
 import { Highlight } from './design-system/design-system'
 import { headingTags } from './page-elements'
+import { queuedKey } from './queued-items'
+import { type BlockSelection } from './selected-block'
 import { taskReferenceScheme } from './task-references'
+import { isResolved } from './thread-state'
+import { type PlacedThread } from './thread-anchors'
 
 export interface TextHighlight {
   readonly thread: string
@@ -11,6 +15,48 @@ export interface TextHighlight {
   readonly blockLines: string
   readonly selectedText: string
   readonly occurrence: number
+}
+
+// The draft of a new thread, which the page highlights from where Nick selected the text
+interface DraftHighlight {
+  readonly kind: ThreadType
+  readonly selection: BlockSelection
+}
+
+// The text that the page highlights: the selected text of each thread, the selected text of each
+// comment in the outbox and the text of the draft that Nick is writing. A resolved thread doesn't
+// highlight anything, because its card is hidden behind its marker.
+export function highlightsOf(
+  placed: readonly PlacedThread[],
+  queued: readonly PlacedThread<QueuedComment>[],
+  active: string | undefined,
+  draft: DraftHighlight | undefined,
+): TextHighlight[] {
+  const ofThreads = placed.flatMap(({ thread, highlight }) =>
+    highlight === undefined || isResolved(thread)
+      ? []
+      : [{ thread: thread.id, kind: thread.type, active: thread.id === active, ...highlight }],
+  )
+  const ofQueued = queued.flatMap(({ thread, highlight }) => {
+    const key = queuedKey(thread)
+    return highlight === undefined
+      ? []
+      : [{ thread: key, kind: 'comment' as const, active: key === active, ...highlight }]
+  })
+  const ofDraft =
+    draft === undefined
+      ? []
+      : [
+          {
+            thread: 'draft',
+            kind: draft.kind,
+            active: true,
+            blockLines: draft.selection.lines,
+            selectedText: draft.selection.selectedText,
+            occurrence: draft.selection.occurrence,
+          },
+        ]
+  return [...ofThreads, ...ofQueued, ...ofDraft]
 }
 
 interface TextSpan {

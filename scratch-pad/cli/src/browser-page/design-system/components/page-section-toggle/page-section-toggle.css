@@ -1,0 +1,40 @@
+/* The button floats at the right edge of the first line of the title, so the title keeps its own
+   spacing and the text wraps beside the button. Its height is the line height of the heading, so it
+   never reaches into the blocks below the title. */
+.page-section-toggle {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: var(--control-h);
+  padding: var(--space-0);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--line-strong);
+  cursor: pointer;
+}
+
+.page-section-toggle[data-level='2'] {
+  height: var(--lh-h2);
+}
+
+.page-section-toggle[data-level='3'] {
+  height: var(--lh-h3);
+}
+
+.page-section-toggle[data-level='4'] {
+  height: var(--lh-h4);
+}
+
+.page-section-toggle:hover {
+  background: var(--tint);
+  color: var(--text);
+}
+
+.page-section-toggle .icon {
+  transition: transform 0.2s ease;
+}
+
+.page-section-toggle[data-open='true'] .icon {
+  transform: rotate(90deg);
+}

@@ -96,8 +96,8 @@ function renderNamedBlock(
 
 function namedBlockContent(block: NamedBlock, context: NamedBlockContext): NamedBlockContent {
   if (block.name === 'decision') {
-    const question = context.headings.findLast((heading) => heading.line < block.lines.firstLine)
-    return decisionBlockContent(block, question?.text, {
+    const heading = context.headings.findLast((each) => each.line < block.lines.firstLine)
+    return decisionBlockContent(block, heading, {
       inline: (markdown) => pageMarkdownParser.renderInline(markdown),
       blocks: (markdown) => blockBodyParser.render(markdown),
     })

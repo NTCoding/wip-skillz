@@ -15,12 +15,15 @@ const meta = {
         id: 'will-the-export-job-retry-8-times',
         text: 'Will the export job retry 8 times when the network of a shop is slow?',
         level: 2,
+        decision: 'open',
       },
-      { id: 'what-happens-next', text: 'What happens next', level: 2 },
+      { id: 'how-many-retries', text: 'How many retries are enough?', level: 2, decision: 'open' },
+      { id: 'what-happens-next', text: 'What happens next', level: 2, decision: 'decided' },
     ],
     currentId: 'what-a-shop-sees',
     hrefOf: (id) => `#${id}`,
     onNavigate: () => undefined,
+    nextDecision: { id: 'will-the-export-job-retry-8-times', waiting: 2 },
   },
 } satisfies Meta<typeof Outline>
 
@@ -33,5 +36,12 @@ export const WithACurrentSection: Story = {}
 export const WithTheCardOpen: Story = {
   play: ({ canvasElement }) => {
     within(canvasElement).getAllByRole('link')[0]?.focus()
+  },
+}
+
+export const WithoutADecisionThatWaits: Story = {
+  args: {
+    entries: meta.args.entries.map((entry) => ({ ...entry, decision: 'decided' as const })),
+    nextDecision: undefined,
   },
 }

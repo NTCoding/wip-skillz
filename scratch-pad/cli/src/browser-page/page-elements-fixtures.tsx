@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react'
 import { type ViewedPage } from './api-responses'
 import { exportPadAddresses, indexPage } from './browser-page-fixtures'
-import { pageElements, parsedPageBody, type PageElementContext } from './page-elements'
+import { pageElements } from './page-block-elements'
+import { parsedPageBody, type PageElementContext } from './page-elements'
 
 export function contextFor(page: ViewedPage, overrides: Partial<PageElementContext> = {}) {
   const context: PageElementContext = {

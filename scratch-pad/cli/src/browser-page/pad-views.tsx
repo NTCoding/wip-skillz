@@ -16,7 +16,8 @@ import {
   type SubtaskRow,
 } from './design-system/design-system'
 import { type LoadedValue } from './loaded-value'
-import { pageElements, parsedPageBody, type PageElementContext } from './page-elements'
+import { pageElements } from './page-block-elements'
+import { parsedPageBody, type PageElementContext } from './page-elements'
 import { type PageActions } from './page-with-threads'
 import { rowThreadOf } from './task-threads'
 

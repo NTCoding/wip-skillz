@@ -200,6 +200,21 @@ $ scratch-pad page --pad 2026-11-21-invoice-export retry-limit night-retries.md 
 
 Read [The decision page](reference.md#the-decision-page) in reference.md before you write the page, because that section describes the template, the checks and the command `ready` that makes the page ready for Nick.
 
+### Collapse a section that Nick doesn't need at first
+
+Every heading of level 2, 3 or 4 collapses the blocks below it when Nick presses the control at the right end of the heading. A section starts expanded, because Nick has to see the page as you wrote it. Write `{collapsed}` at the end of a heading when the section below it holds details that Nick only needs when he asks for them, like a long list or the columns of a file. This is an example:
+
+<!-- prettier-ignore -->
+```markdown
+## The columns of the file {collapsed}
+
+The file has one column for the invoice number and one for the total.
+```
+
+The marker never shows on the page or in the outline. A heading of level 1, 5 or 6 doesn't collapse anything, and `check` prints a problem when the marker is on one of them. [The sections of a page](reference.md#the-sections-of-a-page) in reference.md has the details.
+
+Don't collapse the section that holds a question for Nick, because he reads the page from top to bottom and shouldn't have to open a section to find the decision. The mini map at the right of the page marks each decision and goes to the next one that waits for him, so he can also reach a decision that is inside a collapsed section.
+
 ### Emphasise a key point
 
 Use the `:::agent-note` block to emphasise a key point that Nick should be aware of. A key point in the middle of a paragraph is easy to miss, whereas the block shows the point in its own box with an "Agent note" label. For example:

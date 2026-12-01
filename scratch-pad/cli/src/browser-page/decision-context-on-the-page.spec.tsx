@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { type ViewedPage } from './api-responses'
 import { exportPad, exportPadAddresses, indexPage } from './browser-page-fixtures'
-import { pageElements, parsedPageBody } from './page-elements'
+import { pageElements } from './page-block-elements'
+import { parsedPageBody } from './page-elements'
 
 const decisionWithContext: ViewedPage = {
   ...indexPage,

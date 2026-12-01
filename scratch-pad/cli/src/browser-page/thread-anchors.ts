@@ -4,7 +4,7 @@ import { type TextHighlight } from './text-highlights'
 export type AnchoredText = Pick<TextHighlight, 'blockLines' | 'selectedText' | 'occurrence'>
 
 // A thread or a queued comment, which both have an anchor and the position that the server found
-type Anchored = Pick<Thread, 'anchor' | 'position'>
+export type Anchored = Pick<Thread, 'anchor' | 'position'>
 
 export interface PlacedThread<T extends Anchored = Thread> {
   readonly thread: T
