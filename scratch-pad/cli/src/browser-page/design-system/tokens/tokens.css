@@ -309,6 +309,8 @@
   --command-palette-icon-size: 18px;
   --command-palette-place-icon-size: 13px;
   --key-size: 20px;
+  --shortcuts-panel-w: 340px;
+  --shortcuts-row-h: 26px;
   --switch-h: 30px;
   --switch-track-w: 24px;
   --switch-track-h: 14px;

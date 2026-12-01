@@ -10,6 +10,7 @@ import {
 import { type PageReadMark } from './api-responses'
 import { fileOfPage } from './browser-route'
 import { type PageActions } from './page-with-threads'
+import { useShortcutAction } from './shortcuts-context'
 
 // The button after the name of the current page marks a new page as read and a read page as unread.
 export function pageActionOf(actions: PageActions | undefined, mark: PageReadMark | undefined) {
@@ -42,6 +43,15 @@ export function TopBarActions({
   ...props
 }: TopBarActionsProps) {
   const showOutbox = draftMode || props.outboxCount > 0
+  // The key sends every item in the Outbox, which is the button of the same panel.
+  useShortcutAction(
+    'send-outbox',
+    actions === undefined
+      ? undefined
+      : () => {
+          void actions.sendOutbox()
+        },
+  )
   return (
     <>
       {serverStopped && (

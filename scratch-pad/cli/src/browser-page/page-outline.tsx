@@ -1,6 +1,7 @@
 import { type ViewedPage } from './api-responses'
 import { fileOfPage, type PadAddresses } from './browser-route'
 import { useCurrentSection, type PageAddress } from './current-section'
+import { useShortcutAction } from './shortcuts-context'
 import {
   Outline,
   type Navigate,
@@ -76,6 +77,13 @@ export function PageOutline({ addresses, page, onNavigate, address }: PageOutlin
     address,
   )
   const file = fileOfPage(page.page)
+  const nextDecision = nextDecisionOf(entries, currentSection)
+  useShortcutAction(
+    'next-decision',
+    nextDecision === undefined
+      ? undefined
+      : () => onNavigate(addresses.pageHref(file, nextDecision.id)),
+  )
   return (
     <Outline
       label={`Outline of ${page.title ?? file}`}
@@ -83,7 +91,7 @@ export function PageOutline({ addresses, page, onNavigate, address }: PageOutlin
       currentId={currentSection}
       hrefOf={(id) => addresses.pageHref(file, id)}
       onNavigate={onNavigate}
-      nextDecision={nextDecisionOf(entries, currentSection)}
+      nextDecision={nextDecision}
     />
   )
 }

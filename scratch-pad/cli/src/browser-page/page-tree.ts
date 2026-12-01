@@ -52,6 +52,22 @@ export function pageListEntries(
     })
 }
 
+// The page before or after a page in the order that the API returns, which is the order of the
+// sidebar. The first page has no page before it and the last one has no page after it.
+export function neighbourPage(
+  pages: readonly PageSummary[],
+  file: string,
+  side: 'before' | 'after',
+): PageSummary | undefined {
+  const step = side === 'after' ? 1 : -1
+  // The address of a page can name the file with its number or the id of the page, so both forms
+  // match.
+  const index = pages.findIndex(
+    (summary) => summary.page === `pages/${file}` || fileOfPage(summary.file) === file,
+  )
+  return index === -1 ? undefined : pages[index + step]
+}
+
 // A link can include the number of a page, like `2.1-wait-between-retries.md`. That name isn't the id of
 // a page, but it's the name of the page's file. This returns the id of that page.
 export function pageOfFileName(pages: readonly PageSummary[], file: string): string | undefined {

@@ -8,6 +8,7 @@ import {
   type CommandPaletteResult,
 } from './design-system/design-system'
 import { type ScratchPadSearch } from './scratch-pad-connection'
+import { useShortcutAction } from './shortcuts-context'
 import { type SearchMatchOnPage } from './text-highlights'
 
 // The search will only ask the server after Nick has stopped typing for this long.
@@ -59,19 +60,6 @@ function paletteResults(found: FoundResults, pages: readonly PageSummary[]): Fou
   })
 }
 
-function useOpenOnShortcut(open: () => void): void {
-  useEffect(() => {
-    const openOnShortcut = (event: KeyboardEvent): void => {
-      if (event.metaKey && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        open()
-      }
-    }
-    document.addEventListener('keydown', openOnShortcut)
-    return () => document.removeEventListener('keydown', openOnShortcut)
-  }, [open])
-}
-
 // The state of the palette isn't reset after the palette has closed. That's why ⌘K shows the
 // query again with the same result selected. A response for an older query is dropped, because
 // Nick has typed since.
@@ -82,7 +70,7 @@ export function PadSearch({ search, pages, onOpen }: PadSearchProps) {
   const [selected, setSelected] = useState(0)
   const [problem, setProblem] = useState<string | undefined>(undefined)
   const openPalette = useCallback(() => setOpen(true), [])
-  useOpenOnShortcut(openPalette)
+  useShortcutAction('search', openPalette)
   useEffect(() => {
     if (query.trim() === '') {
       return undefined
