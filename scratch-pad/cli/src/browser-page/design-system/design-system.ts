@@ -46,6 +46,7 @@ export { Message } from './components/message/message'
 export { MessageBox, problemOf } from './components/message-box/message-box'
 export { NewPageLine } from './components/new-page-line/new-page-line'
 export { Notice } from './components/notice/notice'
+export { NumberField } from './components/number-field/number-field'
 export { Outbox, type OutboxEntry } from './components/outbox/outbox'
 export { OutboxMessage } from './components/outbox-message/outbox-message'
 export {
@@ -55,6 +56,7 @@ export {
   type OutlineEntry,
 } from './components/outline/outline'
 export { PadList, type PadListEntry } from './components/pad-list/pad-list'
+export { PadTable, type PadTableRow } from './components/pad-table/pad-table'
 export { PageLink } from './components/page-link/page-link'
 export { PageList, type PageListEntry } from './components/page-list/page-list'
 export { PageSectionToggle } from './components/page-section-toggle/page-section-toggle'

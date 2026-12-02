@@ -11,7 +11,22 @@ import {
 import { MissingHomeRootError, MissingPageRootError, startBrowserPage } from './start-browser-page'
 
 const responses: Readonly<Record<string, unknown>> = {
-  '/api/scratch-pads': { scratchPads: ['2026-03-04-retry-limit', '2026-03-14-export-job'] },
+  '/api/scratch-pads': {
+    scratchPads: [
+      {
+        name: '2026-03-04-retry-limit',
+        created: '2026-03-04T09:00:00.000Z',
+        updated: '2026-03-04T09:00:00.000Z',
+        waiting: 1,
+      },
+      {
+        name: '2026-03-14-export-job',
+        created: '2026-03-14T09:30:00.000Z',
+        updated: '2026-03-14T10:00:00.000Z',
+        waiting: 0,
+      },
+    ],
+  },
   [`/api/scratch-pads/${exportPad}/pages`]: { pages: pageSummaries },
   [`/api/scratch-pads/${exportPad}/pages/index.md`]: indexPage,
   [`/api/scratch-pads/${exportPad}/progress-tracker`]: progressTracker,
@@ -117,8 +132,8 @@ describe('startBrowserPage on the home page', () => {
 
     const links = await screen.findAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
-      '/2026-03-04-retry-limit/',
       '/2026-03-14-export-job/',
+      '/2026-03-04-retry-limit/',
     ])
   })
 

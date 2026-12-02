@@ -38,6 +38,7 @@ import {
 import { progressTrackerOf } from '../nick-views/progress-tracker-of'
 import { ScratchPadError } from '../scratch-pad-error'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
+import { padSummaries } from '../scratch-pads-home/pad-summary'
 import {
   chooseScratchPad,
   scratchPadNames,
@@ -258,7 +259,7 @@ const routes: readonly Route[] = [
   {
     method: 'GET',
     path: /^\/api\/scratch-pads$/,
-    respond: (request) => json({ scratchPads: scratchPadNames(request.home) }),
+    respond: (request) => json({ scratchPads: padSummaries(request.home) }),
   },
   padRoute('GET', '/pages', (folder) => json({ pages: pageSummaries(folder) })),
   padRoute('GET', '/pages/([^/]+)', (folder, _request, file) => json(viewPage(folder, file))),
