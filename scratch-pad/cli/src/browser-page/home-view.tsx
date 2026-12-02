@@ -36,6 +36,8 @@ const daysOfNewest = 7
 
 type WindowChoice = 'all' | 'one-day' | 'two-days' | 'days'
 
+type UnreadChoice = 'any' | 'unread'
+
 function countedPads(count: number): string {
   return count === 1 ? '1 scratch pad' : `${count} scratch pads`
 }
@@ -59,39 +61,67 @@ function changedWithin(pad: PadSummary, days: number, readAt: number): boolean {
   return readAt - Date.parse(pad.updated) <= days * dayMilliseconds
 }
 
+// A scratch pad is in the table when it changed in the window that Nick picked, and when it has
+// something that waits for him if he asked for those pads only.
+function matches(
+  pad: PadSummary,
+  days: number | undefined,
+  unreadOnly: boolean,
+  readAt: number,
+): boolean {
+  if (days !== undefined && !changedWithin(pad, days, readAt)) {
+    return false
+  }
+  return !unreadOnly || pad.waiting > 0
+}
+
+// The number of buttons of one group counts the pads that the other group would show, so the
+// numbers of both groups always add up to what the table holds.
+function countOf(
+  pads: readonly PadSummary[],
+  days: number | undefined,
+  unreadOnly: boolean,
+  readAt: number,
+): number {
+  return pads.filter((pad) => matches(pad, days, unreadOnly, readAt)).length
+}
+
 function rowOf(pad: PadSummary): PadTableRow {
   return {
     href: `/${encodeURIComponent(pad.name)}/`,
     title: padNameParts(pad.name).title,
     created: pad.created,
     updated: pad.updated,
-    inbox: pad.inbox,
+    inbox: pad.waiting,
   }
 }
 
-// What the page shows under the buttons of the window: the table, or the notice of a window that has
-// no scratch pad in it.
-function listOf(rows: readonly PadTableRow[], shown: number | undefined): ReactNode {
+function tableLabel(shown: number | undefined, unreadOnly: boolean): string {
   if (shown === undefined) {
-    return <PadTable label="Scratch pads" rows={rows} />
+    return unreadOnly ? 'Scratch pads that wait for Nick' : 'Scratch pads'
   }
-  if (rows.length === 0) {
-    return (
-      <Notice tone="info">
-        There aren’t any scratch pads that changed in the last {daysText(shown)}.
-      </Notice>
-    )
-  }
-  return <PadTable label={`Scratch pads that changed in the last ${daysText(shown)}`} rows={rows} />
+  return unreadOnly
+    ? `Scratch pads that wait for Nick and changed in the last ${daysText(shown)}`
+    : `Scratch pads that changed in the last ${daysText(shown)}`
+}
+
+function listOf(rows: readonly PadTableRow[], label: string): ReactNode {
+  return rows.length === 0 ? (
+    <Notice tone="info">There aren’t any scratch pads that match the filters.</Notice>
+  ) : (
+    <PadTable label={label} rows={rows} />
+  )
 }
 
 // The home page lists the scratch pads in the home of the server so Nick can open one, newest
-// change first, with the number of items that wait in the inbox of each pad. The list is the only
-// thing on the page, so it doesn't have the top bar or the sidebar of a scratch pad.
+// change first, with the number of items that wait in the inbox of each pad. He can keep the pads
+// that changed in a window of days, and the pads that have something waiting for him. The list is
+// the only thing on the page, so it doesn't have the top bar or the sidebar of a scratch pad.
 export function HomeView({ home, loadPads }: HomeViewProps) {
   const [revision, setRevision] = useState(0)
   const [choice, setChoice] = useState<WindowChoice>('all')
   const [days, setDays] = useState(daysOfNewest)
+  const [unread, setUnread] = useState<UnreadChoice>('any')
   useEffect(() => {
     const timer = setInterval(() => setRevision((count) => count + 1), refreshMilliseconds)
     return () => clearInterval(timer)
@@ -108,14 +138,17 @@ export function HomeView({ home, loadPads }: HomeViewProps) {
   const { pads: listed, readAt } = loaded.value
   const pads = listed.toSorted((first, second) => second.updated.localeCompare(first.updated))
   const shown = daysOf(choice, days)
-  const rows = (
-    shown === undefined ? pads : pads.filter((pad) => changedWithin(pad, shown, readAt))
-  ).map(rowOf)
-  const pills: readonly FilterPill<WindowChoice>[] = [
-    { value: 'all', label: 'All', count: pads.length },
-    { value: 'one-day', label: '1 day', count: within(pads, 1, readAt) },
-    { value: 'two-days', label: '2 days', count: within(pads, 2, readAt) },
-    { value: 'days', label: 'N days', count: within(pads, days, readAt) },
+  const unreadOnly = unread === 'unread'
+  const rows = pads.filter((pad) => matches(pad, shown, unreadOnly, readAt)).map(rowOf)
+  const windows: readonly FilterPill<WindowChoice>[] = [
+    { value: 'all', label: 'All', count: countOf(pads, undefined, unreadOnly, readAt) },
+    { value: 'one-day', label: '1 day', count: countOf(pads, 1, unreadOnly, readAt) },
+    { value: 'two-days', label: '2 days', count: countOf(pads, 2, unreadOnly, readAt) },
+    { value: 'days', label: 'N days', count: countOf(pads, days, unreadOnly, readAt) },
+  ]
+  const waitings: readonly FilterPill<UnreadChoice>[] = [
+    { value: 'any', label: 'Any', count: countOf(pads, shown, false, readAt) },
+    { value: 'unread', label: 'Unread only', count: countOf(pads, shown, true, readAt) },
   ]
   return (
     <ReadingColumn>
@@ -128,7 +161,7 @@ export function HomeView({ home, loadPads }: HomeViewProps) {
       ) : (
         <FilterPills
           label="Only the scratch pads that changed in the last"
-          pills={pills}
+          pills={windows}
           selected={choice}
           onSelect={setChoice}
         />
@@ -136,11 +169,15 @@ export function HomeView({ home, loadPads }: HomeViewProps) {
       {choice === 'days' && pads.length > 0 && (
         <NumberField label="Changed in the last" value={days} onChange={setDays} />
       )}
-      {pads.length > 0 && listOf(rows, shown)}
+      {pads.length > 0 && (
+        <FilterPills
+          label="Only the scratch pads that wait for Nick"
+          pills={waitings}
+          selected={unread}
+          onSelect={setUnread}
+        />
+      )}
+      {pads.length > 0 && listOf(rows, tableLabel(shown, unreadOnly))}
     </ReadingColumn>
   )
-}
-
-function within(pads: readonly PadSummary[], days: number, readAt: number): number {
-  return pads.filter((pad) => changedWithin(pad, days, readAt)).length
 }

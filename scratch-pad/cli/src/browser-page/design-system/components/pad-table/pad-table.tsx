@@ -1,8 +1,8 @@
 import { timeFormat } from '../../time-format'
 import './pad-table.css'
 
-// One scratch pad in the table. The times are ISO times, and the inbox is the number of items that
-// wait in the inbox of the pad for the agent.
+// One scratch pad in the table. The times are ISO times, and the inbox is the number that the Inbox
+// column shows: the items of the pad that Nick hasn't dealt with.
 export interface PadTableRow {
   readonly href: string
   readonly title: string

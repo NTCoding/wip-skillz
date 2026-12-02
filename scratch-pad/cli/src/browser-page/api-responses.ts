@@ -24,12 +24,12 @@ const pageSummary = z.object({
 export const pagesResponse = z.object({ pages: z.array(pageSummary) })
 
 // One scratch pad in the home of the server, which is what the home page lists. The times are ISO
-// times, and the inbox is the number of items that wait for the agent.
+// times, and waiting is the number of items in the pad that Nick hasn't dealt with.
 const padSummary = z.object({
   name: z.string(),
   created: z.string(),
   updated: z.string(),
-  inbox: z.number(),
+  waiting: z.number(),
 })
 
 export const scratchPadsResponse = z.object({ scratchPads: z.array(padSummary) })

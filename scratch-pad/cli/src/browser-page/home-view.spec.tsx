@@ -23,13 +23,13 @@ function twoPads(): PadSummary[] {
       name: '2026-03-14-export-job',
       created: '2026-03-14T09:30:00.000Z',
       updated: ago(3 * day),
-      inbox: 2,
+      waiting: 3,
     },
     {
       name: '2026-03-04-retry-limit',
       created: '2026-03-04T09:00:00.000Z',
       updated: ago(hour),
-      inbox: 0,
+      waiting: 0,
     },
   ]
 }
@@ -78,11 +78,11 @@ describe('HomeView', () => {
     expect(within(rowOf('Export job')).getByText('14 Mar 2026, 09:30')).toBeDefined()
   })
 
-  it('counts the items that wait in the inbox of each scratch pad', async () => {
+  it('counts the items that wait in each scratch pad for Nick', async () => {
     render(<HomeView home={home} loadPads={twoPadsLoaded} />)
     await screen.findByText('Export job')
 
-    expect(within(rowOf('Export job')).getByText('2')).toBeDefined()
+    expect(within(rowOf('Export job')).getByText('3')).toBeDefined()
     expect(within(rowOf('Retry limit')).getByText('none')).toBeDefined()
   })
 
@@ -172,9 +172,41 @@ describe('HomeView', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^1 day/u }))
 
     expect(screen.getByRole('status').textContent).toBe(
-      'There aren’t any scratch pads that changed in the last 1 day.',
+      'There aren’t any scratch pads that match the filters.',
     )
     expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('counts the scratch pads that wait for Nick next to the buttons of that filter', async () => {
+    render(<HomeView home={home} loadPads={twoPadsLoaded} />)
+    await screen.findByText('Export job')
+
+    expect(screen.getByRole('button', { name: /^Any/u }).textContent).toBe('Any2')
+    expect(screen.getByRole('button', { name: /^Unread only/u }).textContent).toBe('Unread only1')
+  })
+
+  it('keeps only the scratch pads that wait for Nick when Nick picks that filter', async () => {
+    render(<HomeView home={home} loadPads={twoPadsLoaded} />)
+    await screen.findByText('Export job')
+
+    await userEvent.click(screen.getByRole('button', { name: /^Unread only/u }))
+
+    expect(screen.getByText('Export job')).toBeDefined()
+    expect(screen.queryByText('Retry limit')).toBeNull()
+    expect(screen.getByRole('table', { name: 'Scratch pads that wait for Nick' })).toBeDefined()
+  })
+
+  it('keeps the window and the filter of the pads that wait for Nick at the same time', async () => {
+    render(<HomeView home={home} loadPads={twoPadsLoaded} />)
+    await screen.findByText('Export job')
+
+    await userEvent.click(screen.getByRole('button', { name: /^Unread only/u }))
+    await userEvent.click(screen.getByRole('button', { name: /^1 day/u }))
+
+    expect(screen.getByRole('button', { name: /^All/u }).textContent).toBe('All1')
+    expect(screen.getByRole('status').textContent).toBe(
+      'There aren’t any scratch pads that match the filters.',
+    )
   })
 
   it('reads the list again two minutes later, so a pad that changed moves up the table', async () => {

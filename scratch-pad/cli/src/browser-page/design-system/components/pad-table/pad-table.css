@@ -84,16 +84,7 @@
 }
 
 .pad-table__inbox {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--space-6xl);
-  height: var(--space-6xl);
-  padding: var(--space-0) var(--space-sm);
-  border-radius: var(--r-pill);
-  background: var(--inbox-count-bg);
-  color: var(--inbox-count-fg);
-  font-size: var(--fs-xs);
+  color: var(--text);
   font-weight: var(--fw-medium);
   font-variant-numeric: tabular-nums;
 }
