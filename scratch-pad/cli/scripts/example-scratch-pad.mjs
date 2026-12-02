@@ -810,6 +810,13 @@ Option 1, because the invoice is the legal document.
       })
     },
   },
+  {
+    feature:
+      'The key O opens the Outbox in the top bar with the focus on the first item in it, or on the panel itself when the Outbox is empty',
+    // The example of the comment and the reply in the outbox already puts 2 items in it, so this
+    // example doesn't change anything.
+    add: () => undefined,
+  },
 ]
 
 // Adds every example of `featureExamples` to the scratch pad `pad` while its server is running at

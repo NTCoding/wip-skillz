@@ -46,6 +46,7 @@ export function TopBarActions({
 }: TopBarActionsProps) {
   const showOutbox = draftMode || props.outboxCount > 0
   const inbox = useRef<TopBarPanelHandle>(null)
+  const outbox = useRef<TopBarPanelHandle>(null)
   // The key sends every item in the Outbox, which is the button of the same panel.
   useShortcutAction(
     'send-outbox',
@@ -55,8 +56,14 @@ export function TopBarActions({
           void actions.sendOutbox()
         },
   )
-  // The other key opens the Inbox and puts the focus in it, which a click on the button does too.
+  // The other keys open the Inbox and the Outbox and put the focus in them, which a click on the
+  // button does too. The Outbox is only in the top bar while draft mode is on or an item is in it,
+  // so the key is left out of the panel while there's no Outbox to open.
   useShortcutAction('inbox', actions === undefined ? undefined : () => inbox.current?.open())
+  useShortcutAction(
+    'outbox',
+    actions === undefined || !showOutbox ? undefined : () => outbox.current?.open(),
+  )
   return (
     <>
       {serverStopped && (
@@ -72,6 +79,7 @@ export function TopBarActions({
           />
           {showOutbox && (
             <Outbox
+              ref={outbox}
               count={props.outboxCount}
               entries={props.outboxEntries}
               editing={props.outboxEditing}

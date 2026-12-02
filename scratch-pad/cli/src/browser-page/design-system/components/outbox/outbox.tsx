@@ -1,9 +1,13 @@
-import { useId, useState } from 'react'
+import { useId, useState, type Ref } from 'react'
 import { type Navigate } from '../../navigation-click'
 import { Button } from '../button/button'
 import { problemOf } from '../message-box/message-box'
 import { PanelMenu } from '../panel-menu/panel-menu'
-import { TopBarPanel, type TopBarPanelControls } from '../top-bar-panel/top-bar-panel'
+import {
+  TopBarPanel,
+  type TopBarPanelControls,
+  type TopBarPanelHandle,
+} from '../top-bar-panel/top-bar-panel'
 import './outbox.css'
 
 // One comment or reply in the outbox. The href is the address of the item's card on its page,
@@ -30,6 +34,8 @@ interface OutboxProps {
   readonly editing: boolean
   readonly onSendAll: () => Promise<void>
   readonly onNavigate: Navigate
+  // The page holds the handle to open the Outbox with a key rather than with a click.
+  readonly ref?: Ref<TopBarPanelHandle> | undefined
 }
 
 const headings = { comment: 'Comment', reply: 'Reply', decision: 'Decision' } as const
@@ -109,9 +115,10 @@ function OutboxPanel({
   )
 }
 
-export function Outbox(props: OutboxProps) {
+export function Outbox({ ref, ...props }: OutboxProps) {
   return (
     <TopBarPanel
+      ref={ref}
       icon="outbox"
       label="Outbox"
       countText={countText(props.count)}

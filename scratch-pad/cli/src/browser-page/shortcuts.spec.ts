@@ -35,6 +35,10 @@ describe('the keys of the page', () => {
     expect(shortcutFor(keyDown({ key: 't' }))?.action).toBe('next-thread')
   })
 
+  it('finds the action of the key that opens the Outbox', () => {
+    expect(shortcutFor(keyDown({ key: 'o' }))?.action).toBe('outbox')
+  })
+
   it('keeps a letter with a modifier apart from the letter on its own', () => {
     expect(shortcutFor(keyDown({ key: 'K' }))?.action).toBe('previous-page')
     expect(shortcutFor(keyDown({ key: 'k', metaKey: true }))?.action).toBe('search')

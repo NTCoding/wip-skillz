@@ -186,6 +186,17 @@ describe('the keyboard shortcuts of the page', () => {
     expect(sendOutbox).toHaveBeenCalledWith()
   })
 
+  it('opens the Outbox in the top bar with the focus in it when Nick presses O', async () => {
+    renderApp(`/${exportPad}/`)
+    await shownPage('Invoice export')
+
+    press({ key: 'o' })
+
+    // The fake has an empty Outbox, which doesn't have an item to put the focus on.
+    const panel = await screen.findByRole('group', { name: 'Outbox' })
+    expect(document.activeElement).toBe(panel)
+  })
+
   it('does nothing while Nick types in the search', async () => {
     const user = userEvent.setup()
     renderApp(`/${exportPad}/`)

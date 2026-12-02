@@ -8,6 +8,7 @@ export type ShortcutAction =
   | 'search'
   | 'send-outbox'
   | 'inbox'
+  | 'outbox'
   | 'show-shortcuts'
   | 'collapse-all'
   | 'next-decision'
@@ -48,6 +49,12 @@ export const shortcuts: readonly Shortcut[] = [
     group: 'anywhere',
     label: 'Open your Inbox',
     key: { key: 'i' },
+  },
+  {
+    action: 'outbox',
+    group: 'anywhere',
+    label: 'Open your Outbox',
+    key: { key: 'o' },
   },
   {
     action: 'show-shortcuts',
