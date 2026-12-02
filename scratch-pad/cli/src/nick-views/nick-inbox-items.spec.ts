@@ -1,6 +1,7 @@
 import { readFileSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { agentReadsEveryThread } from '../agent-commands/agent-commands-fixtures'
 import { replyToThread } from '../agent-commands/thread-commands'
 import { nickAnswersDecision, nickComments } from '../nick-actions/nick-actions'
 import { unservedLinks } from '../item-links/item-links-fixtures'
@@ -44,6 +45,7 @@ describe('nickInboxItems', () => {
     const folder = folderWithDecisions()
     commentOnRetryPolicy(folder, 'Is 5 retries enough?')
     commentOnRetryPolicy(folder, 'Is 30 seconds enough?')
+    agentReadsEveryThread(folder)
     replyToThread(folder, 'c-2', 'I have raised the wait to 60 seconds.', unservedLinks)
     nickAnswersRetryQuestion(folder)
 

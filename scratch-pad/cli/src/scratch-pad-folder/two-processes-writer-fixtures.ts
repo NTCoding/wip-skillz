@@ -2,7 +2,7 @@ import { once } from 'node:events'
 import { type Readable } from 'node:stream'
 import { readAgentInbox } from '../agent-commands/inbox-commands'
 import { addTaskToTracker } from '../agent-commands/progress-tracker-commands'
-import { replyToThread } from '../agent-commands/thread-commands'
+import { replyToThread, showItem, UnreadMessagesError } from '../agent-commands/thread-commands'
 import { nickAnswersDecision, nickComments, nickReplies } from '../nick-actions/nick-actions'
 import { itemLinks, type ItemLinks } from '../item-links/item-links'
 import { ScratchPadError } from '../scratch-pad-error'
@@ -74,9 +74,7 @@ const writers: Readonly<Record<WriterName, (run: WriterRun) => void>> = {
   'agent-adds-tasks': (run) =>
     numbers(run.count).forEach((n) => addTaskToTracker(run.folder, `Export batch ${n}`)),
   'agent-replies': (run) =>
-    numbers(run.count).forEach((n) =>
-      replyToThread(run.folder, 'c-1', `Agent reply ${n}`, unservedLinksOf(run)),
-    ),
+    numbers(run.count).forEach((n) => replyAfterReading(run, `Agent reply ${n}`)),
   'agent-reads-inbox': readInboxUntilAllCommentsArePrinted,
   'agent-reads-decisions': readInboxUntilAllSecondAnswersArePrinted,
   'nick-comments': (run) =>
@@ -102,6 +100,21 @@ const writers: Readonly<Record<WriterName, (run: WriterRun) => void>> = {
         }),
       ),
     ),
+}
+
+// Nick can reply while the agent writes its reply, which the tool refuses. The agent then reads the
+// thread again and replies again, as it does in a session.
+function replyAfterReading(run: WriterRun, text: string): void {
+  showItem(run.folder, 'c-1', unservedLinksOf(run))
+  try {
+    replyToThread(run.folder, 'c-1', text, unservedLinksOf(run))
+  } catch (error) {
+    if (error instanceof UnreadMessagesError) {
+      replyAfterReading(run, text)
+    } else {
+      throw error
+    }
+  }
 }
 
 function runWriter(writer: WriterName, run: WriterRun): void {

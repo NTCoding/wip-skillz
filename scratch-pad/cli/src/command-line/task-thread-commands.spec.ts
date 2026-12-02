@@ -42,6 +42,7 @@ describe('show and reply on the thread of a task', () => {
 
   it('reply adds the reply of the agent to the thread of a task', async () => {
     const environment = await taskWithNickThread()
+    await output(['show', 'c-1'], environment)
 
     expect(await output(['reply', 'c-1', 'It is the export log.'], environment)).toBe(
       ['c-1 now waits for Nick', missingLinksText, waitReminderText, ''].join('\n'),

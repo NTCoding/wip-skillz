@@ -72,6 +72,24 @@ describe('readAgentInbox', () => {
     )
   })
 
+  it('records every thread that it prints as read by the agent', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    commentAndGrammarNoteAndDecision(folder)
+
+    readAgentInbox(folder, mainTypes, servedLinks)
+
+    expect(folder.read((pad) => pad.readThreadReads())).toStrictEqual(new Map([['c-1', 1]]))
+  })
+
+  it("doesn't record a grammar note that it only counts, because a subagent reads the note", () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    commentAndGrammarNoteAndDecision(folder)
+
+    readAgentInbox(folder, mainTypes, servedLinks)
+
+    expect(folder.read((pad) => pad.readThreadReads()).has('g-1')).toBe(false)
+  })
+
   it('keeps the grammar notes new for the subagent after the main agent has read its inbox', () => {
     const folder = exportJobScratchPad(temporaryHome())
     commentAndGrammarNoteAndDecision(folder)

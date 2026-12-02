@@ -20,6 +20,7 @@ export const padTables = [
   'agent_wait',
   'read_pages',
   'read_sections',
+  'thread_reads',
 ] as const
 
 function oneOf(column: string, values: readonly string[]): string {
@@ -348,8 +349,25 @@ CREATE TABLE IF NOT EXISTS agent_wait (
 ) STRICT;
 `
 
+// Version 12 records how many messages of a thread the agent has read. The commands that print a
+// thread for the agent write the number: inbox, wait and show. A reply is refused while the thread
+// holds a message of Nick after that number. A migration runs again on a pad that was created after
+// the migration, so the table is only made when it isn't there yet.
+const threadReadsTable = `
+CREATE TABLE IF NOT EXISTS thread_reads (
+  thread_id TEXT PRIMARY KEY,
+  read_messages INTEGER NOT NULL CHECK (read_messages >= 1)
+) STRICT;
+`
+
+// Every thread of an older scratch pad counts as read, so that an upgrade doesn't refuse the replies
+// that the agent could write before.
+function markEveryThreadRead(pad: PadDb): void {
+  pad.readThreads().forEach((thread) => pad.markThreadRead(thread))
+}
+
 export const padSchema: PadSchema = {
-  version: 11,
+  version: 12,
   firstTables: firstPadTables,
   migrations: [
     { version: 2, sql: improvementsTable },
@@ -362,6 +380,7 @@ export const padSchema: PadSchema = {
     { version: 9, sql: threadsOnTasks },
     { version: 10, sql: decisionsInOutbox },
     { version: 11, sql: agentWaitTable },
+    { version: 12, sql: threadReadsTable, fill: markEveryThreadRead },
   ],
 }
 

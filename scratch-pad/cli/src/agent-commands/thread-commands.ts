@@ -1,3 +1,4 @@
+import { countedNoun } from '../counted-noun'
 import { followDecision } from '../decisions/decision-answer'
 import { DecisionDoneError, isSentBack, reopenDecision } from '../decisions/decision-review'
 import {
@@ -13,12 +14,13 @@ import {
   withLinksNote,
   type ItemLinks,
 } from '../item-links/item-links'
-import { itemWithId } from '../progress-tracker/progress-tracker'
+import { itemWithId, type ProgressTracker } from '../progress-tracker/progress-tracker'
 import { brokenPageLinesOf } from './decision-page-commands'
 import { type PadDb } from '../scratch-pad-folder/pad-db'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { ScratchPadError } from '../scratch-pad-error'
 import { addAgentMessage, finishNote, type Thread } from '../threads/thread'
+import { unreadMessages } from '../threads/thread-reads'
 import { taskThreadShowLines, threadShowLines } from '../threads/thread-text'
 
 export class DecisionReplyError extends ScratchPadError {
@@ -35,19 +37,38 @@ export class ReopenNotDecisionError extends ScratchPadError {
   }
 }
 
+// The agent has to answer every message of Nick, so a reply that would answer only an older one is
+// refused. Reading the thread with show records the messages as read, so that a second reply works.
+export class UnreadMessagesError extends ScratchPadError {
+  constructor(id: string, count: number, padName: string) {
+    super(
+      `${id} has ${countedNoun(count, 'message')} from Nick that the agent hasn't read. Run "scratch-pad show ${id} --pad ${padName}" to read the whole thread, then reply again.`,
+    )
+  }
+}
+
 export function showItem(folder: ScratchPadFolder, id: string, links: ItemLinks): string {
   if (itemTypeOf(id) === 'decision') {
     return withLinksNote(links, decisionLinesOf(folder, id, links).join('\n'))
   }
-  const { thread, tracker } = folder.read((pad) => ({
-    thread: pad.readThread(id),
-    tracker: pad.readProgressTracker(),
-  }))
+  const { thread, tracker } = showThread(folder, id)
   const lines =
     thread.page === undefined
       ? taskThreadShowLines(thread, itemWithId(tracker, thread.task), links)
       : threadShowLines(thread, folder.readPage(thread.page), links)
   return withLinksNote(links, lines.join('\n'))
+}
+
+// Showing a thread is how the agent reads it, so the whole thread counts as read afterwards.
+function showThread(
+  folder: ScratchPadFolder,
+  id: string,
+): { readonly thread: Thread; readonly tracker: ProgressTracker } {
+  return folder.change((pad) => {
+    const thread = pad.readThread(id)
+    pad.markThreadRead(thread)
+    return { thread, tracker: pad.readProgressTracker() }
+  })
 }
 
 // The link of a thread on a task opens the thread on the progress tracker.
@@ -84,8 +105,14 @@ export function replyToThread(
 ): string {
   const time = new Date().toISOString()
   const thread = folder.change((pad) => {
-    const replied = addAgentMessage(readThreadToChange(pad, id), text, time)
+    const read = readThreadToChange(pad, id)
+    const unread = unreadMessages(read, pad.readThreadReads())
+    if (unread.length > 0) {
+      throw new UnreadMessagesError(read.id, unread.length, folder.name)
+    }
+    const replied = addAgentMessage(read, text, time)
     pad.writeThread(replied)
+    pad.markThreadRead(replied)
     pad.appendEvent({ time, kind: 'thread-replied', by: 'agent', item: id })
     return replied
   })

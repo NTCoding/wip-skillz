@@ -115,7 +115,10 @@ describe('the scratch-pad commands', () => {
   })
 
   it('reply prints that the thread waits for Nick', async () => {
-    expect(await output(['reply', 'c-1', 'I raised the limit to 8.'])).toBe(
+    const environment = environmentWithItems()
+    await output(['show', 'c-1'], environment)
+
+    expect(await output(['reply', 'c-1', 'I raised the limit to 8.'], environment)).toBe(
       `c-1 now waits for Nick\n${missingLinksText}\n${waitReminderText}\n`,
     )
   })
