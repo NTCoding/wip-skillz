@@ -7,9 +7,11 @@ import { type ShortcutGroup, type ShortcutRow } from './design-system/design-sys
 export type ShortcutAction =
   | 'search'
   | 'send-outbox'
+  | 'inbox'
   | 'show-shortcuts'
   | 'collapse-all'
   | 'next-decision'
+  | 'next-thread'
   | 'next-page'
   | 'previous-page'
   | 'sidebar'
@@ -42,6 +44,12 @@ export const shortcuts: readonly Shortcut[] = [
     key: { key: 'Enter', mod: true },
   },
   {
+    action: 'inbox',
+    group: 'anywhere',
+    label: 'Open your Inbox',
+    key: { key: 'i' },
+  },
+  {
     action: 'show-shortcuts',
     group: 'anywhere',
     label: 'These shortcuts',
@@ -58,6 +66,12 @@ export const shortcuts: readonly Shortcut[] = [
     group: 'page',
     label: 'Go to the next decision that waits',
     key: { key: 'd' },
+  },
+  {
+    action: 'next-thread',
+    group: 'page',
+    label: 'Go to the next thread that isn’t resolved',
+    key: { key: 't' },
   },
   { action: 'next-page', group: 'page', label: 'Next page', key: { key: 'j' } },
   { action: 'previous-page', group: 'page', label: 'Previous page', key: { key: 'k' } },

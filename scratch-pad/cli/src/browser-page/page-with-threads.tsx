@@ -49,6 +49,7 @@ import { type PageAddress } from './current-section'
 import { type NewThread } from './scratch-pad-connection'
 import { type BlockSelection } from './selected-block'
 import { useSelectionTools } from './selection-tools-state'
+import { nextThreadAfter } from './next-thread'
 import { useShortcutAction } from './shortcuts-context'
 import { highlightedTexts, highlightsOf, type SearchMatchOnPage } from './text-highlights'
 import { type ResolvedThreads } from './resolved-threads'
@@ -228,6 +229,18 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   const sectionState: PageSectionState = { closed, onToggle: changeSection }
   const shownThreads = useMemo(() => withPostedThreads(threads, posted), [threads, posted])
   const placed = useMemo(() => placeThreads(body, shownThreads), [body, shownThreads])
+  // The key goes to the next thread that isn't resolved, which is the address that the Inbox links
+  // to as well, so the card of the thread opens and the page scrolls to it.
+  const nextThread = nextThreadAfter(
+    placed.map(({ thread }) => thread),
+    active,
+  )
+  useShortcutAction(
+    'next-thread',
+    nextThread === undefined
+      ? undefined
+      : () => context.onNavigate(context.addresses.pageHref(file, nextThread.id)),
+  )
   const placedQueued = useMemo(
     () => placeThreads(body, queuedCommentsOnPage(props.outbox, page.page)),
     [body, props.outbox, page.page],

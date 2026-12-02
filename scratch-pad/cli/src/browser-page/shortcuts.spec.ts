@@ -30,6 +30,11 @@ describe('the keys of the page', () => {
     expect(shortcutFor(keyDown({ key: 'Enter', metaKey: true }))?.action).toBe('send-outbox')
   })
 
+  it('finds the action of the key that opens the Inbox and of the key that goes to the next thread', () => {
+    expect(shortcutFor(keyDown({ key: 'i' }))?.action).toBe('inbox')
+    expect(shortcutFor(keyDown({ key: 't' }))?.action).toBe('next-thread')
+  })
+
   it('keeps a letter with a modifier apart from the letter on its own', () => {
     expect(shortcutFor(keyDown({ key: 'K' }))?.action).toBe('previous-page')
     expect(shortcutFor(keyDown({ key: 'k', metaKey: true }))?.action).toBe('search')

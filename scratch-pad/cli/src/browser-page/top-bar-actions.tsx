@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import {
   DraftToggle,
   Inbox,
@@ -6,6 +7,7 @@ import {
   type InboxEntry,
   type Navigate,
   type OutboxEntry,
+  type TopBarPanelHandle,
 } from './design-system/design-system'
 import { type PageReadMark } from './api-responses'
 import { fileOfPage } from './browser-route'
@@ -43,6 +45,7 @@ export function TopBarActions({
   ...props
 }: TopBarActionsProps) {
   const showOutbox = draftMode || props.outboxCount > 0
+  const inbox = useRef<TopBarPanelHandle>(null)
   // The key sends every item in the Outbox, which is the button of the same panel.
   useShortcutAction(
     'send-outbox',
@@ -52,6 +55,8 @@ export function TopBarActions({
           void actions.sendOutbox()
         },
   )
+  // The other key opens the Inbox and puts the focus in it, which a click on the button does too.
+  useShortcutAction('inbox', actions === undefined ? undefined : () => inbox.current?.open())
   return (
     <>
       {serverStopped && (
@@ -60,6 +65,7 @@ export function TopBarActions({
       {actions !== undefined && (
         <>
           <Inbox
+            ref={inbox}
             entries={props.inboxEntries}
             onNavigate={props.onNavigate}
             onMarkDone={actions.markTaskDone}

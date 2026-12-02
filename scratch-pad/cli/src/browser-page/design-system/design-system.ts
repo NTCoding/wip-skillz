@@ -107,7 +107,7 @@ export {
   type ThreadKindName,
 } from './components/thread-kind/thread-kind'
 export { TopBar, type CurrentSubtree } from './components/top-bar/top-bar'
-export { TopBarPanel } from './components/top-bar-panel/top-bar-panel'
+export { TopBarPanel, type TopBarPanelHandle } from './components/top-bar-panel/top-bar-panel'
 export { GalleryPanel } from './gallery/gallery-panel'
 export { type Navigate } from './navigation-click'
 export { NavigationProvider } from './navigation-context'

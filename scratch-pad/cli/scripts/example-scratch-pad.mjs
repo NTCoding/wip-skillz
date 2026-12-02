@@ -798,6 +798,18 @@ Option 1, because the invoice is the legal document.
       })
     },
   },
+  {
+    feature:
+      'Page 1 has several threads that aren’t resolved, so each press of the key T opens the card of the next one down the page, and the last press starts again at the first card',
+    // The examples above already add most of the threads of page 1. This example adds one more,
+    // which is further down the page than the others.
+    add: async (demo) => {
+      await demo.comment('grammar', '1-how-the-job-runs.md', {
+        selectedText: 'The code for one shop is short',
+        message: 'Say which shop the code is for.',
+      })
+    },
+  },
 ]
 
 // Adds every example of `featureExamples` to the scratch pad `pad` while its server is running at

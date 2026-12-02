@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { Icon, type IconName } from '../icon/icon'
 import './top-bar-panel.css'
 
@@ -11,6 +20,13 @@ export interface TopBarPanelControls {
   // The id that the content puts on the element whose role is the popup, like the menu of the
   // Inbox, because the button's aria-controls points at that element.
   readonly popupId: string
+}
+
+// The way in for a key that opens the panel, which is why the page holds one of these rather than
+// pressing the button.
+export interface TopBarPanelHandle {
+  // Opens the panel and moves the focus into it, because a key has no button to leave the focus on.
+  readonly open: () => void
 }
 
 // TopBarPanel is a button in the top bar that opens a panel below it, like the Inbox or the
@@ -27,6 +43,7 @@ interface TopBarPanelProps {
   readonly tone: 'inbox' | 'outbox'
   readonly popup?: 'menu' | undefined
   readonly children: (controls: TopBarPanelControls) => ReactNode
+  readonly ref?: Ref<TopBarPanelHandle> | undefined
 }
 
 export function TopBarPanel({
@@ -38,10 +55,13 @@ export function TopBarPanel({
   tone,
   popup,
   children,
+  ref,
 }: TopBarPanelProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  // Whether the panel has to take the focus once it's on the page, which only the handle asks for.
+  const takesTheFocus = useRef(false)
   const buttonId = `${id}-button`
   const panelId = `${id}-panel`
   const popupId = `${id}-popup`
@@ -55,6 +75,35 @@ export function TopBarPanel({
     focusPanel: () => document.getElementById(panelId)?.focus(),
     popupId,
   }
+  useImperativeHandle(
+    ref,
+    () => ({
+      open: () => {
+        const panel = document.getElementById(panelId)
+        if (panel === null) {
+          takesTheFocus.current = true
+          setOpen(true)
+        } else if (!panel.contains(document.activeElement)) {
+          panel.focus()
+        }
+      },
+    }),
+    [panelId],
+  )
+  // The menu of the panel moves the focus to its first item when the panel opens, and it runs
+  // before this effect does. A panel without an item for the focus, like an Inbox that has nothing
+  // that waits for Nick, takes the focus itself instead. A click on the button never moves the
+  // focus, because the button keeps it.
+  useEffect(() => {
+    if (!open || !takesTheFocus.current) {
+      return
+    }
+    takesTheFocus.current = false
+    const panel = document.getElementById(panelId)
+    if (panel !== null && !panel.contains(document.activeElement)) {
+      panel.focus()
+    }
+  }, [open, panelId])
   useEffect(() => {
     if (!open) {
       return undefined

@@ -125,6 +125,33 @@ describe('the keyboard shortcuts of the page', () => {
     await waitFor(() => expect(window.location.hash).toBe('#will-the-export-job-retry-8-times'))
   })
 
+  it('opens the Inbox in the top bar and moves the focus into it when Nick presses I', async () => {
+    renderApp(`/${exportPad}/`)
+    await shownPage('Invoice export')
+
+    press({ key: 'i' })
+
+    const menu = await screen.findByRole('menu', { name: 'Needs your answer' })
+    const [first] = within(menu).getAllByRole('menuitem')
+    expect(document.activeElement).toBe(first)
+  })
+
+  it('goes to the next thread that isn’t resolved when Nick presses T', async () => {
+    renderApp(`/${exportPad}/`)
+    await shownPage('Invoice export')
+
+    // The grammar note is above the question of Nick, so the key goes down the page and it starts
+    // again at the note after the question.
+    press({ key: 't' })
+    await waitFor(() => expect(window.location.hash).toBe('#g-1'))
+
+    press({ key: 't' })
+    await waitFor(() => expect(window.location.hash).toBe('#c-1'))
+
+    press({ key: 't' })
+    await waitFor(() => expect(window.location.hash).toBe('#g-1'))
+  })
+
   it('collapses the sidebar when Nick presses [', async () => {
     renderApp(`/${exportPad}/`)
     await shownPage('Invoice export')

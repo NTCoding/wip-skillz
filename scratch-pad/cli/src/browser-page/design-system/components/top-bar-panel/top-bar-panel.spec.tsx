@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createRef, useEffect, useRef, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { MarginLane } from '../margin-lane/margin-lane'
-import { TopBarPanel, type TopBarPanelControls } from './top-bar-panel'
+import { TopBarPanel, type TopBarPanelControls, type TopBarPanelHandle } from './top-bar-panel'
 
 function Exports({ controls }: { readonly controls: TopBarPanelControls }) {
   return (
@@ -46,6 +47,37 @@ function renderPanel(count = 2, popup: 'menu' | 'none' = 'menu') {
 
 function panel(): HTMLElement | null {
   return screen.queryByRole('group', { name: 'Exports' })
+}
+
+// A menu takes the focus when the panel opens, like the menu of the Inbox does.
+function FocusOnOpen() {
+  const first = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    first.current?.focus()
+  }, [])
+  return (
+    <button ref={first} type="button">
+      Paid invoices
+    </button>
+  )
+}
+
+function renderPanelWithHandle(content: (controls: TopBarPanelControls) => ReactNode) {
+  const handle = createRef<TopBarPanelHandle>()
+  render(
+    <TopBarPanel
+      ref={handle}
+      icon="inbox"
+      label="Exports"
+      countText="2 exports are running"
+      count={2}
+      tone="outbox"
+      popup="menu"
+    >
+      {content}
+    </TopBarPanel>,
+  )
+  return { handle, button: screen.getByRole('button', { name: /^Exports/ }) }
 }
 
 describe('TopBarPanel', () => {
@@ -120,6 +152,47 @@ describe('TopBarPanel', () => {
     await userEvent.click(button)
     expect(panel()).toBeNull()
     expect(button.getAttribute('aria-controls')).toBeNull()
+  })
+
+  it('opens the panel and moves the focus into it when the page asks it to', () => {
+    const { handle, button } = renderPanelWithHandle((controls) => <Exports controls={controls} />)
+
+    act(() => handle.current?.open())
+
+    expect(panel()).not.toBeNull()
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(panel())
+  })
+
+  it('leaves the focus on the first item that the content focuses when the page asks it to open', () => {
+    const { handle } = renderPanelWithHandle(() => <FocusOnOpen />)
+
+    act(() => handle.current?.open())
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Paid invoices' }))
+  })
+
+  it('moves the focus into a panel that is already open without closing it', () => {
+    const { handle, button } = renderPanelWithHandle((controls) => <Exports controls={controls} />)
+    act(() => handle.current?.open())
+    const opened = panel()
+
+    act(() => button.focus())
+    act(() => handle.current?.open())
+    expect(document.activeElement).toBe(opened)
+
+    // The focus stays where it is when it's already in the panel.
+    act(() => handle.current?.open())
+    expect(document.activeElement).toBe(opened)
+    expect(panel()).toBe(opened)
+  })
+
+  it('leaves the focus on the button when Nick opens the panel with a click', async () => {
+    const { button } = renderPanelWithHandle((controls) => <Exports controls={controls} />)
+
+    await userEvent.click(button)
+
+    expect(document.activeElement).toBe(button)
   })
 
   it('closes the panel and focuses the button when Nick presses Escape', async () => {

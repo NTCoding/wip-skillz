@@ -1,8 +1,12 @@
-import { useId, useState } from 'react'
+import { useId, useState, type Ref } from 'react'
 import { type Navigate } from '../../navigation-click'
 import { Icon } from '../icon/icon'
 import { PanelMenu, type AssignedTask, type DecisionContext } from '../panel-menu/panel-menu'
-import { TopBarPanel, type TopBarPanelControls } from '../top-bar-panel/top-bar-panel'
+import {
+  TopBarPanel,
+  type TopBarPanelControls,
+  type TopBarPanelHandle,
+} from '../top-bar-panel/top-bar-panel'
 import './inbox.css'
 
 export interface InboxEntry {
@@ -38,6 +42,8 @@ interface InboxProps {
   // Marks a task entry as done. If this is undefined, the task entries won't have a button that
   // marks them as done.
   readonly onMarkDone?: ((id: string) => Promise<void>) | undefined
+  // The page holds the handle to open the Inbox with a key rather than with a click.
+  readonly ref?: Ref<TopBarPanelHandle> | undefined
 }
 
 // A task that is assigned to Nick waits for him like a reply or a decision does.
@@ -127,11 +133,12 @@ function InboxMenu({ entries, onNavigate, onMarkDone, controls }: InboxMenuProps
   )
 }
 
-export function Inbox(props: InboxProps) {
-  const answers = answerCountOf(props.entries)
-  const updates = props.entries.length - answers
+export function Inbox({ entries, onNavigate, onMarkDone, ref }: InboxProps) {
+  const answers = answerCountOf(entries)
+  const updates = entries.length - answers
   return (
     <TopBarPanel
+      ref={ref}
       icon="inbox"
       label="Inbox"
       countText={countText(answers, updates)}
@@ -140,7 +147,14 @@ export function Inbox(props: InboxProps) {
       tone="inbox"
       popup={answers === 0 ? undefined : 'menu'}
     >
-      {(controls) => <InboxMenu {...props} controls={controls} />}
+      {(controls) => (
+        <InboxMenu
+          entries={entries}
+          onNavigate={onNavigate}
+          onMarkDone={onMarkDone}
+          controls={controls}
+        />
+      )}
     </TopBarPanel>
   )
 }
