@@ -75,9 +75,11 @@ describe('startServerProcess', () => {
 
     const started = await startServerProcess(serverStart(home))
 
-    await expect(scratchPadsOf(started.port)).resolves.toBe(
-      `{"scratchPads":["${exportJobPadName}"]}`,
-    )
+    const listed = await scratchPadsOf(started.port)
+
+    expect(JSON.parse(listed)).toMatchObject({
+      scratchPads: [{ name: exportJobPadName }],
+    })
   })
 
   it('returns the running server when a server already runs for the home folder', async () => {

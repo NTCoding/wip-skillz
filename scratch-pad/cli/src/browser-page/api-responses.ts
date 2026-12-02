@@ -23,8 +23,16 @@ const pageSummary = z.object({
 
 export const pagesResponse = z.object({ pages: z.array(pageSummary) })
 
-// The names of the folders in the home of the server, which is what the home page lists.
-export const scratchPadsResponse = z.object({ scratchPads: z.array(z.string()) })
+// One scratch pad in the home of the server, which is what the home page lists. The times are ISO
+// times, and the inbox is the number of items that wait for the agent.
+const padSummary = z.object({
+  name: z.string(),
+  created: z.string(),
+  updated: z.string(),
+  inbox: z.number(),
+})
+
+export const scratchPadsResponse = z.object({ scratchPads: z.array(padSummary) })
 
 const pageLink = z.discriminatedUnion('kind', [
   z.object({
@@ -316,6 +324,7 @@ export const padChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('progress-tracker') }),
 ])
 
+export type PadSummary = z.infer<typeof padSummary>
 export type PageSummary = z.infer<typeof pageSummary>
 export type ViewedPage = z.infer<typeof viewedPageResponse>
 export type ProgressTracker = z.infer<typeof progressTrackerResponse>

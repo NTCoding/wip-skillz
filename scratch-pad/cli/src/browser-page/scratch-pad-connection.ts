@@ -28,6 +28,7 @@ import {
   type NickInbox,
   type Outbox,
   type PadChange,
+  type PadSummary,
   type PageSummary,
   type ProgressTracker,
   type ReadMarks,
@@ -175,7 +176,7 @@ function postOf(body: unknown): PostRequest {
 
 // The home page lists the scratch pads in the home of the server, so it reads this one list
 // without a connection to a scratch pad.
-export async function scratchPadsInHome(network: BrowserNetwork): Promise<string[]> {
+export async function scratchPadsInHome(network: BrowserNetwork): Promise<PadSummary[]> {
   return (await readJson(network, '/api/scratch-pads', scratchPadsResponse)).scratchPads
 }
 

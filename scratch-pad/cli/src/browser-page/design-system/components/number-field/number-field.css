@@ -1,0 +1,39 @@
+.number-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: var(--control-h);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+
+.number-field__label {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.number-field__input {
+  width: var(--space-9xl);
+  height: var(--control-h);
+  padding: var(--space-0) var(--space-sm);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--r-sm);
+  outline: 0;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.number-field__input:focus {
+  border-color: var(--field-focus);
+  box-shadow: 0 0 0 var(--line-w-thick) var(--field-focus-ring);
+}
+
+.number-field__unit {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

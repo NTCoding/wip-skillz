@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { type PadSummary } from './api-responses'
 import { BrowserPageError } from './browser-page-error'
 import { browserNotifications } from './desktop-notifications'
 import { narrowAppFrameQuery } from './design-system/design-system'
@@ -38,7 +39,7 @@ function servedNetwork(): BrowserNetwork {
 }
 
 // The entry passes this function to the view, so it has to stay the same on every render.
-const loadHomePads = (): Promise<string[]> => scratchPadsInHome(servedNetwork())
+const loadHomePads = (): Promise<readonly PadSummary[]> => scratchPadsInHome(servedNetwork())
 
 function servedScratchPad(pad: string) {
   const connection = scratchPadConnection(pad, servedNetwork())

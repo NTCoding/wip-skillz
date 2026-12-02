@@ -75,9 +75,9 @@ describe('respondToApiRequest for the server and the scratch pads', () => {
     })
   })
 
-  it('returns the names of the scratch pads when the query string has other words', () => {
+  it('lists each pad of the home folder as the summary that the page shows', () => {
     expect(jsonBody(get(homeWithExportJob(), '/api/scratch-pads?sort=name'))).toStrictEqual({
-      scratchPads: [exportJobPadName],
+      scratchPads: [expect.objectContaining({ name: exportJobPadName })],
     })
   })
 
