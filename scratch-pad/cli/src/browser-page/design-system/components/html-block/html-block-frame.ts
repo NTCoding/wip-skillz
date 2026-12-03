@@ -10,6 +10,11 @@ const otherSiteSchemes = new Set(['http:', 'https:', 'mailto:'])
 
 const frameStyles = [
   'html{color:var(--text);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-body)}',
+  // The frame takes the height of its content, so its document never needs a scrollbar. A
+  // scrollbar would take about 15px of the width, which changes the height of a block whose
+  // layout depends on its width. The page takes that height for the new height of the frame, so
+  // the scrollbar would come and go for ever.
+  'html{overflow:hidden}',
   'body{margin:0}',
 ].join('')
 

@@ -4,6 +4,7 @@ import {
   followLink,
   heightIn,
   linkIn,
+  htmlBlockDocument,
   htmlBlockFrameReady,
   htmlBlockFrameScript,
   tokenRuleFor,
@@ -168,6 +169,14 @@ describe('htmlBlockFrameScript', () => {
 
   it('does nothing when the frame doesn’t have a port to the page', () => {
     expect(() => htmlBlockFrameScript()).not.toThrow()
+  })
+})
+
+describe('htmlBlockDocument', () => {
+  it('hides the scrollbar of the frame so that a scrollbar never changes the width of the content', () => {
+    expect(htmlBlockDocument('<ol><li>Read the paid invoices</li></ol>', ':root{}')).toContain(
+      'html{overflow:hidden}',
+    )
   })
 })
 
