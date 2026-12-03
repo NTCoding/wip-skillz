@@ -137,7 +137,7 @@ The server builds the sidebar and the table of contents from your headings. It a
 Follow these rules on every page:
 
 - Write plain Markdown by default, because most pages only need text and tables.
-- Start every page with one sentence under its title that describes the page, because the table of contents shows that sentence. Don't write an abbreviation with a full stop in that sentence, like "e.g.", because the table of contents cuts the sentence off at the first full stop.
+- Start every page with a clear definition of the page's purpose and narrative with the phrase "The main goal of this page is to" followed by a statement like "answer the question <question>", "explore solutions for <problem>", "explain how <x> works". Then explain the narrative in a new paragraph. "This topics is addressed by" followed by a statement like "first clarifying the problem, and then listing possible solutions".
 - Link to another page without its number so that the link still works after the page is renumbered. This is an example: `[the retry limit](retry-limit.md#wait-between-retries)`.
 - Keep a bullet point to one or two sentences. Write a longer point as a paragraph or a section.
 - Write a proposal in its own `:::decision` block rather than in a bullet point.
