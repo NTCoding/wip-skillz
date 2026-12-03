@@ -154,20 +154,30 @@ You can give a page a new number at any time. However, the rest of the file name
 
 ### Ask Nick to decide something
 
-Design the solution first and show it on the page under the question, such as the code as it will read or a screenshot. Then put a `:::decision` block with its own id under the design. The `proposal:` line states the change in one plain sentence and then links to the design. Nick reads the sentence to know what he's deciding on. He judges the change from the design, because he can't judge a design from one line of text. Nick then picks the proposal or the alternative with a button, or he writes a reply of his own instead. This is an example of a question on a page, with invented content:
+Design the solution first and show it on the page under the question, such as the code as it will read or a screenshot. Then put a `:::decision` block with its own id under the design. The `proposal:` line states the change in one plain sentence and then links to the design. Nick reads the sentence to know what he's deciding on. He judges the change from the design, because he can't judge a design from one line of text. Nick then picks the proposal or the alternative with a button, or he writes a reply of his own instead.
+
+Head the design with the thing that it shows. A `⬅️ Before` heading and a `➡️ After` heading compare the text as it reads today with the text as it will read. Use them as a pair or not at all:
+
+- Put each pair under its own section heading, which describes the thing that the pair compares. So a page with 2 comparisons has 2 sections rather than 4 headings in a row.
+- Give a design with nothing to compare 1 plain heading instead, such as `### The plan for S10`. A plan or a new page is a design with nothing to compare.
+- Never use a Before heading or an After heading as the general heading of a proposal.
+
+This is an example of a question on a page, with invented content:
 
 <!-- prettier-ignore -->
 ````markdown
 ## Will the export job retry 8 times?
 
-### ⬅️ Before: the retry limit in export-job.ts
+### The retry limit in export-job.ts
+
+#### ⬅️ Before
 
 ```ts
 // src/export/export-job.ts:12
 const retryLimit = 5
 ```
 
-### ➡️ After: the retry limit in export-job.ts
+#### ➡️ After
 
 The limit will be raised from 5 to 8:
 
@@ -180,11 +190,26 @@ const retryLimit = 8 // changed
 context: A slow network in the evening can make an upload fail. Read these in order:
   1. [How the job runs](how-the-job-runs.md#how-the-job-runs) shows where the upload happens.
   2. [The retry limit](retry-limit.md) explains why the limit is 5 today.
-proposal: The export job will retry a failed upload 8 times rather than 5. [The design](#️-after-the-retry-limit-in-export-job-ts)
+proposal: The export job will retry a failed upload 8 times rather than 5. [The design](#the-retry-limit-in-export-job-ts)
 alternative: Keep the retry limit at 5.
 pick: proposal, because the network of a shop can be slow.
 :::
 ````
+
+This is an example of a design that doesn't have anything to compare. Its content is invented:
+
+<!-- prettier-ignore -->
+```markdown
+## Will S10 send one message per shop?
+
+### The plan for S10
+
+1. S10 reads the invoices of the day.
+2. It groups them by shop.
+3. It sends one message per shop at 07:00.
+```
+
+A design like that one doesn't have a Before heading or an After heading. Write its `:::decision` block in the same way as the one above, so the `proposal:` links to [The plan for S10](#the-plan-for-s10).
 
 Start the `context:` with a few words about the problem. Then add a numbered list of links to the sections that Nick should read before he decides, in the order that he should read them. After each link, write why the section matters for the decision.
 
