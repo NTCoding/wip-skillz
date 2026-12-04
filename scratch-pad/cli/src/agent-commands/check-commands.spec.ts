@@ -116,6 +116,63 @@ describe('checkPages', () => {
     expect(checkPages(folder, ['retry'], undefined).problemCount).toBe(0)
   })
 
+  it('reports an image that is base64 inside the page, because every view of the pad reads its bytes', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    writeFileInPad(
+      folder,
+      'pages/1-retry.md',
+      ['# Retry', '', '![The board](data:image/png;base64,iVBORw0KGgo=)'].join('\n'),
+    )
+
+    expect(checkPages(folder, [], undefined).text.split('\n')[0]).toBe(
+      'pages/1-retry.md:3  the image is base64 inside the page, which makes every page of the scratch pad slow. Run "scratch-pad image extract" to move it to images/',
+    )
+  })
+
+  it('reports an image file that the images folder doesn’t have', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    writeFileInPad(
+      folder,
+      'pages/1-retry.md',
+      ['# Retry', '', '![The board](images/board.png)'].join('\n'),
+    )
+
+    expect(checkPages(folder, [], undefined).text.split('\n')[0]).toBe(
+      "pages/1-retry.md:3  there isn't any image images/board.png in images/",
+    )
+  })
+
+  it('accepts an image in the images folder and a link to an image on another site', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    folder.writeImageFile('board.png', Buffer.from('the board'))
+    writeFileInPad(
+      folder,
+      'pages/1-retry.md',
+      [
+        '# Retry',
+        '',
+        '![The board](images/board.png)',
+        '',
+        '![The chart](https://example.com/chart.png)',
+      ].join('\n'),
+    )
+
+    expect(checkPages(folder, [], undefined).problemCount).toBe(0)
+  })
+
+  it('reports an image whose path isn’t in the images folder and isn’t a link', () => {
+    const folder = exportJobScratchPad(temporaryHome())
+    writeFileInPad(
+      folder,
+      'pages/1-retry.md',
+      ['# Retry', '', '![The board](board.png)'].join('\n'),
+    )
+
+    expect(checkPages(folder, [], undefined).text.split('\n')[0]).toBe(
+      'pages/1-retry.md:3  "board.png" isn\'t an image in images/. Write the file to images/ and link to it as images/<name>.png, or use a URL that starts with https://',
+    )
+  })
+
   it('reports an open thread whose page the agent has deleted when no page is requested', () => {
     const folder = scratchPadWithRetryPage()
     const anchor = { firstLine: 1, lastLine: 1, selectedText: 'Retry', prefix: '', suffix: '' }

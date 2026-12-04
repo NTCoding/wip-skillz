@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { countedNoun } from '../counted-noun'
+import { imageDataAddress, type ImageFile } from '../pad-images/pad-images'
 import { exportedBrowserPageHtml } from '../local-server/browser-page'
 import { type BrowserPageBundle } from '../local-server/browser-page-bundle'
 import {
@@ -30,6 +31,16 @@ interface ExportOptions {
   readonly bundle: BrowserPageBundle
 }
 
+// A reader opens the export from the disk, where there isn't a server to ask for a file. So the
+// export carries the bytes of each image, and an image that isn't in the pad stays a link that the
+// reader can't open.
+function exportedImageAddress(folder: ScratchPadFolder): (file: ImageFile) => string {
+  return (file) => {
+    const bytes = folder.readImageFile(file.path)
+    return bytes === undefined ? file.path : imageDataAddress(file, bytes)
+  }
+}
+
 export function exportScratchPad(folder: ScratchPadFolder, options: ExportOptions): string {
   const pages = pageSummaries(folder)
   const threads = pages.flatMap((summary) => threadsOfPage(folder, summary.page))
@@ -39,7 +50,9 @@ export function exportScratchPad(folder: ScratchPadFolder, options: ExportOption
     title: progressTracker.title,
     data: {
       pages,
-      viewedPages: pages.map((summary) => viewPage(folder, summary.page)),
+      viewedPages: pages.map((summary) =>
+        viewPage(folder, summary.page, exportedImageAddress(folder)),
+      ),
       threads,
       progressTracker,
       decisionLog: decisionLogOf(folder),

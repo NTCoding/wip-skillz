@@ -44,6 +44,7 @@ import {
   scratchPadNames,
   UnknownScratchPadError,
 } from '../scratch-pads-home/scratch-pads-home'
+import { imageFileOf, imageReference, UnknownImageError } from '../pad-images/pad-images'
 import { type Thread } from '../threads/thread'
 import { browserPageHtml, homePageHtml } from './browser-page'
 import { toolBuild } from './tool-build'
@@ -65,6 +66,11 @@ export type ApiResponse =
   | { readonly kind: 'changes'; readonly folder: ScratchPadFolder }
   | { readonly kind: 'browser-page-bundle'; readonly part: 'script' | 'stylesheet' }
   | { readonly kind: 'html-block-frame' }
+  | {
+      readonly kind: 'image'
+      readonly contentType: string
+      readonly bytes: Buffer
+    }
 
 interface ApiRequest {
   readonly home: string
@@ -267,6 +273,17 @@ const routes: readonly Route[] = [
   padRoute('GET', '/pages/([^/]+)/threads', (folder, _request, file) =>
     json({ threads: threadsOfPage(folder, file) }),
   ),
+  // An image is a file in the images folder of the scratch pad, which a page refers to as
+  // images/<name>. The browser page loads it from this route, because a file on the disk isn't a
+  // path that the page can read.
+  padRoute('GET', '/images/([^/]+)', (folder, _request, name) => {
+    const file = imageFileOf(imageReference(name))
+    const bytes = file === undefined ? undefined : folder.readImageFile(file.path)
+    if (file === undefined || bytes === undefined) {
+      throw new UnknownImageError(imageReference(name))
+    }
+    return { kind: 'image', contentType: file.contentType, bytes }
+  }),
   padRoute('GET', '/nick-inbox', (folder) => json(nickInboxItems(folder))),
   padRoute('GET', '/progress-tracker', (folder) => json(progressTrackerOf(folder))),
   padRoute('GET', '/decision-log', (folder) => json({ decisions: decisionLogOf(folder) })),

@@ -24,6 +24,8 @@ Every command prints a few short lines. If a command fails, it will exit with a 
 | `pages`                                            | Lists the pages with their titles and their open threads, in the order of their numbers                                                                                                                                                                                    |
 | `outline <page>`                                   | Prints the headings of a page with their line numbers                                                                                                                                                                                                                      |
 | `check [page...]`                                  | Prints each problem in the given pages or in every page. A broken link is one example of a problem.                                                                                                                                                                        |
+| `image add <file> --alt <text>`                    | Copies an image from the disk into the `images` folder. It prints the Markdown line that shows the image on a page. `--alt` is the text that a reader sees when the image doesn't load.                                                                                    |
+| `image extract [page...]`                          | Moves each screenshot that's base64 text inside a page into the `images` folder. The page then links to the file.                                                                                                                                                          |
 | `goal <text>`                                      | Sets the progress tracker's goal                                                                                                                                                                                                                                           |
 | `tasks`                                            | Lists the tasks and the subtasks with their ids and their states                                                                                                                                                                                                           |
 | `task add <title>`                                 | Adds a task to the end of the progress tracker                                                                                                                                                                                                                             |
@@ -179,11 +181,12 @@ Every scratch pad is a folder in `~/scratchpads`. The name of the folder is `<yy
   pages/1-how-the-job-runs.md  # one Markdown file for each page
   pages/1.1-retry-limit.md     # a sub page of page 1
   custom/export-steps.html     # an optional file for a long :::html block
+  images/failure-screen.png    # an optional image that a page shows
   pad.db                       # the threads, the tasks, the log of decisions and the improvements
   export.html                  # written by the export command
 ```
 
-You only write the files in `pages` and in `custom`. Never edit `pad.db` yourself, because it's written by the tool and the server.
+You write the files in the `pages` folder. You also write the files in the `custom` and `images` folders. The tool writes `pad.db`, so never edit it yourself.
 
 ## The numbers of the pages
 
@@ -241,7 +244,7 @@ $ scratch-pad task assign --pad 2026-11-21-invoice-export 3 --do "Run the export
 link: http://127.0.0.1:4747/2026-11-21-invoice-export/progress-tracker#t-2
 ```
 
-`tasks` adds "· assigned to Nick" to the row of each task and each subtask that is assigned to Nick. `task show` and `subtask show` print what Nick has to do and why:
+`tasks` adds "· assigned to Nick" to the row of each task and each subtask that's assigned to Nick. `task show` and `subtask show` print what Nick has to do and why:
 
 ```text
 $ scratch-pad task show --pad 2026-11-21-invoice-export 3
@@ -253,13 +256,13 @@ assigned to Nick:
 there isn't any description yet (write one with task describe)
 ```
 
-The "waiting for Nick" line of `status` counts each task and each subtask that is assigned to Nick and isn't done yet.
+The "waiting for Nick" line of `status` counts each task and each subtask that's assigned to Nick and isn't done yet.
 
 ### An assigned task with subtasks
 
 A task with subtasks can't be assigned, because its state is worked out from the states of its subtasks. `task assign` lists the subtasks of the task instead.
 
-You can still add a subtask to a task that is assigned to Nick. The task stays assigned so that it doesn't disappear from Nick's Inbox. `subtask add` then asks which subtasks Nick has to do. It also prints the `--do` and `--why` of the task so that you can reuse them when you assign those subtasks:
+You can still add a subtask to a task that's assigned to Nick. The task stays assigned so that it doesn't disappear from Nick's Inbox. `subtask add` then asks which subtasks Nick has to do. It also prints the `--do` and `--why` of the task so that you can reuse them when you assign those subtasks:
 
 ```text
 $ scratch-pad subtask add --pad 2026-11-21-invoice-export 3 Open the file of one shop
@@ -401,12 +404,12 @@ The server checks the page against the template each time the file changes. Thes
 | The sections are out of order                                               | the sections are out of order                                                                                      |
 | The description or a section doesn't have any text                          | the "Context" section doesn't have any text                                                                        |
 | An option doesn't have any text                                             | "Option 1: name" doesn't have any text. Describe the option                                                        |
-| An option heading doesn't follow `### Option N: name`                       | the heading isn't an option heading, or the number of the option is wrong                                          |
+| An option heading doesn't follow `### Option N: name`                       | the heading isn't an option heading, or the number of the option is incorrect                                      |
 | The parent page doesn't link to the decision page (only `check` reports it) | the decision page isn't linked from its parent page pages/index.md. Add a link to idea.md on the parent page       |
 
 The placeholders are `<title>`, `<description>`, `<the problem or goal, explained with examples>`, `<name>`, `<prose>` and `<which option and why>`. The line of instructions under the Options heading is a placeholder too. The server checks these exact texts in plain text and in code. Other text in angle brackets, like `List<Invoice>` or `<https://example.com>`, isn't a problem.
 
-A draft page that is broken isn't listed as waiting for Nick. `check` and `ready` print the problems of a draft. A page that was ready and breaks later stays in the Inbox. The section "A page that breaks after it was ready" describes what the server and the commands do for such a page.
+A draft page that's broken isn't listed as waiting for Nick. `check` and `ready` print the problems of a draft. A page that was ready and breaks later stays in the Inbox. The section "A page that breaks after it was ready" describes what the server and the commands do for such a page.
 
 #### The draft and the command ready
 
@@ -429,7 +432,7 @@ link: http://127.0.0.1:4747/2026-11-21-invoice-export/night-retries.md#d-6
 Check that `wait` is still running before you end your turn.
 ```
 
-The server records a `decision-ready` event. The decision appears in the Inbox. The browser notifies Nick once. `ready` fails for a decision that is already ready. It fails for an id that isn't the id of a decision page too.
+The server records a `decision-ready` event. The decision appears in the Inbox. The browser notifies Nick once. `ready` fails for a decision that's already ready. It fails for an id that isn't the id of a decision page too.
 
 Each state of a decision has its own command or button:
 
@@ -448,7 +451,7 @@ The agent can edit a page after the page was ready. An edit can break the templa
 - An Open decision stays in the Inbox and on the Decisions page.
 - A decision with changes requested stays where it was. It waits for the agent as for any page.
 - A Decided page still shows the status and the choice of Nick.
-- The page shows the problems under the marker and a button for each option that is still on the page.
+- The page shows the problems under the marker and a button for each option that's still on the page.
 
 The agent sees the problems in `check`, in `inbox` and in `wait`. The text of the first line matches the state of the decision:
 
@@ -478,7 +481,7 @@ The export shows a decision page like any other page. The export is read only. T
 
 ### A decision with changes requested
 
-Nick can press "Request changes" instead of choosing an option. The button needs a reason from Nick. It means that Nick wants the content around the decision or its wording changed. The decision leaves his Inbox because he doesn't have anything to decide. The decision waits for the agent until the agent runs `reopen`.
+Nick can press "Request changes" instead of choosing an option. The button needs a reason from Nick. It means that Nick requires the content around the decision or its wording changed. The decision leaves his Inbox because he doesn't have anything to decide. The decision waits for the agent until the agent runs `reopen`.
 
 This is an example of how the agent deals with a decision that has changes requested:
 
@@ -562,4 +565,4 @@ A reader can follow every link between the pages. But inside an `:::html` block,
 
 The file doesn't have any reply boxes or decision buttons, because a reader can't change anything in the file. The Inbox isn't shown either.
 
-The export doesn't contain any images. But an image with a full URL will still be loaded from that URL when the reader opens the file.
+The export contains the bytes of each image that a page shows. That way the images work in a file that a reader opens from the disk. An image with a full URL is still loaded from that URL when the reader opens the file.

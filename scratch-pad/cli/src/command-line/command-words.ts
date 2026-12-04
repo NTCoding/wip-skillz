@@ -20,6 +20,7 @@ export const optionNames = [
   'after',
   'do',
   'why',
+  'alt',
 ] as const
 export type OptionName = (typeof optionNames)[number]
 
@@ -39,6 +40,7 @@ const parserOptions = {
   after: { type: 'string' },
   do: { type: 'string' },
   why: { type: 'string' },
+  alt: { type: 'string' },
   help: { type: 'boolean' },
 } as const
 
@@ -60,6 +62,7 @@ export interface CommandOptions {
   readonly after: string | undefined
   readonly do: string | undefined
   readonly why: string | undefined
+  readonly alt: string | undefined
 }
 
 export interface CommandWords {
@@ -217,6 +220,7 @@ export function parseCommandWords(argv: readonly string[], startsText: StartsTex
       after: textOption(values, 'after'),
       do: textOption(values, 'do'),
       why: textOption(values, 'why'),
+      alt: textOption(values, 'alt'),
     },
     givenOptions: optionNames.filter((name) => values[name] !== undefined),
     help: flagOption(values, 'help'),

@@ -3,6 +3,7 @@ import { type Answer } from '../decisions/decision-answer'
 import { type DecisionLogEntry } from '../decisions/decision-log'
 import { isSentBack, type DecisionReview } from '../decisions/decision-review'
 import { nickInbox } from '../nick-inbox/nick-inbox'
+import { imageAddress, type ImageFile } from '../pad-images/pad-images'
 import { type QueuedComment, type QueuedDecision, type QueuedReply } from '../outbox/outbox'
 import { isUnderNumber, pageFileOf, parentNumberOf, type PageFile } from '../pages/page-files'
 import { existingPage, findPage, pageTitle } from '../pages/page-markdown'
@@ -149,9 +150,16 @@ function parentOf(file: PageFile, files: readonly PageFile[]): string | undefine
     : files.find((other) => other.number === parentNumber)?.page
 }
 
-export function viewPage(folder: ScratchPadFolder, requested: string): ViewedPage {
+// The address of each image, which the browser page and the export don't load in the same way
+type PageImageAddress = (file: ImageFile) => string
+
+export function viewPage(
+  folder: ScratchPadFolder,
+  requested: string,
+  imageAddressOf: PageImageAddress = (file) => imageAddress(folder.name, file),
+): ViewedPage {
   const page = findPage(folder.pages(), requested, folder.name)
-  const rendered = renderedPage(folder, page)
+  const rendered = renderedPage(folder, page, imageAddressOf)
   const { answers, reviews } = folder.read((pad) => ({
     answers: pad.readDecisionAnswers(),
     reviews: pad.readDecisionReviews(),
@@ -392,11 +400,16 @@ export function searchPages(folder: ScratchPadFolder, query: string): SearchResu
   )
 }
 
-function renderedPage(folder: ScratchPadFolder, page: string): RenderedPage {
+function renderedPage(
+  folder: ScratchPadFolder,
+  page: string,
+  imageAddressOf?: PageImageAddress,
+): RenderedPage {
   return renderPage({
     page,
     markdown: folder.readPageLines(page).join('\n'),
     readCustomFile: (file) => folder.readCustomFile(file),
+    imageAddress: imageAddressOf,
     readyDecisionPages: readyDecisionPages(folder),
   })
 }

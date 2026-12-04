@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import {
   closeSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
@@ -259,6 +260,10 @@ const minute = 60_000
 // which changes the time of a message in pad.db directly. The API always stamps a message with the
 // current time, so a comment that has waited for a while can't be made through the API. Add an
 // example to this list for every new feature.
+// A small image of the demo, which is 3 bands rather than a screenshot of a real screen
+const failureScreen =
+  'iVBORw0KGgoAAAANSUhEUgAAAUAAAABaCAIAAABGyBi0AAAA9klEQVR42u3TwQkAIBADwevHTq3Npw/LEe6qCMyQCgJbC4hVLgABAwIGBAwCBgQMCBgQMAgYEDAgYBAwIGBAwICAQcCAgAEBAwIGAQMCBgQMAgYEDAgYEDAIGBAwIGCgA95ALAGDgAEBAwIGAQMCBgQMCBgEDAgYEDAIGBAwIGBAwCBgQMCAgAEBg4ABAQMCBgEDAgYEDAgYBAwIGBAwMAG/e8wsdAI2E7CZCdjMBGwmYDMTsJkJ2MwEbCZgMxOwmQnYTMBmJmAzE7CZCdhMwGYmYDMTsJkJ2EzAZiZgMxOwmYDNTMBmJmAzE7CZCdhMxGYmYDPrfVP7KJU2MChhAAAAAElFTkSuQmCC'
+
 const featureExamples = [
   {
     feature:
@@ -282,6 +287,23 @@ A shop without any invoices still receives the file, with the header row and no 
     // The pages of the demo already ask 3 decisions, so this example doesn't change anything. Page
     // 1 asks a decision that Nick has answered, and page 2 and page 2.1 ask one that waits for him.
     add: () => undefined,
+  },
+  {
+    feature: 'An image that is a file in the images folder, which the page shows at its full width',
+    add: (demo) => {
+      demo.image('failure-screen.png', failureScreen)
+      demo.changePage(
+        '2-retry-limit.md',
+        (text) =>
+          `${text}
+## The screen that Nick sees when a shop fails
+
+![The failure screen of the export job](images/failure-screen.png)
+
+The screen names the shop and the invoice that the job couldn't read.
+`,
+      )
+    },
   },
   {
     feature: 'A text block that shows Markdown in a box',
@@ -891,6 +913,12 @@ export async function addFeatureExamples({ run, home, pad, address }) {
     changePage: (file, change) => {
       const path = join(home, pad, 'pages', file)
       writeFileSync(path, change(readFileSync(path, 'utf8')))
+    },
+    // Writes an image into the images folder of the scratch pad, as the agent does with its own
+    // tools. A page shows it with the line that `scratch-pad image add` prints.
+    image: (name, base64) => {
+      mkdirSync(join(home, pad, 'images'), { recursive: true })
+      writeFileSync(join(home, pad, 'images', name), base64, 'base64')
     },
   }
   for (const example of featureExamples) {
