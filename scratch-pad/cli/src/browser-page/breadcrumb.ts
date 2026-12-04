@@ -3,7 +3,7 @@ import { fileOfPage, type BrowserRoute, type PadAddresses } from './browser-rout
 import { type CurrentSubtree } from './design-system/design-system'
 import { parentsOf, subtreeOf } from './page-tree'
 
-interface Breadcrumb {
+export interface Breadcrumb {
   readonly parents: readonly { readonly title: string; readonly href: string }[]
   readonly current: string | undefined
   readonly subtree?: CurrentSubtree | undefined

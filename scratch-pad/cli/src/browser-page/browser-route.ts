@@ -99,10 +99,11 @@ export function servedAddresses(pad: string): PadAddresses {
 }
 
 // An export is one file without a server, so the address of a view is in the hash of the URL,
-// like #/invoice-template.md/tax-number.
-export function exportedAddresses(pad: string): PadAddresses {
+// like #/invoice-template.md/tax-number. An export of one page opens that page rather than the
+// index page, because the file doesn't carry the index page.
+export function exportedAddresses(pad: string, openingFile: string = indexFile): PadAddresses {
   return {
-    routeOf: (location) => exportedRouteOf(pad, location.hash),
+    routeOf: (location) => exportedRouteOf(pad, location.hash, openingFile),
     pageHref: (file, section) => exportedHref(file, section),
     progressTrackerHref: (section) => exportedHref(progressTrackerPath, section),
     decisionLogHref: `#/${decisionLogPath}`,
@@ -117,7 +118,7 @@ function exportedHref(file: string, section: string | undefined): string {
   return section === undefined ? view : `${view}/${encodeURIComponent(section)}`
 }
 
-function exportedRouteOf(pad: string, hash: string): BrowserRoute {
+function exportedRouteOf(pad: string, hash: string, openingFile: string): BrowserRoute {
   const [file = '', section = ''] = firstAndRest(hash.replace(/^#\/?/, ''))
-  return routeFrom(pad, file, section)
+  return routeFrom(pad, file === '' ? openingFile : file, section)
 }

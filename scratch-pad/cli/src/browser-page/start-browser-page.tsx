@@ -49,16 +49,23 @@ function servedScratchPad(pad: string) {
     writing: connection,
     search: connection.search,
     notifications: browserNotifications(),
+    mode: 'served' as const,
   }
 }
 
+// An export of one page names the page that it opens, because the file doesn't carry any other
+// page.
+const openingPageAttribute = 'data-opening-page'
+
 function exportedScratchPadOf(pad: string, data: Element) {
+  const openingFile = data.getAttribute(openingPageAttribute) ?? undefined
   return {
-    addresses: exportedAddresses(pad),
+    addresses: exportedAddresses(pad, openingFile),
     connection: exportedScratchPad(String(data.textContent)),
     writing: undefined,
     search: undefined,
     notifications: undefined,
+    mode: openingFile === undefined ? ('exported-pad' as const) : ('exported-page' as const),
   }
 }
 

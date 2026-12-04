@@ -47,6 +47,7 @@ function exportedHtml(script: string, stylesheet = '', data: unknown = {}): stri
     title: 'Invoice export',
     data,
     bundle: { script, stylesheet },
+    openingPage: undefined,
   })
 }
 
@@ -61,6 +62,25 @@ describe('browserPageJson', () => {
 })
 
 describe('exportedBrowserPageHtml', () => {
+  it('names the page that a single page export opens in the element of the data', () => {
+    const html = exportedBrowserPageHtml({
+      padName: '2026-11-20-invoice-export',
+      title: 'Invoice template',
+      data: { pages: [] },
+      bundle: { script: 'startBrowserPage()', stylesheet: '' },
+      openingPage: 'invoice-template.md',
+    })
+    expect(html).toContain(
+      '<script type="application/json" id="scratch-pad-export" data-opening-page="invoice-template.md">',
+    )
+  })
+
+  it('doesn’t name a page when the whole scratch pad is exported', () => {
+    expect(exportedHtml('startBrowserPage()')).toContain(
+      '<script type="application/json" id="scratch-pad-export">',
+    )
+  })
+
   it('puts the root, the data and the bundle in one document when the scratch pad is exported', () => {
     const html = exportedHtml('startBrowserPage()', '.page{color:var(--text)}', { pages: [] })
     expect(html).toContain(

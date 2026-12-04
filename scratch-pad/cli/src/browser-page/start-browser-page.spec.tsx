@@ -89,6 +89,20 @@ describe('startBrowserPage', () => {
     expect(window.fetch).not.toHaveBeenCalled()
   })
 
+  it('opens the page that a single page export names, without the views of the scratch pad', async () => {
+    document.body.innerHTML = [
+      `<div id="scratch-pad-page" data-scratch-pad="${exportPad}"></div>`,
+      `<script type="application/json" id="scratch-pad-export" data-opening-page="invoice-template.md">${exportedPadJson}</script>`,
+    ].join('')
+    window.history.replaceState(null, '', '/Users/jo/invoice-template.html')
+    startBrowserPage()
+    expect((await screen.findByRole('heading', { level: 1, name: 'Invoice template' })).id).toBe(
+      'invoice-template',
+    )
+    expect(screen.queryByRole('link', { name: 'Progress tracker' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Keyboard shortcuts' })).toBeNull()
+  })
+
   it('shows the button for the desktop notifications when the browser has the Notification API', async () => {
     vi.stubGlobal('Notification', { permission: 'default' })
     document.body.innerHTML = `<div id="scratch-pad-page" data-scratch-pad="${exportPad}"></div>`

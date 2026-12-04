@@ -314,23 +314,6 @@ describe('the scratch-pad commands', () => {
       `SCRATCH_PAD_PROSE_CHECK is ${executable}, which can't be run (spawnSync ${executable} ENOENT). Point it at an executable or unset it.\n`,
     )
   })
-
-  it('export prints the file that --out names when the scratch pad is exported', async () => {
-    const environment = environmentWithItems()
-    const file = join(environment.SCRATCH_PADS_HOME, 'export-job.html')
-
-    expect(await output(['export', '--out', file], environment)).toBe(
-      `exported 1 page and 2 threads to ${file}\n`,
-    )
-  })
-
-  it('export writes export.html in the scratch pad when --out isn’t given', async () => {
-    const environment = environmentWithItems()
-
-    expect(await output(['export'], environment)).toBe(
-      `exported 1 page and 2 threads to ${join(environment.SCRATCH_PADS_HOME, environment.SCRATCH_PAD, 'export.html')}\n`,
-    )
-  })
 })
 
 describe('the server commands and wait', () => {

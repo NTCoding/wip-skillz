@@ -14,16 +14,13 @@ import {
   type ViewedPage,
 } from './api-responses'
 import { tabTitleOf, useBlinkingTabTitle } from './blinking-tab-title'
-import { breadcrumbOf } from './breadcrumb'
 import { scrollTargetOf, useBrowserNavigation, useScrollOnNavigation } from './browser-navigation'
 import { fileOfPage, type BrowserRoute, type PadAddresses } from './browser-route'
 import { useCurrentSection } from './current-section'
 import {
   AppFrame,
-  FullTree,
   NavigationProvider,
   Notice,
-  PageList,
   ReadingColumn,
   TopBar,
   type InboxEntry,
@@ -39,9 +36,11 @@ import { nickInboxEntries } from './nick-inbox-entries'
 import { outboxEntries } from './outbox-entries'
 import { usePageActions } from './page-actions'
 import { PadSidebar, sectionsOf } from './pad-sidebar'
+import { IndexPageLists } from './index-page-lists'
+import { pageFrame, type PageMode } from './page-frame'
 import { searchMatchOn, useSearchMatch, type SearchMatch } from './pad-search'
 import { PageOutline } from './page-outline'
-import { fullTreeNodes, pageListEntries, pageOfFileName } from './page-tree'
+import { pageOfFileName } from './page-tree'
 import { pageRevisionOf, usePadRevisions } from './pad-revisions'
 import { pagePreview } from './page-preview'
 import { useDraftMode, type SavedSettings } from './saved-settings'
@@ -73,6 +72,8 @@ interface ScratchPadAppProps {
   // The export and a browser without the Notification API don't have any desktop notifications.
   readonly notifications?: DesktopNotifications | undefined
   readonly search?: ScratchPadSearch['search'] | undefined
+  // An export leaves out the parts of the pad's frame, which page-frame.ts works out.
+  readonly mode?: PageMode | undefined
 }
 
 const emptyNickInbox: NickInbox = { threads: [], decisions: [] }
@@ -108,6 +109,7 @@ interface RouteViewProps {
   readonly threadsOfPad: readonly ThreadOfPad[]
   readonly readMark: PageReadMark | undefined
   readonly pageContext: PageContext
+  readonly withPageLists: boolean
   readonly actions: PageActions | undefined
   readonly navigations: number
   readonly resolvedThreads: ResolvedThreads
@@ -224,18 +226,12 @@ function RouteView(props: RouteViewProps) {
       draftMode={props.draftMode}
       end={
         route.file === 'index.md' ? (
-          <>
-            <PageList
-              label="Pages"
-              entries={pageListEntries(pageContext.addresses, loadedOr(props.pages, []))}
-              onNavigate={pageContext.onNavigate}
-            />
-            <FullTree
-              label="Full tree"
-              nodes={fullTreeNodes(pageContext.addresses, loadedOr(props.pages, []))}
-              onNavigate={pageContext.onNavigate}
-            />
-          </>
+          <IndexPageLists
+            pages={loadedOr(props.pages, [])}
+            addresses={pageContext.addresses}
+            onNavigate={pageContext.onNavigate}
+            withPageLists={props.withPageLists}
+          />
         ) : undefined
       }
     />
@@ -316,15 +312,15 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
   )
   useBlinkingTabTitle(tabTitleOf(viewedPage?.title, padTitle), padTitle, inboxEntries)
   const queuedEntries = outboxEntries(addresses, outbox.items, pageList, threadsOfPad)
-  const breadcrumb = breadcrumbOf(route, viewedPage, pageList, addresses)
+  const frame = pageFrame({ mode: props.mode, route, viewedPage, file, pageList, addresses })
   const readMark = route.kind === 'page' ? readMarkOf(readMarks, `pages/${route.file}`) : undefined
   const findTask = taskFinder(loadedOr(tracker, undefined))
   const [searchMatch, openSearchMatch] = useSearchMatch(navigate, addresses.pageHref)
 
   return (
-    <ShortcutsProvider>
+    <ShortcutsProvider enabled={frame.withShortcuts}>
       <PageShortcuts
-        pages={pageList}
+        pages={frame.shortcutPages}
         file={route.kind === 'page' ? route.file : undefined}
         addresses={addresses}
         onNavigate={navigate}
@@ -336,10 +332,10 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
           topBar={
             <TopBar
               title={padTitle}
-              titleHref={addresses.pageHref('index.md')}
-              parents={breadcrumb.parents}
-              current={breadcrumb.current}
-              subtree={breadcrumb.subtree}
+              titleHref={frame.titleHref}
+              parents={frame.breadcrumb.parents}
+              current={frame.breadcrumb.current}
+              subtree={frame.breadcrumb.subtree}
               pageAction={pageActionOf(actions, readMark)}
               onNavigate={navigate}
               actions={
@@ -361,6 +357,7 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
             <PadSidebar
               addresses={addresses}
               title={padTitle}
+              titleHref={frame.titleHref}
               view={route.kind}
               pages={pageList}
               currentFile={route.kind === 'page' ? route.file : undefined}
@@ -370,6 +367,9 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
               onCollapsedChange={changeCollapsed}
               onNavigate={navigate}
               readMarks={readMarks}
+              withViews={frame.withViews}
+              withShortcuts={frame.withShortcuts}
+              withPageLinks={frame.withPageLinks}
               withInboxOutbox={actions !== undefined}
               notifications={props.notifications}
               search={props.search}
@@ -379,6 +379,7 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
         >
           <RouteView
             route={route}
+            withPageLists={frame.withPageLists}
             tracker={tracker}
             log={log}
             decisions={decisions}

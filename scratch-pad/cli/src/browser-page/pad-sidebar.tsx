@@ -20,6 +20,7 @@ import { useAvailableShortcuts, useShortcutAction } from './shortcuts-context'
 interface PadSidebarProps {
   readonly addresses: PadAddresses
   readonly title: string
+  readonly titleHref: string
   readonly view: BrowserRoute['kind']
   readonly pages: readonly PageSummary[]
   readonly currentFile: string | undefined
@@ -29,6 +30,12 @@ interface PadSidebarProps {
   readonly onCollapsedChange: (collapsed: boolean) => void
   readonly onNavigate: Navigate
   readonly readMarks: ReadMarks
+  // A single page export only carries one page, so its sidebar doesn't link to the views of the
+  // scratch pad and doesn't offer the keys of the scratch pad either.
+  readonly withViews: boolean
+  readonly withShortcuts: boolean
+  // An export of one page doesn't have the pages that the tree shows above it, so they aren't links.
+  readonly withPageLinks: boolean
   // The export doesn't have the Inbox or the Outbox, so its sidebar doesn't link to them.
   readonly withInboxOutbox: boolean
   readonly notifications?: DesktopNotifications | undefined
@@ -71,7 +78,7 @@ export function PadSidebar(props: PadSidebarProps) {
     return (
       <SidebarLink
         key={file}
-        href={addresses.pageHref(file)}
+        href={props.withPageLinks ? addresses.pageHref(file) : undefined}
         title={title}
         current={file === currentFile}
         mark={sidebarMarkOf(readMarkOf(props.readMarks, summary.page))}
@@ -96,31 +103,37 @@ export function PadSidebar(props: PadSidebarProps) {
     <Sidebar
       label="Pages of the scratch pad"
       title={props.title}
-      titleHref={addresses.pageHref('index.md')}
+      titleHref={props.titleHref}
       onNavigate={onNavigate}
       views={
         <>
-          <SidebarLink
-            href={addresses.progressTrackerHref()}
-            icon="progress-tracker"
-            title="Progress tracker"
-            current={props.view === 'progress-tracker'}
-            onNavigate={onNavigate}
-          />
-          <SidebarLink
-            href={addresses.decisionLogHref}
-            icon="decision"
-            title="Decisions"
-            current={props.view === 'decision-log'}
-            onNavigate={onNavigate}
-          />
-          <SidebarLink
-            href={addresses.improvementsHref()}
-            icon="improvement"
-            title="Improvements"
-            current={props.view === 'improvements'}
-            onNavigate={onNavigate}
-          />
+          {props.withViews && (
+            <SidebarLink
+              href={addresses.progressTrackerHref()}
+              icon="progress-tracker"
+              title="Progress tracker"
+              current={props.view === 'progress-tracker'}
+              onNavigate={onNavigate}
+            />
+          )}
+          {props.withViews && (
+            <SidebarLink
+              href={addresses.decisionLogHref}
+              icon="decision"
+              title="Decisions"
+              current={props.view === 'decision-log'}
+              onNavigate={onNavigate}
+            />
+          )}
+          {props.withViews && (
+            <SidebarLink
+              href={addresses.improvementsHref()}
+              icon="improvement"
+              title="Improvements"
+              current={props.view === 'improvements'}
+              onNavigate={onNavigate}
+            />
+          )}
           {props.withInboxOutbox && (
             <SidebarLink
               href={addresses.inboxOutboxHref}
@@ -137,11 +150,13 @@ export function PadSidebar(props: PadSidebarProps) {
       onCollapsedChange={props.onCollapsedChange}
       footerTools={
         <>
-          <ShortcutsPanel
-            groups={shortcutGroups(available)}
-            open={shortcutsOpen}
-            onOpenChange={setShortcutsOpen}
-          />
+          {props.withShortcuts && (
+            <ShortcutsPanel
+              groups={shortcutGroups(available)}
+              open={shortcutsOpen}
+              onOpenChange={setShortcutsOpen}
+            />
+          )}
           {props.withInboxOutbox &&
             props.search !== undefined &&
             props.onOpenSearchMatch !== undefined && (

@@ -260,3 +260,91 @@ describe('ScratchPadApp in an export', () => {
     expect(screen.queryByRole('button', { name: 'Delete improvement 1' })).toBeNull()
   })
 })
+
+describe('ScratchPadApp in an export of one page', () => {
+  function renderPageExport(hash = '') {
+    window.history.replaceState(null, '', `${exportPath}${hash}`)
+    return render(
+      <ScratchPadApp
+        pad={exportPad}
+        addresses={exportedAddresses(exportPad, 'invoice-template.md')}
+        connection={exportedScratchPad(exportedPadJson)}
+        writing={undefined}
+        settings={window.localStorage}
+        narrowWindow={fakeNarrowWindow()}
+        mode="exported-page"
+      />,
+    )
+  }
+
+  it('opens the page that the export names and keeps the map of its sections', async () => {
+    renderPageExport()
+    await screen.findByRole('heading', { level: 1, name: 'Invoice template' })
+    expect(screen.getByRole('navigation', { name: 'Outline of Invoice template' })).toBeTruthy()
+  })
+
+  it('shows only the name of the scratch pad in the breadcrumb when one page is exported', async () => {
+    renderPageExport()
+    await screen.findByRole('heading', { level: 1, name: 'Invoice template' })
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(breadcrumb.textContent).toBe('Invoice export')
+    expect(
+      within(breadcrumb)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toStrictEqual(['#/invoice-template.md'])
+  })
+
+  it('leaves the views of the scratch pad out of the sidebar when one page is exported', async () => {
+    renderPageExport()
+    await screen.findByRole('heading', { level: 1, name: 'Invoice template' })
+    expect(screen.queryByRole('link', { name: 'Progress tracker' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Decisions' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Improvements' })).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Pages of the scratch pad' })).toBeTruthy()
+  })
+
+  it('doesn’t offer the keys of the scratch pad when one page is exported', async () => {
+    renderPageExport()
+    await screen.findByRole('heading', { level: 1, name: 'Invoice template' })
+    expect(screen.queryByRole('button', { name: 'Keyboard shortcuts' })).toBeNull()
+  })
+
+  it('leaves the lists of the pages under the index page when one page is exported', async () => {
+    renderPageExport('#/index.md')
+    await screen.findByRole('heading', { level: 1, name: 'Invoice export' })
+    expect(screen.queryByRole('list', { name: 'Pages' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Full tree/u })).toBeNull()
+  })
+
+  it('shows the pages of the file in the sidebar without a link to them', async () => {
+    renderPageExport()
+    const sidebar = await screen.findByRole('navigation', { name: 'Pages of the scratch pad' })
+    expect(within(sidebar).getAllByRole('listitem').length).toBeGreaterThan(0)
+    expect(sidebar.querySelector('a.sidebar-link__anchor')).toBeNull()
+  })
+})
+
+describe('ScratchPadApp in an export of the whole pad', () => {
+  function renderPadExport() {
+    window.history.replaceState(null, '', exportPath)
+    return render(
+      <ScratchPadApp
+        pad={exportPad}
+        addresses={exportedAddresses(exportPad)}
+        connection={exportedScratchPad(exportedPadJson)}
+        writing={undefined}
+        settings={window.localStorage}
+        narrowWindow={fakeNarrowWindow()}
+        mode="exported-pad"
+      />,
+    )
+  }
+
+  it('keeps the links between the pages and leaves the views of the pad out', async () => {
+    renderPadExport()
+    const sidebar = await screen.findByRole('navigation', { name: 'Pages of the scratch pad' })
+    expect(within(sidebar).getByRole('link', { name: 'Invoice template' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Progress tracker' })).toBeNull()
+  })
+})

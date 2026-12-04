@@ -10,9 +10,13 @@
   text-decoration: none;
 }
 
-.sidebar-link__anchor:hover {
+a.sidebar-link__anchor:hover {
   background: var(--tint);
   color: var(--text);
+}
+
+span.sidebar-link__anchor {
+  cursor: default;
 }
 
 .sidebar-link__anchor[aria-current='page'] {

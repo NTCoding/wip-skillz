@@ -1,7 +1,7 @@
 import { type Token } from 'markdown-it'
 import { decisionPageBlockName, type DecisionPage } from '../decision-pages/decision-page'
 import { agentNoteBlockContent, agentNoteBlockName } from './agent-note-block'
-import { decisionBlockContent, type DecisionBlock } from './decision-block'
+import { decisionBlockContent, isDecision, type DecisionBlock } from './decision-block'
 import { htmlBlockContent, type CustomFileReader } from './html-block'
 import { type NamedBlock, type NamedBlockContent } from './named-block'
 import { textBlockContent, textBlockName } from './text-block'
@@ -23,6 +23,8 @@ interface NamedBlockContext {
   readonly readCustomFile: CustomFileReader
   // The decision page that the marker block belongs to, or undefined on any other page
   readonly decisionPage: DecisionPage | undefined
+  // An export of one page leaves the decisions out, because they belong to the scratch pad
+  readonly withDecisions: boolean
 }
 
 export interface HtmlBlockSource {
@@ -78,6 +80,9 @@ function renderNamedBlock(
   context: NamedBlockContext,
 ): RenderedNamedBlock {
   const content = namedBlockContent(block, context)
+  // A decision that the page leaves out doesn't reach the HTML, so the page has neither the block
+  // nor the icon or the card that its HTML turns into.
+  const leftOut = !context.withDecisions && isDecision(token)
   const problems = [
     ...(block.closed
       ? []
@@ -90,8 +95,8 @@ function renderNamedBlock(
     ...content.problems,
   ]
   token.type = 'html_block'
-  token.content = wrappedHtml(block, content, problems)
-  return { ...content, problems, block }
+  token.content = leftOut ? '' : wrappedHtml(block, content, problems)
+  return { ...content, problems, block, decision: leftOut ? undefined : content.decision }
 }
 
 function namedBlockContent(block: NamedBlock, context: NamedBlockContext): NamedBlockContent {

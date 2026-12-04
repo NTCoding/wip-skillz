@@ -31,6 +31,8 @@ interface PageSource {
   // The ids of the decision pages that the agent has made ready. A decision page that isn't in the
   // set is a draft. A page without the set shows every decision page as ready.
   readonly readyDecisionPages?: ReadonlySet<string> | undefined
+  // An export of one page leaves the decisions out, because they belong to the scratch pad
+  readonly withDecisions?: boolean | undefined
 }
 
 export interface RenderedPage {
@@ -165,6 +167,7 @@ function rendered(
     headings,
     readCustomFile: source.readCustomFile,
     decisionPage: view.shown,
+    withDecisions: source.withDecisions ?? true,
   })
   const { addition } = view
   const draftProblems = decisionPage?.problems ?? []

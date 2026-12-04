@@ -16,6 +16,8 @@ export const optionNames = [
   'timeout',
   'follow',
   'out',
+  'page',
+  'format',
   'before',
   'after',
   'do',
@@ -36,6 +38,8 @@ const parserOptions = {
   timeout: { type: 'string' },
   follow: { type: 'boolean' },
   out: { type: 'string' },
+  page: { type: 'string' },
+  format: { type: 'string' },
   before: { type: 'string' },
   after: { type: 'string' },
   do: { type: 'string' },
@@ -58,6 +62,8 @@ export interface CommandOptions {
   readonly timeout: string | undefined
   readonly follow: boolean
   readonly out: string | undefined
+  readonly page: string | undefined
+  readonly format: string | undefined
   readonly before: string | undefined
   readonly after: string | undefined
   readonly do: string | undefined
@@ -216,6 +222,8 @@ export function parseCommandWords(argv: readonly string[], startsText: StartsTex
       timeout: textOption(values, 'timeout'),
       follow: flagOption(values, 'follow'),
       out: textOption(values, 'out'),
+      page: textOption(values, 'page'),
+      format: textOption(values, 'format'),
       before: textOption(values, 'before'),
       after: textOption(values, 'after'),
       do: textOption(values, 'do'),
@@ -351,6 +359,27 @@ export function inboxTypes(typeOption: string | undefined): readonly ItemType[] 
     }
     return type
   })
+}
+
+const exportFormats = ['html', 'markdown'] as const
+
+export type ExportFormat = (typeof exportFormats)[number]
+
+export class UnknownExportFormatError extends ScratchPadError {
+  constructor(text: string) {
+    super(`"${text}" isn't a format. The formats are: ${exportFormats.join(', ')}.`)
+  }
+}
+
+export function exportFormatOf(text: string | undefined): ExportFormat {
+  if (text === undefined) {
+    return 'html'
+  }
+  const format = exportFormats.find((candidate) => candidate === text)
+  if (format === undefined) {
+    throw new UnknownExportFormatError(text)
+  }
+  return format
 }
 
 export function portNumber(text: string | undefined, defaultPort: number): number {
