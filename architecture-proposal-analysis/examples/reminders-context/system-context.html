@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The reminders context and its neighbours</title>
+<style>
+/* The canvas that every diagram sits on: a top bar, a board to pan and zoom, and a toolbar.
+   The palette and the type are those of the nick-walkthrough pages. */
+:root {
+  color-scheme: light;
+  --brand: #0d9488;
+  --brand-hover: #14b8a6;
+  --brand-soft: rgba(13, 148, 136, .14);
+  --text-1: #1e293b;
+  --text-2: #334155;
+  --text-3: #64748b;
+  --bg: #ffffff;
+  --bg-alt: #f1f5f9;
+  --bg-soft: #f8fafc;
+  --divider: #e2e8f0;
+  --border: #c2c2c4;
+  --font: Lato, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 12px;
+  --r-sm: 8px;
+  --r-pill: 999px;
+
+  /* The kinds of message and of participant, as in the type diagrams of nick-walkthrough. */
+  --command-bg: #e6f1fb; --command-line: #185fa5; --command-ink: #0c447c;
+  --query-bg: #e1f5ee;   --query-line: #0f6e56;   --query-ink: #085041;
+  --event-bg: #fddcb5;   --event-line: #c2620c;   --event-ink: #6b3206;
+  --actor-bg: #fff3b0;   --actor-line: #b59a00;   --actor-ink: #5c4b00;
+  --external-bg: #eeedfe; --external-line: #534ab7; --external-ink: #3c3489;
+}
+
+*, *::before, *::after { box-sizing: border-box }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden }
+body { background: var(--bg-alt); color: var(--text-1); font: 16px/25px var(--font); -webkit-font-smoothing: antialiased }
+code, .mono { font-family: var(--mono) }
+
+/* ── top bar ── */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 20px 32px 16px; background: var(--bg); border-bottom: 1px solid var(--divider) }
+.eyebrow { font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand) }
+.topbar h1 { margin: 4px 0 0; font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -.02em }
+.topbar .howto { margin: 4px 0 0; max-width: 86ch; color: var(--text-2); font-size: 16px; line-height: 25px }
+
+/* ── legend ── */
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; list-style: none }
+.legend li { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: var(--r-pill); background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--divider); color: var(--text-2); font-size: 13px; font-weight: 700 }
+.legend .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid }
+
+/* ── board ── */
+.board { position: fixed; left: 0; right: 0; bottom: 0; top: var(--top, 0); overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background-color: var(--bg-alt); background-image: radial-gradient(circle, #cbd5e1 1.1px, transparent 1.4px); background-size: 24px 24px }
+.board.panning { cursor: grabbing }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+
+[data-drag] { cursor: grab; transition: box-shadow .15s ease }
+[data-drag]:hover { box-shadow: 0 0 0 2px var(--brand-soft), 0 8px 22px -10px rgba(15, 23, 42, .35) }
+[data-drag].dragging { cursor: grabbing; z-index: 5; box-shadow: 0 0 0 2px var(--brand), 0 18px 40px -14px rgba(15, 23, 42, .45) !important }
+
+/* ── toolbar and hint ── */
+.toolbar { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--bg); box-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%) }
+.toolbar button { appearance: none; border: 0; background: none; border-radius: var(--r-pill); min-width: 34px; height: 34px; padding: 0 12px; font: 700 13px/1 var(--font); color: var(--text-2); cursor: pointer }
+.toolbar button:hover { background: var(--brand-soft); color: var(--brand) }
+.toolbar .zoom { min-width: 52px; text-align: center; color: var(--text-3); font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums }
+.toolbar .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--divider) }
+.hint { position: fixed; left: 20px; bottom: 20px; z-index: 20; padding: 8px 14px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .9); box-shadow: inset 0 0 0 1px var(--divider); color: var(--text-3); font-size: 12.5px; line-height: 18px }
+.hint b { color: var(--text-2) }
+
+/* ── numbers, as in nick-walkthrough ── */
+.num { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--r-pill); background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center }
+.num.soft { background: var(--brand-soft); color: var(--brand) }
+
+/* ── messages: one shape for every diagram ── */
+.msg { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 10px; border-radius: var(--r-sm); border: 1.5px solid; background: var(--bg) }
+.msg .kind { font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .75 }
+.msg .name { font: 600 13px/18px var(--mono); overflow-wrap: break-word }
+.msg.command, .sw.command { background: var(--command-bg); border-color: var(--command-line); color: var(--command-ink) }
+.msg.query, .sw.query { background: var(--query-bg); border-color: var(--query-line); color: var(--query-ink) }
+.msg.event, .sw.event { background: var(--event-bg); border-color: var(--event-line); color: var(--event-ink) }
+
+/* ── participants and the wires between them, for the diagrams that draw wires ── */
+.wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none }
+/* ── participants ── */
+.node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 240px; min-height: 120px; padding: 18px 20px; border-radius: 14px; text-align: center; background: var(--bg) }
+.node-kind { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7 }
+.node-name { font-size: 23px; line-height: 30px; font-weight: 700 }
+.node .glyph { width: 30px; height: 30px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.node.actor { width: 200px; border-radius: 999px / 60px; background: var(--actor-bg); color: var(--actor-ink); box-shadow: inset 0 0 0 2px var(--actor-line) }
+.node.external { background: var(--external-bg); color: var(--external-ink); border: 2px dashed var(--external-line) }
+.sw.actor { background: var(--actor-bg); border-color: var(--actor-line) }
+.sw.external { background: var(--external-bg); border-color: var(--external-line); border-style: dashed }
+.sw.ctx { background: #e9f3fa; border-color: #0c4a6e }
+/* The tints of the contexts of nick-walkthrough: a faint tint with dark text in the same hue. */
+.node.c0 { background: #e6f7f4; color: #134e4a; box-shadow: inset 0 0 0 2px #9fd9cd }
+.node.c1 { background: #e9f3fa; color: #0c4a6e; box-shadow: inset 0 0 0 2px #a9cde6 }
+.node.c2 { background: #f1eefb; color: #4c1d95; box-shadow: inset 0 0 0 2px #c9bdf0 }
+.node.c3 { background: #fbecee; color: #881337; box-shadow: inset 0 0 0 2px #ebb7c0 }
+.node.c4 { background: #fbf4e0; color: #713f12; box-shadow: inset 0 0 0 2px #e6cf8c }
+.node.c5 { background: #f7fee7; color: #365314; box-shadow: inset 0 0 0 2px #c5e98a }
+.node.c6 { background: #ecfeff; color: #164e63; box-shadow: inset 0 0 0 2px #96e3ee }
+.node.c7 { background: #fff7ed; color: #7c2d12; box-shadow: inset 0 0 0 2px #f8c294 }
+.node.c8 { background: #fdf4ff; color: #701a75; box-shadow: inset 0 0 0 2px #ebb5f5 }
+.node.c9 { background: #f1f3f6; color: #334155; box-shadow: inset 0 0 0 2px #cdd4dd }
+
+/* ── wires ── */
+.wire path { fill: none; stroke-width: 2.4; stroke-linecap: round; transition: opacity .15s ease, stroke-width .15s ease }
+.wire.command path { stroke: var(--command-line) }
+.wire.query path { stroke: var(--query-line) }
+.wire.event path { stroke: var(--event-line); stroke-dasharray: 7 5 }
+.head path { stroke: none }
+.head.command path { fill: var(--command-line) }
+.head.query path { fill: var(--query-line) }
+.head.event path { fill: var(--event-line) }
+
+/* ── pointing at a step ── */
+.focusing [data-from]:not(.lit), .focusing .node { opacity: .45 }
+.focusing .wire:not(.lit) { opacity: .15 }
+.wire.lit path { stroke-width: 3.6 }
+.node, [data-from] { transition: opacity .15s ease, box-shadow .15s ease }
+
+.wire.rel path { stroke: var(--text-3) }
+.head.rel path { fill: var(--text-3) }
+
+/* A preview in a frame on another page shows the diagram alone. */
+html.preview .topbar, html.preview .toolbar, html.preview .hint, html.preview .panel { display: none }
+html.preview .board { top: 0; right: 0 }
+
+/* The system context: the bounded context in the middle, its neighbours around it, a label on each wire. */
+.node { width: 260px; min-height: 128px }
+.node-desc { margin-top: 6px; font-size: 14px; line-height: 20px; font-weight: 400; opacity: .9 }
+.node.system { width: 340px; min-height: 190px; padding: 26px 28px; border-radius: 20px; background: var(--brand); color: #fff; box-shadow: 0 0 0 6px var(--brand-soft), 0 18px 40px -16px rgba(13, 148, 136, .7) }
+.node.system .node-kind { opacity: .8 }
+.node.system .node-name { font-size: 30px; line-height: 38px }
+.node.system .node-desc { font-size: 15px; line-height: 22px; opacity: .95 }
+.sw.system { background: var(--brand); border-color: var(--brand) }
+
+.rel { position: absolute; max-width: 220px; padding: 7px 14px 8px; border-radius: var(--r-pill); background: var(--bg); color: var(--text-2); font-size: 14px; line-height: 19px; font-weight: 700; text-align: center; box-shadow: inset 0 0 0 1.5px var(--divider), 0 4px 12px -6px rgba(15, 23, 42, .25) }
+.rel code { font-size: .86em; background: var(--bg-alt); border-radius: 5px; padding: 1px 5px; font-weight: 600 }
+.rel.lit { color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand), 0 10px 24px -10px rgba(15, 23, 42, .4) }
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="eyebrow">System context</div>
+    <h1>The reminders context and its neighbours</h1>
+    <p class="howto">The diagram shows the neighbours that depend on the planned reminders context and the neighbours that the context depends on. Each arrow points from the side that depends to the side that it depends on.</p>
+  </div>
+  <ul class="legend"><li><span class="sw system"></span>The bounded context</li><li><span class="sw ctx"></span>Bounded context</li><li><span class="sw actor"></span>User</li><li><span class="sw external"></span>External system</li></ul>
+</header>
+<div class="board">
+<div class="world" style="width:1580px;height:980px">
+<svg class="wires" width="1580" height="980" aria-hidden="true"><defs><marker id="head-rel" class="head rel" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs></svg>
+<div class="node system" id="p-reminders" data-drag data-cx="790" data-cy="490">
+  <span class="node-kind">Bounded context</span><span class="node-name">Reminders</span><span class="node-desc">Decides when a pet owner is reminded of a vaccination and which channel the reminder uses.</span>
+</div>
+<div class="node context c0" id="p-clinics" data-drag data-cx="790" data-cy="130">
+  <span class="node-kind">Bounded context</span><span class="node-name">Clinics</span><span class="node-desc">Keeps the settings of each clinic, such as the channels that the clinic pays for.</span>
+</div>
+<div class="node external" id="p-sms" data-drag data-cx="1310" data-cy="310">
+  <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="node-kind">External system</span><span class="node-name">SMS gateway</span><span class="node-desc">Sends the text messages to the owners.</span>
+</div>
+<div class="node context c2" id="p-booking" data-drag data-cx="1310" data-cy="670">
+  <span class="node-kind">Bounded context</span><span class="node-name">Booking</span><span class="node-desc">Keeps the appointments and shows the reception worklist.</span>
+</div>
+<div class="node context c3" id="p-patients" data-drag data-cx="790" data-cy="850">
+  <span class="node-kind">Bounded context</span><span class="node-name">Patients</span><span class="node-desc">Keeps the pets, their owners, their vaccinations and the contact details of the owners.</span>
+</div>
+<div class="node external" id="p-reception" data-drag data-cx="270" data-cy="670">
+  <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="node-kind">External system</span><span class="node-name">Reception app</span><span class="node-desc">The app in which a receptionist registers the owners.</span>
+</div>
+<div class="node actor" id="p-admin" data-drag data-cx="270" data-cy="310">
+  <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span class="node-kind">User</span><span class="node-name">Clinic admin</span><span class="node-desc">Sets the reminder rules of the clinic.</span>
+</div>
+<div class="rel" id="rel-1" data-drag data-step="r1" data-type="rel" data-from="p-admin" data-to="p-reminders" data-cx="488" data-cy="386">Sets the reminder rules</div>
+<div class="rel" id="rel-2" data-drag data-step="r2" data-type="rel" data-from="p-reception" data-to="p-reminders" data-cx="488" data-cy="594">Reads the required contact fields</div>
+<div class="rel" id="rel-3" data-drag data-step="r3" data-type="rel" data-from="p-reminders" data-to="p-patients" data-cx="790" data-cy="699">Reads due vaccinations and owner contacts</div>
+<div class="rel" id="rel-4" data-drag data-step="r4" data-type="rel" data-from="p-reminders" data-to="p-clinics" data-cx="790" data-cy="281">Reads the channels of a clinic</div>
+<div class="rel" id="rel-5" data-drag data-step="r5" data-type="rel" data-from="p-reminders" data-to="p-booking" data-cx="1046" data-cy="725">Reads booked vaccinations</div>
+<div class="rel" id="rel-6" data-drag data-step="r6" data-type="rel" data-from="p-reminders" data-to="p-booking" data-cx="1092" data-cy="594">Listens to <code>VaccinationBooked</code> and <code>AppointmentCancelled</code></div>
+<div class="rel" id="rel-7" data-drag data-step="r7" data-type="rel" data-from="p-booking" data-to="p-reminders" data-cx="1137" data-cy="464">Listens to <code>ReminderSent</code> and <code>ReminderFailed</code></div>
+<div class="rel" id="rel-8" data-drag data-step="r8" data-type="rel" data-from="p-reminders" data-to="p-sms" data-cx="1092" data-cy="386">Sends the reminder SMS</div>
+</div>
+</div>
+
+<div class="toolbar" role="toolbar" aria-label="Zoom">
+  <button type="button" data-act="out" aria-label="Zoom out">−</button>
+  <span class="zoom">100%</span>
+  <button type="button" data-act="in" aria-label="Zoom in">+</button>
+  <span class="sep"></span>
+  <button type="button" data-act="fit">Fit</button>
+  <button type="button" data-act="reset">Reset layout</button>
+</div>
+<div class="hint"><b>Drag</b> the background to pan · <b>scroll</b> to zoom · <b>drag</b> a card to move it</div>
+<script>
+// Draws a wire for each card that has data-from and data-to: from the sender to the card, then from
+// the card to the receiver, again after every move. The card's data-type picks the colour of the wire.
+// A card with data-beside is a label beside its wire rather than on it: the wire stays whole and runs
+// just under the label when the wire is mostly horizontal, or just left of it when mostly vertical.
+// Pointing at a card or a list item with a data-step highlights that step and dims the rest.
+{
+  const world = document.querySelector('.world')
+  const svg = world.querySelector('.wires')
+  const NS = 'http://www.w3.org/2000/svg'
+  const scale = () => Number(world.dataset.k || 1)
+  const box = (el) => {
+    const r = el.getBoundingClientRect()
+    const w = world.getBoundingClientRect()
+    const k = scale()
+    return { cx: (r.left - w.left + r.width / 2) / k, cy: (r.top - w.top + r.height / 2) / k, hw: r.width / 2 / k, hh: r.height / 2 / k }
+  }
+  // Where the line from the centre of b towards (tx, ty) leaves b, with a margin.
+  const edge = (b, tx, ty, m) => {
+    const dx = tx - b.cx
+    const dy = ty - b.cy
+    if (!dx && !dy) return [b.cx, b.cy]
+    const s = Math.min(dx ? (b.hw + m) / Math.abs(dx) : Infinity, dy ? (b.hh + m) / Math.abs(dy) : Infinity)
+    return [b.cx + dx * s, b.cy + dy * s]
+  }
+  const GAP = 6
+  // Runs before board.js centres the cards: moves each label off the point of its wire, by its own size.
+  for (const card of world.querySelectorAll('[data-beside]')) {
+    const from = document.getElementById(card.dataset.from)
+    const to = document.getElementById(card.dataset.to)
+    const flat = Math.abs(to.dataset.cx - from.dataset.cx) >= Math.abs(to.dataset.cy - from.dataset.cy)
+    card.dataset.side = flat ? 'above' : 'right'
+    if (flat) card.dataset.cy = Number(card.dataset.cy) - card.offsetHeight / 2 - GAP
+    else card.dataset.cx = Number(card.dataset.cx) + card.offsetWidth / 2 + GAP
+  }
+  // The point that a wire passes through: the centre of a card on its wire, or the point next to a label.
+  const anchor = (card, c) => {
+    if (card.dataset.side === 'above') return { cx: c.cx, cy: c.cy + c.hh + GAP, hw: 0, hh: 0 }
+    if (card.dataset.side === 'right') return { cx: c.cx - c.hw - GAP, cy: c.cy, hw: 0, hh: 0 }
+    return c
+  }
+  const path = (cls) => {
+    const p = document.createElementNS(NS, 'path')
+    p.setAttribute('class', cls)
+    return p
+  }
+  const wires = [...world.querySelectorAll('[data-from][data-to]')].map((card) => {
+    const g = document.createElementNS(NS, 'g')
+    g.setAttribute('class', `wire ${card.dataset.type}`)
+    if (card.dataset.step) g.dataset.step = card.dataset.step
+    const into = path('in')
+    const out = path('out')
+    out.setAttribute('marker-end', `url(#head-${card.dataset.type})`)
+    g.append(into, out)
+    svg.append(g)
+    return { card, into, out, from: document.getElementById(card.dataset.from), to: document.getElementById(card.dataset.to) }
+  })
+  // A label beside its wire gets a straight wire, parallel to the line between the 2 ends and moved
+  // sideways to pass the label. The move stays inside both ends, so the wire still meets them.
+  const parallel = (w) => {
+    const a = box(w.from)
+    const b = box(w.to)
+    const c = anchor(w.card, box(w.card))
+    const len = Math.hypot(b.cx - a.cx, b.cy - a.cy) || 1
+    const nx = -(b.cy - a.cy) / len
+    const ny = (b.cx - a.cx) / len
+    const reach = (e) => Math.abs(nx) * e.hw + Math.abs(ny) * e.hh
+    const limit = 0.8 * Math.min(reach(a), reach(b))
+    const off = Math.max(-limit, Math.min(limit, (c.cx - a.cx) * nx + (c.cy - a.cy) * ny))
+    const p = { ...a, cx: a.cx + nx * off, cy: a.cy + ny * off }
+    const q = { ...b, cx: b.cx + nx * off, cy: b.cy + ny * off }
+    w.into.setAttribute('d', '')
+    w.out.setAttribute('d', `M${edge(p, q.cx, q.cy, 6)} L${edge(q, p.cx, p.cy, 8)}`)
+  }
+  const draw = () => {
+    for (const w of wires) {
+      if (w.card.dataset.side) {
+        parallel(w)
+        continue
+      }
+      const a = box(w.from)
+      const c = box(w.card)
+      const b = box(w.to)
+      w.into.setAttribute('d', `M${edge(a, c.cx, c.cy, 6)} L${edge(c, a.cx, a.cy, 0)}`)
+      w.out.setAttribute('d', `M${edge(c, b.cx, b.cy, 0)} L${edge(b, c.cx, c.cy, 8)}`)
+    }
+  }
+  let queued = false
+  world.addEventListener('board:change', () => {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(() => {
+      queued = false
+      draw()
+    })
+  })
+
+  let lit = null
+  const light = (n) => {
+    if (n === lit) return
+    lit = n
+    document.body.classList.toggle('focusing', Boolean(n))
+    for (const el of document.querySelectorAll('[data-step]')) el.classList.toggle('lit', el.dataset.step === n)
+  }
+  document.addEventListener('pointerover', (e) => light(e.target.closest('[data-step]')?.dataset.step ?? null))
+}
+
+// Pan, zoom and drag. Drag the background to pan, scroll or pinch to zoom, and drag
+// any element with a data-drag attribute to move it. Moved elements keep their place in
+// localStorage until "Reset layout". A move dispatches "board:change" on the world.
+{
+  // In a frame, the board is a preview on another page: board.css hides the controls and the diagram fills the frame.
+  const preview = self !== top
+  if (preview) document.documentElement.classList.add('preview')
+  const board = document.querySelector('.board')
+  const world = board.querySelector('.world')
+  const topbar = document.querySelector('.topbar')
+  const zoomLabel = document.querySelector('.toolbar .zoom')
+  const store = 'board:' + location.pathname
+  const view = { x: 0, y: 0, k: 1 }
+  const MIN = 0.2
+  const MAX = 3
+
+  const apply = () => {
+    world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
+    world.dataset.k = view.k
+    board.style.backgroundSize = `${24 * view.k}px ${24 * view.k}px`
+    board.style.backgroundPosition = `${view.x}px ${view.y}px`
+    if (zoomLabel) zoomLabel.textContent = Math.round(view.k * 100) + '%'
+  }
+  const zoomAt = (k, px, py) => {
+    const next = Math.min(MAX, Math.max(MIN, k))
+    view.x = px - ((px - view.x) * next) / view.k
+    view.y = py - ((py - view.y) * next) / view.k
+    view.k = next
+    apply()
+  }
+  // A preview fits the cards, rather than the whole world, so that it has no empty band around the diagram.
+  const bounds = () => {
+    if (!preview) return [0, 0, world.offsetWidth, world.offsetHeight]
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const el of world.children) {
+      if (el.tagName === 'svg') continue
+      const x = el.offsetLeft + Number(el.dataset.dx || 0)
+      const y = el.offsetTop + Number(el.dataset.dy || 0)
+      ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + el.offsetWidth), Math.max(y1, y + el.offsetHeight)]
+    }
+    return [x0, y0, x1, y1]
+  }
+  const fit = () => {
+    const [x0, y0, x1, y1] = bounds()
+    const w = x1 - x0
+    const h = y1 - y0
+    // The page that holds the preview sets the height of the frame from the shape of the diagram.
+    if (preview) parent.postMessage({ boardPreview: location.href, ratio: h / w }, '*')
+    const margin = preview ? 24 : 96
+    const k = Math.min((board.clientWidth - margin) / w, (board.clientHeight - margin) / h, 1)
+    view.k = Math.max(MIN, k)
+    view.x = (board.clientWidth - w * view.k) / 2 - x0 * view.k
+    view.y = Math.max(margin / 2, (board.clientHeight - h * view.k) / 2) - y0 * view.k
+    apply()
+  }
+
+  // ── element offsets ──
+  const saved = JSON.parse(localStorage.getItem(store) || '{}')
+  const offset = (el, dx, dy) => {
+    el.dataset.dx = dx
+    el.dataset.dy = dy
+    el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+  }
+  const changed = () => world.dispatchEvent(new CustomEvent('board:change'))
+  const save = () => {
+    const all = {}
+    for (const el of world.querySelectorAll('[data-drag][id]')) {
+      if (Number(el.dataset.dx) || Number(el.dataset.dy)) all[el.id] = [Number(el.dataset.dx), Number(el.dataset.dy)]
+    }
+    localStorage.setItem(store, JSON.stringify(all))
+  }
+
+  // Elements placed by their centre (data-cx, data-cy) are centred once their size is known.
+  for (const el of world.querySelectorAll('[data-cx]')) {
+    el.style.left = Number(el.dataset.cx) - el.offsetWidth / 2 + 'px'
+    el.style.top = Number(el.dataset.cy) - el.offsetHeight / 2 + 'px'
+  }
+  for (const [id, [dx, dy]] of Object.entries(saved)) {
+    const el = document.getElementById(id)
+    if (el) offset(el, dx, dy)
+  }
+
+  // ── pointer ──
+  let gesture = null
+  board.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    const el = e.target.closest('[data-drag]')
+    gesture = el
+      ? { kind: 'drag', el, x: e.clientX, y: e.clientY, dx: Number(el.dataset.dx || 0), dy: Number(el.dataset.dy || 0), moved: false }
+      : { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+    board.setPointerCapture(e.pointerId)
+    if (!el) board.classList.add('panning')
+  })
+  board.addEventListener('pointermove', (e) => {
+    if (!gesture) return
+    const mx = e.clientX - gesture.x
+    const my = e.clientY - gesture.y
+    if (gesture.kind === 'pan') {
+      view.x = gesture.vx + mx
+      view.y = gesture.vy + my
+      apply()
+      return
+    }
+    if (!gesture.moved && Math.hypot(mx, my) < 3) return
+    gesture.moved = true
+    gesture.el.classList.add('dragging')
+    offset(gesture.el, gesture.dx + mx / view.k, gesture.dy + my / view.k)
+    changed()
+  })
+  const end = () => {
+    if (gesture?.kind === 'drag') {
+      gesture.el.classList.remove('dragging')
+      if (gesture.moved) save()
+    }
+    gesture = null
+    board.classList.remove('panning')
+  }
+  board.addEventListener('pointerup', end)
+  board.addEventListener('pointercancel', end)
+
+  board.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      const r = board.getBoundingClientRect()
+      // The wheel always zooms. A notch is capped so that it doesn't jump, while a pinch zooms smoothly.
+      const d = Math.max(-60, Math.min(60, e.deltaY))
+      zoomAt(view.k * Math.exp(-d * 0.004), e.clientX - r.left, e.clientY - r.top)
+    },
+    { passive: false },
+  )
+
+  // ── toolbar and keys ──
+  const centre = () => [board.clientWidth / 2, board.clientHeight / 2]
+  const actions = {
+    in: () => zoomAt(view.k * 1.2, ...centre()),
+    out: () => zoomAt(view.k / 1.2, ...centre()),
+    fit,
+    reset: () => {
+      localStorage.removeItem(store)
+      for (const el of world.querySelectorAll('[data-drag]')) offset(el, 0, 0)
+      changed()
+      fit()
+    },
+  }
+  document.querySelector('.toolbar')?.addEventListener('click', (e) => actions[e.target.closest('button')?.dataset.act]?.())
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea')) return
+    if (e.key === '+' || e.key === '=') actions.in()
+    if (e.key === '-') actions.out()
+    if (e.key === '0' || e.key === 'f') actions.fit()
+  })
+
+  // The board and any side panel start under the top bar, whose height depends on its text.
+  const place = () => document.documentElement.style.setProperty('--top', (topbar?.offsetHeight ?? 0) + 'px')
+  window.addEventListener('resize', place)
+  if (preview) window.addEventListener('resize', fit)
+  place()
+  fit()
+  changed()
+}
+
+</script>
+</body>
+</html>

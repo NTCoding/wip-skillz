@@ -1,0 +1,97 @@
+/* The Bounded Context Canvas: 3 rows of cards around the context, whose boundary is dashed. */
+.bcc {
+  display: grid;
+  grid-template-columns: 540px 660px 540px;
+  grid-template-areas:
+    'purpose strategic roles'
+    'inbound core outbound'
+    'assumptions metrics questions';
+  gap: 20px;
+  align-items: start;
+  padding: 8px;
+}
+
+.cell { position: relative; padding: 20px 22px 22px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--divider); box-shadow: 0 1px 3px rgba(15, 23, 42, .06) }
+.cell--purpose { grid-area: purpose; align-self: stretch }
+.cell--strategic { grid-area: strategic; align-self: stretch }
+.cell--roles { grid-area: roles; align-self: stretch }
+.cell--inbound { grid-area: inbound }
+.cell--outbound { grid-area: outbound }
+.cell--assumptions { grid-area: assumptions; align-self: stretch }
+.cell--metrics { grid-area: metrics; align-self: stretch }
+.cell--questions { grid-area: questions; align-self: stretch }
+
+.cell-head { margin-bottom: 16px }
+.cell-head h2 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand) }
+.cell-head p { margin: 2px 0 0; color: var(--text-3); font-size: 14px; line-height: 20px }
+
+/* ── the context: a dashed boundary around its language and its decisions ── */
+.core { grid-area: core; position: relative; display: grid; gap: 16px; padding: 34px 18px 18px; border: 2px dashed var(--brand); border-radius: 20px; background: #f0fdfa }
+.core > .cell { border-color: #ccebe6 }
+.core-badge { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); padding: 6px 18px; border-radius: var(--r-pill); background: var(--brand); color: #fff; font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px -4px rgba(13, 148, 136, .6) }
+
+/* ── purpose ── */
+.purpose-text { margin: 0; color: var(--text-1); font-size: 18px; line-height: 28px }
+.purpose-text code, .role code, .term code, .decisions code, .notes code { font-size: .86em; background: var(--bg-alt); border-radius: 5px; padding: 1px 5px }
+
+/* ── strategic classification ── */
+.scales { display: grid; gap: 12px }
+.scale { display: grid; grid-template-columns: 124px 1fr; align-items: center; gap: 12px }
+.scale-label { color: var(--text-2); font-size: 14px; font-weight: 700 }
+.scale-options { display: flex; flex-wrap: wrap; gap: 6px }
+.pill { padding: 5px 12px; border-radius: var(--r-pill); background: var(--bg-alt); color: var(--text-3); font-size: 13px; line-height: 18px; font-weight: 700 }
+.pill.on { background: var(--brand); color: #fff; box-shadow: 0 2px 8px -3px rgba(13, 148, 136, .7) }
+
+/* ── domain roles ── */
+.roles { display: grid; gap: 10px }
+.role { display: grid; gap: 2px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--bg-soft); box-shadow: inset 3px 0 0 var(--brand), inset 0 0 0 1px var(--divider) }
+.role b { font-size: 15px; line-height: 22px }
+.role span { color: var(--text-2); font-size: 14px; line-height: 21px }
+
+/* ── inbound and outbound ── */
+.flows { display: grid }
+.flow { display: grid; grid-template-columns: 128px 26px 1fr; align-items: center; gap: 8px; padding: 14px 0 }
+.flow.out { grid-template-columns: 1fr 26px 128px }
+.flow + .flow { border-top: 1px dashed var(--divider) }
+.flow:first-child { padding-top: 0 }
+.flow:last-child { padding-bottom: 0 }
+.flow-msgs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.flow-arrow { width: 30px; height: 12px; fill: none; stroke: var(--text-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.flow .msg { background-clip: padding-box }
+
+.who { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; border-radius: var(--r-sm); font-size: 14px; line-height: 19px }
+.who .kind { font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7 }
+.who-name { font-weight: 700 }
+.who.actor, .sw.actor { background: var(--actor-bg); color: var(--actor-ink); box-shadow: inset 0 0 0 1.5px var(--actor-line); border-color: var(--actor-line) }
+.who.external, .sw.external { background: var(--external-bg); color: var(--external-ink); box-shadow: inset 0 0 0 1.5px var(--external-line); border-color: var(--external-line); border-style: dashed }
+.who.external { box-shadow: none; border: 1.5px dashed var(--external-line) }
+.sw.ctx { background: #e9f3fa; border-color: #0c4a6e }
+/* The tints of the contexts of nick-walkthrough: a faint tint with dark text in the same hue. */
+.who.c0 { background: #e6f7f4; color: #134e4a; box-shadow: inset 0 0 0 1.5px #9fd9cd }
+.who.c1 { background: #e9f3fa; color: #0c4a6e; box-shadow: inset 0 0 0 1.5px #a9cde6 }
+.who.c2 { background: #f1eefb; color: #4c1d95; box-shadow: inset 0 0 0 1.5px #c9bdf0 }
+.who.c3 { background: #fbecee; color: #881337; box-shadow: inset 0 0 0 1.5px #ebb7c0 }
+.who.c4 { background: #fbf4e0; color: #713f12; box-shadow: inset 0 0 0 1.5px #e6cf8c }
+.who.c5 { background: #f7fee7; color: #365314; box-shadow: inset 0 0 0 1.5px #c5e98a }
+.who.c6 { background: #ecfeff; color: #164e63; box-shadow: inset 0 0 0 1.5px #96e3ee }
+.who.c7 { background: #fff7ed; color: #7c2d12; box-shadow: inset 0 0 0 1.5px #f8c294 }
+.who.c8 { background: #fdf4ff; color: #701a75; box-shadow: inset 0 0 0 1.5px #ebb5f5 }
+.who.c9 { background: #f1f3f6; color: #334155; box-shadow: inset 0 0 0 1.5px #cdd4dd }
+
+/* ── ubiquitous language ── */
+.terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 }
+.term { padding: 12px 14px; border-radius: var(--r-sm); background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--divider) }
+.term dt { font-size: 15px; line-height: 21px; font-weight: 700 }
+.term dd { margin: 3px 0 0; color: var(--text-2); font-size: 14px; line-height: 21px }
+
+/* ── business decisions ── */
+.decisions { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none }
+.decisions li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 23px; color: var(--text-1) }
+
+/* ── assumptions, metrics and open questions ── */
+.notes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none }
+.notes li { position: relative; padding-left: 32px; font-size: 15px; line-height: 23px }
+.notes li::before { position: absolute; top: 1px; left: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 12px; font-weight: 800; border: 1.5px solid }
+.notes.assumptions li::before { content: '~'; background: var(--actor-bg); border-color: var(--actor-line); color: var(--actor-ink) }
+.notes.metrics li::before { content: '↗'; background: var(--query-bg); border-color: var(--query-line); color: var(--query-ink) }
+.notes.questions li::before { content: '?'; background: var(--external-bg); border-color: var(--external-line); color: var(--external-ink) }

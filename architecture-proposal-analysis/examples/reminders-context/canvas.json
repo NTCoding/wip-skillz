@@ -1,0 +1,149 @@
+{
+  "name": "Reminders",
+  "summary": "The planned context that decides when a pet owner is reminded of a vaccination and which channel the reminder uses.",
+  "purpose": "Make sure that pets get their vaccinations on time. The context reminds each owner before a vaccine is due, on a channel that the clinic pays for and that the owner can receive.",
+  "classification": {
+    "domain": "Supporting",
+    "businessModel": [
+      "Engagement",
+      "Revenue"
+    ],
+    "evolution": "Custom built"
+  },
+  "roles": [
+    {
+      "name": "Execution",
+      "why": "Runs the daily job that finds the due vaccinations and sends the reminders."
+    },
+    {
+      "name": "Engagement",
+      "why": "Brings owners back to the clinic for the next vaccination."
+    }
+  ],
+  "inbound": [
+    {
+      "name": "Clinic admin",
+      "kind": "actor",
+      "messages": [
+        {
+          "type": "command",
+          "name": "SaveReminderRule"
+        },
+        {
+          "type": "query",
+          "name": "GetReminderRules"
+        }
+      ]
+    },
+    {
+      "name": "Reception app",
+      "kind": "external",
+      "messages": [
+        {
+          "type": "query",
+          "name": "GetRequiredContactFields"
+        }
+      ]
+    },
+    {
+      "name": "Booking",
+      "messages": [
+        {
+          "type": "event",
+          "name": "VaccinationBooked"
+        },
+        {
+          "type": "event",
+          "name": "AppointmentCancelled"
+        }
+      ]
+    }
+  ],
+  "outbound": [
+    {
+      "name": "Patients",
+      "messages": [
+        {
+          "type": "query",
+          "name": "GetDueVaccinations"
+        },
+        {
+          "type": "query",
+          "name": "GetOwnerContact"
+        }
+      ]
+    },
+    {
+      "name": "Clinics",
+      "messages": [
+        {
+          "type": "query",
+          "name": "GetClinicChannels"
+        }
+      ]
+    },
+    {
+      "name": "SMS gateway",
+      "kind": "external",
+      "messages": [
+        {
+          "type": "command",
+          "name": "SendSms"
+        }
+      ]
+    },
+    {
+      "name": "Booking",
+      "messages": [
+        {
+          "type": "query",
+          "name": "GetBookedVaccinations"
+        },
+        {
+          "type": "event",
+          "name": "ReminderSent"
+        },
+        {
+          "type": "event",
+          "name": "ReminderFailed"
+        }
+      ]
+    }
+  ],
+  "language": [
+    {
+      "term": "Reminder rule",
+      "meaning": "How many days before the due date a reminder is sent for one vaccine, and on which channel."
+    },
+    {
+      "term": "Due date",
+      "meaning": "The day a vaccine stops protecting the pet. It comes from the last vaccination in `patients`."
+    },
+    {
+      "term": "Channel",
+      "meaning": "SMS, email or post. A rule can only pick a channel that the clinic pays for."
+    },
+    {
+      "term": "Failed reminder",
+      "meaning": "A reminder that couldn't be sent because the owner has no detail for its channel."
+    }
+  ],
+  "decisions": [
+    "A reminder is sent the number of days before the due date that the rule of the vaccine sets.",
+    "No reminder is sent when a vaccination is already booked for that pet and that vaccine.",
+    "A rule can only use a channel that the clinic pays for.",
+    "When the owner has no detail for the channel, the reminder fails and shows on the reception worklist."
+  ],
+  "assumptions": [
+    "Owners read an SMS sooner than an email.",
+    "Each clinic sets its own rules rather than using one rule for every clinic."
+  ],
+  "metrics": [
+    "The share of vaccinations given within 14 days of their due date.",
+    "The share of reminders that fail because a contact detail is missing."
+  ],
+  "questions": [
+    "Is a second reminder sent when no vaccination is booked a week after the first one?",
+    "Which context owns the text of a reminder message?"
+  ]
+}

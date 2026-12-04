@@ -1,0 +1,112 @@
+{
+  "title": "Rex gets a reminder for his rabies booster",
+  "summary": "The reminder is followed from the vaccination that a receptionist records to the SMS that the owner receives 14 days before the booster is due.",
+  "participants": [
+    {
+      "id": "receptionist",
+      "name": "Receptionist",
+      "kind": "actor",
+      "at": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "patients",
+      "name": "Patients",
+      "at": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "reminders",
+      "name": "Reminders",
+      "at": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "clinics",
+      "name": "Clinics",
+      "at": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "booking",
+      "name": "Booking",
+      "at": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "sms",
+      "name": "SMS gateway",
+      "kind": "external",
+      "at": [
+        3,
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "from": "receptionist",
+      "to": "patients",
+      "type": "command",
+      "name": "RecordVaccination",
+      "note": "Rex gets his rabies vaccine on 1 June 2026. The booster is due on 1 June 2027."
+    },
+    {
+      "from": "reminders",
+      "to": "patients",
+      "type": "query",
+      "name": "GetDueVaccinations",
+      "note": "On 18 May 2027, the daily job reads the vaccinations that are due in 14 days, the lead time of the rabies rule."
+    },
+    {
+      "from": "reminders",
+      "to": "booking",
+      "type": "query",
+      "name": "GetBookedVaccinations",
+      "note": "Rex has no booster booked yet, so the reminder goes ahead."
+    },
+    {
+      "from": "reminders",
+      "to": "clinics",
+      "type": "query",
+      "name": "GetClinicChannels",
+      "note": "The clinic pays for SMS and email. The rabies rule picks SMS."
+    },
+    {
+      "from": "reminders",
+      "to": "patients",
+      "type": "query",
+      "name": "GetOwnerContact",
+      "note": "The owner has a mobile number, so the SMS can be sent."
+    },
+    {
+      "from": "reminders",
+      "to": "sms",
+      "type": "command",
+      "name": "SendSms"
+    },
+    {
+      "from": "sms",
+      "to": "reminders",
+      "type": "event",
+      "name": "SmsDelivered"
+    },
+    {
+      "from": "reminders",
+      "to": "booking",
+      "type": "event",
+      "name": "ReminderSent",
+      "note": "`booking` shows the reminder on the reception worklist, next to Rex's record."
+    }
+  ]
+}

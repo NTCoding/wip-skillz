@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reminders: bounded context canvas</title>
+<style>
+/* The canvas that every diagram sits on: a top bar, a board to pan and zoom, and a toolbar.
+   The palette and the type are those of the nick-walkthrough pages. */
+:root {
+  color-scheme: light;
+  --brand: #0d9488;
+  --brand-hover: #14b8a6;
+  --brand-soft: rgba(13, 148, 136, .14);
+  --text-1: #1e293b;
+  --text-2: #334155;
+  --text-3: #64748b;
+  --bg: #ffffff;
+  --bg-alt: #f1f5f9;
+  --bg-soft: #f8fafc;
+  --divider: #e2e8f0;
+  --border: #c2c2c4;
+  --font: Lato, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 12px;
+  --r-sm: 8px;
+  --r-pill: 999px;
+
+  /* The kinds of message and of participant, as in the type diagrams of nick-walkthrough. */
+  --command-bg: #e6f1fb; --command-line: #185fa5; --command-ink: #0c447c;
+  --query-bg: #e1f5ee;   --query-line: #0f6e56;   --query-ink: #085041;
+  --event-bg: #fddcb5;   --event-line: #c2620c;   --event-ink: #6b3206;
+  --actor-bg: #fff3b0;   --actor-line: #b59a00;   --actor-ink: #5c4b00;
+  --external-bg: #eeedfe; --external-line: #534ab7; --external-ink: #3c3489;
+}
+
+*, *::before, *::after { box-sizing: border-box }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden }
+body { background: var(--bg-alt); color: var(--text-1); font: 16px/25px var(--font); -webkit-font-smoothing: antialiased }
+code, .mono { font-family: var(--mono) }
+
+/* ── top bar ── */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 20px 32px 16px; background: var(--bg); border-bottom: 1px solid var(--divider) }
+.eyebrow { font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand) }
+.topbar h1 { margin: 4px 0 0; font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -.02em }
+.topbar .howto { margin: 4px 0 0; max-width: 86ch; color: var(--text-2); font-size: 16px; line-height: 25px }
+
+/* ── legend ── */
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; list-style: none }
+.legend li { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: var(--r-pill); background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--divider); color: var(--text-2); font-size: 13px; font-weight: 700 }
+.legend .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid }
+
+/* ── board ── */
+.board { position: fixed; left: 0; right: 0; bottom: 0; top: var(--top, 0); overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background-color: var(--bg-alt); background-image: radial-gradient(circle, #cbd5e1 1.1px, transparent 1.4px); background-size: 24px 24px }
+.board.panning { cursor: grabbing }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+
+[data-drag] { cursor: grab; transition: box-shadow .15s ease }
+[data-drag]:hover { box-shadow: 0 0 0 2px var(--brand-soft), 0 8px 22px -10px rgba(15, 23, 42, .35) }
+[data-drag].dragging { cursor: grabbing; z-index: 5; box-shadow: 0 0 0 2px var(--brand), 0 18px 40px -14px rgba(15, 23, 42, .45) !important }
+
+/* ── toolbar and hint ── */
+.toolbar { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--bg); box-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%) }
+.toolbar button { appearance: none; border: 0; background: none; border-radius: var(--r-pill); min-width: 34px; height: 34px; padding: 0 12px; font: 700 13px/1 var(--font); color: var(--text-2); cursor: pointer }
+.toolbar button:hover { background: var(--brand-soft); color: var(--brand) }
+.toolbar .zoom { min-width: 52px; text-align: center; color: var(--text-3); font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums }
+.toolbar .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--divider) }
+.hint { position: fixed; left: 20px; bottom: 20px; z-index: 20; padding: 8px 14px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .9); box-shadow: inset 0 0 0 1px var(--divider); color: var(--text-3); font-size: 12.5px; line-height: 18px }
+.hint b { color: var(--text-2) }
+
+/* ── numbers, as in nick-walkthrough ── */
+.num { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--r-pill); background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center }
+.num.soft { background: var(--brand-soft); color: var(--brand) }
+
+/* ── messages: one shape for every diagram ── */
+.msg { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 10px; border-radius: var(--r-sm); border: 1.5px solid; background: var(--bg) }
+.msg .kind { font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .75 }
+.msg .name { font: 600 13px/18px var(--mono); overflow-wrap: break-word }
+.msg.command, .sw.command { background: var(--command-bg); border-color: var(--command-line); color: var(--command-ink) }
+.msg.query, .sw.query { background: var(--query-bg); border-color: var(--query-line); color: var(--query-ink) }
+.msg.event, .sw.event { background: var(--event-bg); border-color: var(--event-line); color: var(--event-ink) }
+
+/* ── participants and the wires between them, for the diagrams that draw wires ── */
+.wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none }
+/* ── participants ── */
+.node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 240px; min-height: 120px; padding: 18px 20px; border-radius: 14px; text-align: center; background: var(--bg) }
+.node-kind { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7 }
+.node-name { font-size: 23px; line-height: 30px; font-weight: 700 }
+.node .glyph { width: 30px; height: 30px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.node.actor { width: 200px; border-radius: 999px / 60px; background: var(--actor-bg); color: var(--actor-ink); box-shadow: inset 0 0 0 2px var(--actor-line) }
+.node.external { background: var(--external-bg); color: var(--external-ink); border: 2px dashed var(--external-line) }
+.sw.actor { background: var(--actor-bg); border-color: var(--actor-line) }
+.sw.external { background: var(--external-bg); border-color: var(--external-line); border-style: dashed }
+.sw.ctx { background: #e9f3fa; border-color: #0c4a6e }
+/* The tints of the contexts of nick-walkthrough: a faint tint with dark text in the same hue. */
+.node.c0 { background: #e6f7f4; color: #134e4a; box-shadow: inset 0 0 0 2px #9fd9cd }
+.node.c1 { background: #e9f3fa; color: #0c4a6e; box-shadow: inset 0 0 0 2px #a9cde6 }
+.node.c2 { background: #f1eefb; color: #4c1d95; box-shadow: inset 0 0 0 2px #c9bdf0 }
+.node.c3 { background: #fbecee; color: #881337; box-shadow: inset 0 0 0 2px #ebb7c0 }
+.node.c4 { background: #fbf4e0; color: #713f12; box-shadow: inset 0 0 0 2px #e6cf8c }
+.node.c5 { background: #f7fee7; color: #365314; box-shadow: inset 0 0 0 2px #c5e98a }
+.node.c6 { background: #ecfeff; color: #164e63; box-shadow: inset 0 0 0 2px #96e3ee }
+.node.c7 { background: #fff7ed; color: #7c2d12; box-shadow: inset 0 0 0 2px #f8c294 }
+.node.c8 { background: #fdf4ff; color: #701a75; box-shadow: inset 0 0 0 2px #ebb5f5 }
+.node.c9 { background: #f1f3f6; color: #334155; box-shadow: inset 0 0 0 2px #cdd4dd }
+
+/* ── wires ── */
+.wire path { fill: none; stroke-width: 2.4; stroke-linecap: round; transition: opacity .15s ease, stroke-width .15s ease }
+.wire.command path { stroke: var(--command-line) }
+.wire.query path { stroke: var(--query-line) }
+.wire.event path { stroke: var(--event-line); stroke-dasharray: 7 5 }
+.head path { stroke: none }
+.head.command path { fill: var(--command-line) }
+.head.query path { fill: var(--query-line) }
+.head.event path { fill: var(--event-line) }
+
+/* ── pointing at a step ── */
+.focusing [data-from]:not(.lit), .focusing .node { opacity: .45 }
+.focusing .wire:not(.lit) { opacity: .15 }
+.wire.lit path { stroke-width: 3.6 }
+.node, [data-from] { transition: opacity .15s ease, box-shadow .15s ease }
+
+.wire.rel path { stroke: var(--text-3) }
+.head.rel path { fill: var(--text-3) }
+
+/* A preview in a frame on another page shows the diagram alone. */
+html.preview .topbar, html.preview .toolbar, html.preview .hint, html.preview .panel { display: none }
+html.preview .board { top: 0; right: 0 }
+
+/* The Bounded Context Canvas: 3 rows of cards around the context, whose boundary is dashed. */
+.bcc {
+  display: grid;
+  grid-template-columns: 540px 660px 540px;
+  grid-template-areas:
+    'purpose strategic roles'
+    'inbound core outbound'
+    'assumptions metrics questions';
+  gap: 20px;
+  align-items: start;
+  padding: 8px;
+}
+
+.cell { position: relative; padding: 20px 22px 22px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--divider); box-shadow: 0 1px 3px rgba(15, 23, 42, .06) }
+.cell--purpose { grid-area: purpose; align-self: stretch }
+.cell--strategic { grid-area: strategic; align-self: stretch }
+.cell--roles { grid-area: roles; align-self: stretch }
+.cell--inbound { grid-area: inbound }
+.cell--outbound { grid-area: outbound }
+.cell--assumptions { grid-area: assumptions; align-self: stretch }
+.cell--metrics { grid-area: metrics; align-self: stretch }
+.cell--questions { grid-area: questions; align-self: stretch }
+
+.cell-head { margin-bottom: 16px }
+.cell-head h2 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand) }
+.cell-head p { margin: 2px 0 0; color: var(--text-3); font-size: 14px; line-height: 20px }
+
+/* ── the context: a dashed boundary around its language and its decisions ── */
+.core { grid-area: core; position: relative; display: grid; gap: 16px; padding: 34px 18px 18px; border: 2px dashed var(--brand); border-radius: 20px; background: #f0fdfa }
+.core > .cell { border-color: #ccebe6 }
+.core-badge { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); padding: 6px 18px; border-radius: var(--r-pill); background: var(--brand); color: #fff; font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px -4px rgba(13, 148, 136, .6) }
+
+/* ── purpose ── */
+.purpose-text { margin: 0; color: var(--text-1); font-size: 18px; line-height: 28px }
+.purpose-text code, .role code, .term code, .decisions code, .notes code { font-size: .86em; background: var(--bg-alt); border-radius: 5px; padding: 1px 5px }
+
+/* ── strategic classification ── */
+.scales { display: grid; gap: 12px }
+.scale { display: grid; grid-template-columns: 124px 1fr; align-items: center; gap: 12px }
+.scale-label { color: var(--text-2); font-size: 14px; font-weight: 700 }
+.scale-options { display: flex; flex-wrap: wrap; gap: 6px }
+.pill { padding: 5px 12px; border-radius: var(--r-pill); background: var(--bg-alt); color: var(--text-3); font-size: 13px; line-height: 18px; font-weight: 700 }
+.pill.on { background: var(--brand); color: #fff; box-shadow: 0 2px 8px -3px rgba(13, 148, 136, .7) }
+
+/* ── domain roles ── */
+.roles { display: grid; gap: 10px }
+.role { display: grid; gap: 2px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--bg-soft); box-shadow: inset 3px 0 0 var(--brand), inset 0 0 0 1px var(--divider) }
+.role b { font-size: 15px; line-height: 22px }
+.role span { color: var(--text-2); font-size: 14px; line-height: 21px }
+
+/* ── inbound and outbound ── */
+.flows { display: grid }
+.flow { display: grid; grid-template-columns: 128px 26px 1fr; align-items: center; gap: 8px; padding: 14px 0 }
+.flow.out { grid-template-columns: 1fr 26px 128px }
+.flow + .flow { border-top: 1px dashed var(--divider) }
+.flow:first-child { padding-top: 0 }
+.flow:last-child { padding-bottom: 0 }
+.flow-msgs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.flow-arrow { width: 30px; height: 12px; fill: none; stroke: var(--text-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.flow .msg { background-clip: padding-box }
+
+.who { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; border-radius: var(--r-sm); font-size: 14px; line-height: 19px }
+.who .kind { font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7 }
+.who-name { font-weight: 700 }
+.who.actor, .sw.actor { background: var(--actor-bg); color: var(--actor-ink); box-shadow: inset 0 0 0 1.5px var(--actor-line); border-color: var(--actor-line) }
+.who.external, .sw.external { background: var(--external-bg); color: var(--external-ink); box-shadow: inset 0 0 0 1.5px var(--external-line); border-color: var(--external-line); border-style: dashed }
+.who.external { box-shadow: none; border: 1.5px dashed var(--external-line) }
+.sw.ctx { background: #e9f3fa; border-color: #0c4a6e }
+/* The tints of the contexts of nick-walkthrough: a faint tint with dark text in the same hue. */
+.who.c0 { background: #e6f7f4; color: #134e4a; box-shadow: inset 0 0 0 1.5px #9fd9cd }
+.who.c1 { background: #e9f3fa; color: #0c4a6e; box-shadow: inset 0 0 0 1.5px #a9cde6 }
+.who.c2 { background: #f1eefb; color: #4c1d95; box-shadow: inset 0 0 0 1.5px #c9bdf0 }
+.who.c3 { background: #fbecee; color: #881337; box-shadow: inset 0 0 0 1.5px #ebb7c0 }
+.who.c4 { background: #fbf4e0; color: #713f12; box-shadow: inset 0 0 0 1.5px #e6cf8c }
+.who.c5 { background: #f7fee7; color: #365314; box-shadow: inset 0 0 0 1.5px #c5e98a }
+.who.c6 { background: #ecfeff; color: #164e63; box-shadow: inset 0 0 0 1.5px #96e3ee }
+.who.c7 { background: #fff7ed; color: #7c2d12; box-shadow: inset 0 0 0 1.5px #f8c294 }
+.who.c8 { background: #fdf4ff; color: #701a75; box-shadow: inset 0 0 0 1.5px #ebb5f5 }
+.who.c9 { background: #f1f3f6; color: #334155; box-shadow: inset 0 0 0 1.5px #cdd4dd }
+
+/* ── ubiquitous language ── */
+.terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 }
+.term { padding: 12px 14px; border-radius: var(--r-sm); background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--divider) }
+.term dt { font-size: 15px; line-height: 21px; font-weight: 700 }
+.term dd { margin: 3px 0 0; color: var(--text-2); font-size: 14px; line-height: 21px }
+
+/* ── business decisions ── */
+.decisions { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none }
+.decisions li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 23px; color: var(--text-1) }
+
+/* ── assumptions, metrics and open questions ── */
+.notes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none }
+.notes li { position: relative; padding-left: 32px; font-size: 15px; line-height: 23px }
+.notes li::before { position: absolute; top: 1px; left: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 12px; font-weight: 800; border: 1.5px solid }
+.notes.assumptions li::before { content: '~'; background: var(--actor-bg); border-color: var(--actor-line); color: var(--actor-ink) }
+.notes.metrics li::before { content: '↗'; background: var(--query-bg); border-color: var(--query-line); color: var(--query-ink) }
+.notes.questions li::before { content: '?'; background: var(--external-bg); border-color: var(--external-line); color: var(--external-ink) }
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="eyebrow">Bounded context canvas</div>
+    <h1>Reminders</h1>
+    <p class="howto">The planned context that decides when a pet owner is reminded of a vaccination and which channel the reminder uses.</p>
+  </div>
+  <ul class="legend"><li><span class="sw command"></span>Command</li><li><span class="sw query"></span>Query</li><li><span class="sw event"></span>Event</li><li><span class="sw ctx"></span>Bounded context</li><li><span class="sw actor"></span>User</li><li><span class="sw external"></span>External system</li></ul>
+</header>
+<div class="board">
+<div class="world">
+<div class="bcc">
+<section class="cell cell--purpose" id="cell-purpose" data-drag>
+<header class="cell-head"><h2>Purpose</h2><p>Why the context exists</p></header>
+<p class="purpose-text">Make sure that pets get their vaccinations on time. The context reminds each owner before a vaccine is due, on a channel that the clinic pays for and that the owner can receive.</p>
+</section>
+<section class="cell cell--strategic" id="cell-strategic" data-drag>
+<header class="cell-head"><h2>Strategic classification</h2><p>How the context matters to the business</p></header>
+<div class="scales"><div class="scale"><span class="scale-label">Domain</span><div class="scale-options"><span class="pill">Core</span><span class="pill on">Supporting</span><span class="pill">Generic</span></div></div>
+<div class="scale"><span class="scale-label">Business model</span><div class="scale-options"><span class="pill on">Revenue</span><span class="pill on">Engagement</span><span class="pill">Compliance</span><span class="pill">Cost reduction</span></div></div>
+<div class="scale"><span class="scale-label">Evolution</span><div class="scale-options"><span class="pill">Genesis</span><span class="pill on">Custom built</span><span class="pill">Product</span><span class="pill">Commodity</span></div></div></div>
+</section>
+<section class="cell cell--roles" id="cell-roles" data-drag>
+<header class="cell-head"><h2>Domain roles</h2><p>The roles the context plays</p></header>
+<div class="roles"><div class="role"><b>Execution</b><span>Runs the daily job that finds the due vaccinations and sends the reminders.</span></div>
+<div class="role"><b>Engagement</b><span>Brings owners back to the clinic for the next vaccination.</span></div></div>
+</section>
+<section class="cell cell--inbound" id="cell-inbound" data-drag>
+<header class="cell-head"><h2>Inbound communication</h2><p>Who sends what into the context</p></header>
+<div class="flows"><div class="flow"><div class="who actor" id="who-1" data-drag><span class="kind">User</span><span class="who-name">Clinic admin</span></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="flow-msgs"><div class="msg command" id="msg-2" data-drag><span class="kind">Command</span><span class="name">Save<wbr>Reminder<wbr>Rule</span></div><div class="msg query" id="msg-3" data-drag><span class="kind">Query</span><span class="name">Get<wbr>Reminder<wbr>Rules</span></div></div></div>
+<div class="flow"><div class="who external" id="who-4" data-drag><span class="kind">External system</span><span class="who-name">Reception app</span></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="flow-msgs"><div class="msg query" id="msg-5" data-drag><span class="kind">Query</span><span class="name">Get<wbr>Required<wbr>Contact<wbr>Fields</span></div></div></div>
+<div class="flow"><div class="who c0" id="who-6" data-drag><span class="kind">Bounded context</span><span class="who-name">Booking</span></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="flow-msgs"><div class="msg event" id="msg-7" data-drag><span class="kind">Event</span><span class="name">Vaccination<wbr>Booked</span></div><div class="msg event" id="msg-8" data-drag><span class="kind">Event</span><span class="name">Appointment<wbr>Cancelled</span></div></div></div></div>
+</section>
+<section class="core" id="core" data-drag>
+<div class="core-badge">Reminders</div>
+<section class="cell cell--language" id="cell-language" data-drag>
+<header class="cell-head"><h2>Ubiquitous language</h2><p>Terms with a specific meaning inside the context</p></header>
+<dl class="terms"><div class="term" id="term-20" data-drag><dt>Reminder rule</dt><dd>How many days before the due date a reminder is sent for one vaccine, and on which channel.</dd></div>
+<div class="term" id="term-21" data-drag><dt>Due date</dt><dd>The day a vaccine stops protecting the pet. It comes from the last vaccination in <code>patients</code>.</dd></div>
+<div class="term" id="term-22" data-drag><dt>Channel</dt><dd>SMS, email or post. A rule can only pick a channel that the clinic pays for.</dd></div>
+<div class="term" id="term-23" data-drag><dt>Failed reminder</dt><dd>A reminder that couldn't be sent because the owner has no detail for its channel.</dd></div></dl>
+</section>
+<section class="cell cell--decisions" id="cell-decisions" data-drag>
+<header class="cell-head"><h2>Business decisions</h2><p>The rules and policies the context decides</p></header>
+<ol class="decisions"><li><span class="num soft">1</span><span>A reminder is sent the number of days before the due date that the rule of the vaccine sets.</span></li>
+<li><span class="num soft">2</span><span>No reminder is sent when a vaccination is already booked for that pet and that vaccine.</span></li>
+<li><span class="num soft">3</span><span>A rule can only use a channel that the clinic pays for.</span></li>
+<li><span class="num soft">4</span><span>When the owner has no detail for the channel, the reminder fails and shows on the reception worklist.</span></li></ol>
+</section>
+</section>
+<section class="cell cell--outbound" id="cell-outbound" data-drag>
+<header class="cell-head"><h2>Outbound communication</h2><p>What the context sends, and to whom</p></header>
+<div class="flows"><div class="flow out"><div class="flow-msgs"><div class="msg query" id="msg-9" data-drag><span class="kind">Query</span><span class="name">Get<wbr>Due<wbr>Vaccinations</span></div><div class="msg query" id="msg-10" data-drag><span class="kind">Query</span><span class="name">Get<wbr>Owner<wbr>Contact</span></div></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="who c1" id="who-11" data-drag><span class="kind">Bounded context</span><span class="who-name">Patients</span></div></div>
+<div class="flow out"><div class="flow-msgs"><div class="msg query" id="msg-12" data-drag><span class="kind">Query</span><span class="name">Get<wbr>Clinic<wbr>Channels</span></div></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="who c2" id="who-13" data-drag><span class="kind">Bounded context</span><span class="who-name">Clinics</span></div></div>
+<div class="flow out"><div class="flow-msgs"><div class="msg command" id="msg-14" data-drag><span class="kind">Command</span><span class="name">Send<wbr>Sms</span></div></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="who external" id="who-15" data-drag><span class="kind">External system</span><span class="who-name">SMS gateway</span></div></div>
+<div class="flow out"><div class="flow-msgs"><div class="msg query" id="msg-16" data-drag><span class="kind">Query</span><span class="name">Get<wbr>Booked<wbr>Vaccinations</span></div><div class="msg event" id="msg-17" data-drag><span class="kind">Event</span><span class="name">Reminder<wbr>Sent</span></div><div class="msg event" id="msg-18" data-drag><span class="kind">Event</span><span class="name">Reminder<wbr>Failed</span></div></div><svg class="flow-arrow" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6 H26"/><path d="M21 1.5 L27 6 L21 10.5"/></svg><div class="who c0" id="who-19" data-drag><span class="kind">Bounded context</span><span class="who-name">Booking</span></div></div></div>
+</section>
+<section class="cell cell--assumptions" id="cell-assumptions" data-drag>
+<header class="cell-head"><h2>Assumptions</h2><p>What the design relies on without proof</p></header>
+<ul class="notes assumptions"><li>Owners read an SMS sooner than an email.</li>
+<li>Each clinic sets its own rules rather than using one rule for every clinic.</li></ul>
+</section>
+<section class="cell cell--metrics" id="cell-metrics" data-drag>
+<header class="cell-head"><h2>Verification metrics</h2><p>How we would know the context works</p></header>
+<ul class="notes metrics"><li>The share of vaccinations given within 14 days of their due date.</li>
+<li>The share of reminders that fail because a contact detail is missing.</li></ul>
+</section>
+<section class="cell cell--questions" id="cell-questions" data-drag>
+<header class="cell-head"><h2>Open questions</h2><p>What is still to be decided</p></header>
+<ul class="notes questions"><li>Is a second reminder sent when no vaccination is booked a week after the first one?</li>
+<li>Which context owns the text of a reminder message?</li></ul>
+</section>
+</div>
+</div>
+</div>
+
+<div class="toolbar" role="toolbar" aria-label="Zoom">
+  <button type="button" data-act="out" aria-label="Zoom out">−</button>
+  <span class="zoom">100%</span>
+  <button type="button" data-act="in" aria-label="Zoom in">+</button>
+  <span class="sep"></span>
+  <button type="button" data-act="fit">Fit</button>
+  <button type="button" data-act="reset">Reset layout</button>
+</div>
+<div class="hint"><b>Drag</b> the background to pan · <b>scroll</b> to zoom · <b>drag</b> a card to move it</div>
+<script>
+
+// Pan, zoom and drag. Drag the background to pan, scroll or pinch to zoom, and drag
+// any element with a data-drag attribute to move it. Moved elements keep their place in
+// localStorage until "Reset layout". A move dispatches "board:change" on the world.
+{
+  // In a frame, the board is a preview on another page: board.css hides the controls and the diagram fills the frame.
+  const preview = self !== top
+  if (preview) document.documentElement.classList.add('preview')
+  const board = document.querySelector('.board')
+  const world = board.querySelector('.world')
+  const topbar = document.querySelector('.topbar')
+  const zoomLabel = document.querySelector('.toolbar .zoom')
+  const store = 'board:' + location.pathname
+  const view = { x: 0, y: 0, k: 1 }
+  const MIN = 0.2
+  const MAX = 3
+
+  const apply = () => {
+    world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
+    world.dataset.k = view.k
+    board.style.backgroundSize = `${24 * view.k}px ${24 * view.k}px`
+    board.style.backgroundPosition = `${view.x}px ${view.y}px`
+    if (zoomLabel) zoomLabel.textContent = Math.round(view.k * 100) + '%'
+  }
+  const zoomAt = (k, px, py) => {
+    const next = Math.min(MAX, Math.max(MIN, k))
+    view.x = px - ((px - view.x) * next) / view.k
+    view.y = py - ((py - view.y) * next) / view.k
+    view.k = next
+    apply()
+  }
+  // A preview fits the cards, rather than the whole world, so that it has no empty band around the diagram.
+  const bounds = () => {
+    if (!preview) return [0, 0, world.offsetWidth, world.offsetHeight]
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const el of world.children) {
+      if (el.tagName === 'svg') continue
+      const x = el.offsetLeft + Number(el.dataset.dx || 0)
+      const y = el.offsetTop + Number(el.dataset.dy || 0)
+      ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + el.offsetWidth), Math.max(y1, y + el.offsetHeight)]
+    }
+    return [x0, y0, x1, y1]
+  }
+  const fit = () => {
+    const [x0, y0, x1, y1] = bounds()
+    const w = x1 - x0
+    const h = y1 - y0
+    // The page that holds the preview sets the height of the frame from the shape of the diagram.
+    if (preview) parent.postMessage({ boardPreview: location.href, ratio: h / w }, '*')
+    const margin = preview ? 24 : 96
+    const k = Math.min((board.clientWidth - margin) / w, (board.clientHeight - margin) / h, 1)
+    view.k = Math.max(MIN, k)
+    view.x = (board.clientWidth - w * view.k) / 2 - x0 * view.k
+    view.y = Math.max(margin / 2, (board.clientHeight - h * view.k) / 2) - y0 * view.k
+    apply()
+  }
+
+  // ── element offsets ──
+  const saved = JSON.parse(localStorage.getItem(store) || '{}')
+  const offset = (el, dx, dy) => {
+    el.dataset.dx = dx
+    el.dataset.dy = dy
+    el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+  }
+  const changed = () => world.dispatchEvent(new CustomEvent('board:change'))
+  const save = () => {
+    const all = {}
+    for (const el of world.querySelectorAll('[data-drag][id]')) {
+      if (Number(el.dataset.dx) || Number(el.dataset.dy)) all[el.id] = [Number(el.dataset.dx), Number(el.dataset.dy)]
+    }
+    localStorage.setItem(store, JSON.stringify(all))
+  }
+
+  // Elements placed by their centre (data-cx, data-cy) are centred once their size is known.
+  for (const el of world.querySelectorAll('[data-cx]')) {
+    el.style.left = Number(el.dataset.cx) - el.offsetWidth / 2 + 'px'
+    el.style.top = Number(el.dataset.cy) - el.offsetHeight / 2 + 'px'
+  }
+  for (const [id, [dx, dy]] of Object.entries(saved)) {
+    const el = document.getElementById(id)
+    if (el) offset(el, dx, dy)
+  }
+
+  // ── pointer ──
+  let gesture = null
+  board.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    const el = e.target.closest('[data-drag]')
+    gesture = el
+      ? { kind: 'drag', el, x: e.clientX, y: e.clientY, dx: Number(el.dataset.dx || 0), dy: Number(el.dataset.dy || 0), moved: false }
+      : { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+    board.setPointerCapture(e.pointerId)
+    if (!el) board.classList.add('panning')
+  })
+  board.addEventListener('pointermove', (e) => {
+    if (!gesture) return
+    const mx = e.clientX - gesture.x
+    const my = e.clientY - gesture.y
+    if (gesture.kind === 'pan') {
+      view.x = gesture.vx + mx
+      view.y = gesture.vy + my
+      apply()
+      return
+    }
+    if (!gesture.moved && Math.hypot(mx, my) < 3) return
+    gesture.moved = true
+    gesture.el.classList.add('dragging')
+    offset(gesture.el, gesture.dx + mx / view.k, gesture.dy + my / view.k)
+    changed()
+  })
+  const end = () => {
+    if (gesture?.kind === 'drag') {
+      gesture.el.classList.remove('dragging')
+      if (gesture.moved) save()
+    }
+    gesture = null
+    board.classList.remove('panning')
+  }
+  board.addEventListener('pointerup', end)
+  board.addEventListener('pointercancel', end)
+
+  board.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      const r = board.getBoundingClientRect()
+      // The wheel always zooms. A notch is capped so that it doesn't jump, while a pinch zooms smoothly.
+      const d = Math.max(-60, Math.min(60, e.deltaY))
+      zoomAt(view.k * Math.exp(-d * 0.004), e.clientX - r.left, e.clientY - r.top)
+    },
+    { passive: false },
+  )
+
+  // ── toolbar and keys ──
+  const centre = () => [board.clientWidth / 2, board.clientHeight / 2]
+  const actions = {
+    in: () => zoomAt(view.k * 1.2, ...centre()),
+    out: () => zoomAt(view.k / 1.2, ...centre()),
+    fit,
+    reset: () => {
+      localStorage.removeItem(store)
+      for (const el of world.querySelectorAll('[data-drag]')) offset(el, 0, 0)
+      changed()
+      fit()
+    },
+  }
+  document.querySelector('.toolbar')?.addEventListener('click', (e) => actions[e.target.closest('button')?.dataset.act]?.())
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea')) return
+    if (e.key === '+' || e.key === '=') actions.in()
+    if (e.key === '-') actions.out()
+    if (e.key === '0' || e.key === 'f') actions.fit()
+  })
+
+  // The board and any side panel start under the top bar, whose height depends on its text.
+  const place = () => document.documentElement.style.setProperty('--top', (topbar?.offsetHeight ?? 0) + 'px')
+  window.addEventListener('resize', place)
+  if (preview) window.addEventListener('resize', fit)
+  place()
+  fit()
+  changed()
+}
+
+</script>
+</body>
+</html>
