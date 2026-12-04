@@ -72,6 +72,9 @@ interface ExportedBrowserPage {
   readonly title: string
   readonly data: unknown
   readonly bundle: BrowserPageBundle
+  // The page that the export opens. An export of one page only carries that page, so the page
+  // leaves out the parts of the page that belong to the scratch pad.
+  readonly openingPage: string | undefined
 }
 
 // The text of a script element or a style element ends at the first "</script" or "</style".
@@ -89,11 +92,15 @@ function inStyleElement(stylesheet: string): string {
 
 export function exportedBrowserPageHtml(exported: ExportedBrowserPage): string {
   const json = browserPageJson(exported.data).replaceAll('<', String.raw`\u003c`)
+  const openingPage =
+    exported.openingPage === undefined
+      ? ''
+      : ` data-opening-page="${escaped(exported.openingPage)}"`
   return htmlDocument(
     exported.title,
     [
       `<div id="scratch-pad-page" data-scratch-pad="${escaped(exported.padName)}"></div>`,
-      `<script type="application/json" id="scratch-pad-export">${json}</script>`,
+      `<script type="application/json" id="scratch-pad-export"${openingPage}>${json}</script>`,
       `<script type="module">${inScriptElement(exported.bundle.script)}</script>`,
     ].join('\n'),
     [`<style>${inStyleElement(exported.bundle.stylesheet)}</style>`],

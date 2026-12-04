@@ -646,7 +646,16 @@ $ scratch-pad export --pad 2026-11-21-invoice-export
 exported 3 pages and 4 threads to /Users/nick/scratchpads/2026-11-21-invoice-export/export.html
 ```
 
-Pass `--out <file>` to write the file somewhere else.
+Pass `--page <page>` to export one page rather than the whole scratch pad. The file keeps the sidebar and the mini map of the page. It leaves out the comments on the page and the links to tasks. The views of the pad are out too.
+
+```text
+$ scratch-pad export --pad 2026-11-21-invoice-export --page 1.1-retry-limit.md
+exported 1 page to /Users/nick/scratchpads/2026-11-21-invoice-export/1.1-retry-limit.html
+```
+
+Pass `--format markdown` to write the Markdown of that page instead. The file is the page's file, unchanged, so a reader can paste it anywhere.
+
+Pass `--out <file>` to write either file somewhere else.
 
 ## Leave the server running when you finish
 

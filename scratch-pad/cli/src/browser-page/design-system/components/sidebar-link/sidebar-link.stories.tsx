@@ -26,6 +26,8 @@ export const Other: Story = {}
 
 export const Current: Story = { args: { current: true } }
 
+export const WithoutLink: Story = { args: { href: undefined } }
+
 export const NewPage: Story = { args: { mark: 'new' } }
 
 export const ChangedPage: Story = { args: { current: true, mark: 'changed' } }

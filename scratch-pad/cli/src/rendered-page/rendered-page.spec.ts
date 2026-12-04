@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pageHeadings, renderLinks } from './rendered-page'
+import { pageHeadings, renderLinks, renderPage } from './rendered-page'
 import { invoiceHtml, renderedInvoicePage } from './rendered-page-fixtures'
 
 describe('renderPage', () => {
@@ -31,6 +31,28 @@ describe('renderPage', () => {
         '',
       ].join('\n'),
     )
+  })
+
+  it('leaves the decisions out of the HTML and out of the list of decisions when the page is exported on its own', () => {
+    const page = renderPage({
+      page: 'pages/invoice-template.md',
+      markdown: [
+        '# Invoice template',
+        '',
+        '## Will the export retry?',
+        '',
+        ':::decision d-1',
+        'proposal: Retry 8 times.',
+        'alternative: Retry 5 times.',
+        'pick: proposal',
+        ':::',
+      ].join('\n'),
+      readCustomFile: () => undefined,
+      withDecisions: false,
+    })
+
+    expect(page.html).not.toContain('data-decision')
+    expect(page.decisions).toStrictEqual([])
   })
 
   it('stamps a table with its lines when the page has a table', () => {

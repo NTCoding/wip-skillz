@@ -171,13 +171,16 @@ function padData(folder: ScratchPadFolder): PadData {
   }
 }
 
+// An export of one page leaves the decisions out, because they belong to the scratch pad rather
+// than to the page.
 export function viewPage(
   folder: ScratchPadFolder,
   requested: string,
   imageAddressOf: PageImageAddress = (file) => imageAddress(folder.name, file),
+  decisions: 'shown' | 'left-out' = 'shown',
 ): ViewedPage {
   const page = findPage(folder.pages(), requested, folder.name)
-  return pageView(folder, page, padData(folder), imageAddressOf)
+  return pageView(folder, page, padData(folder), imageAddressOf, decisions === 'shown')
 }
 
 // The view of every page from one read of pad.db, for a command that renders the whole scratch pad
@@ -185,9 +188,12 @@ export function viewPages(
   folder: ScratchPadFolder,
   requested: readonly string[],
   imageAddressOf: PageImageAddress,
+  decisions: 'shown' | 'left-out' = 'shown',
 ): ViewedPage[] {
   const data = padData(folder)
-  return requested.map((page) => pageView(folder, page, data, imageAddressOf))
+  return requested.map((page) =>
+    pageView(folder, page, data, imageAddressOf, decisions === 'shown'),
+  )
 }
 
 function pageView(
@@ -195,8 +201,9 @@ function pageView(
   page: string,
   data: PadData,
   imageAddressOf?: PageImageAddress,
+  withDecisions = true,
 ): ViewedPage {
-  const rendered = renderedPage(folder, page, data.ready, imageAddressOf)
+  const rendered = renderedPage(folder, page, data.ready, imageAddressOf, withDecisions)
   return {
     page,
     title: pageTitle(folder.readPageLines(page)),
@@ -442,6 +449,7 @@ function renderedPage(
   page: string,
   ready: ReadonlySet<string>,
   imageAddressOf?: PageImageAddress,
+  withDecisions = true,
 ): RenderedPage {
   return renderPage({
     page,
@@ -449,5 +457,6 @@ function renderedPage(
     readCustomFile: (file) => folder.readCustomFile(file),
     imageAddress: imageAddressOf,
     readyDecisionPages: ready,
+    withDecisions,
   })
 }

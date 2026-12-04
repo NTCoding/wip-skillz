@@ -201,6 +201,12 @@ describe('exportedAddresses', () => {
     })
   })
 
+  it('returns the page that a single page export opens when it is opened without a hash', () => {
+    expect(
+      exportedAddresses('pad', 'invoice-template.md').routeOf({ pathname: exportPath, hash: '' }),
+    ).toStrictEqual({ kind: 'page', pad: 'pad', file: 'invoice-template.md', section: undefined })
+  })
+
   it('returns the progress tracker and the log of decisions when the hash names them', () => {
     expect(addresses.routeOf({ pathname: exportPath, hash: '#/progress-tracker' })).toStrictEqual({
       kind: 'progress-tracker',

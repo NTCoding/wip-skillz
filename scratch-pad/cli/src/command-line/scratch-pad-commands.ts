@@ -1,7 +1,11 @@
 import { checkPages } from '../agent-commands/check-commands'
 import { readAgentInbox, scratchPadStatus } from '../agent-commands/inbox-commands'
 import { logDecisionFromChat } from '../agent-commands/decision-log-commands'
-import { exportScratchPad } from '../agent-commands/export-commands'
+import {
+  exportPage,
+  exportScratchPad,
+  PageNeededForMarkdownError,
+} from '../agent-commands/export-commands'
 import { listPages, outlinePage } from '../agent-commands/page-commands'
 import { setGoalOfScratchPad } from '../agent-commands/progress-tracker-commands'
 import { createPage, makeDecisionPageReady } from '../agent-commands/decision-page-commands'
@@ -23,6 +27,7 @@ import { linksOf, pad, type CommandInput, type ScratchPadCommand } from './comma
 import {
   FollowWithTimeoutError,
   inboxTypes,
+  exportFormatOf,
   milliseconds,
   portNumber,
   requiredOption,
@@ -334,12 +339,28 @@ export const scratchPadCommands: ReadonlyMap<string, ScratchPadCommand> = new Ma
   [
     'export',
     {
-      usage: 'export [--out <file>]',
+      usage: 'export [--page <page>] [--format <html|markdown>] [--out <file>]',
       summary:
-        'write one HTML file of the scratch pad that opens without the server (default: export.html in the scratch pad)',
-      options: ['pad', 'out'],
-      run: (input: CommandInput) =>
-        exportScratchPad(input.folder(), { out: input.options.out, bundle: browserPageBundle }),
+        'write one HTML file of the scratch pad, or of one page, that opens without the server (--format markdown writes the Markdown of a page; default: export.html or <page>.html in the scratch pad)',
+      options: ['pad', 'page', 'format', 'out'],
+      run: (input: CommandInput) => {
+        const format = exportFormatOf(input.options.format)
+        if (input.options.page === undefined) {
+          if (format === 'markdown') {
+            throw new PageNeededForMarkdownError(input.usage)
+          }
+          return exportScratchPad(input.folder(), {
+            out: input.options.out,
+            bundle: browserPageBundle,
+          })
+        }
+        return exportPage(input.folder(), {
+          page: input.options.page,
+          format,
+          out: input.options.out,
+          bundle: browserPageBundle,
+        })
+      },
     },
   ],
 ])

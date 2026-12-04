@@ -20,13 +20,23 @@ interface Shortcuts {
 
 const shortcutsContext = createContext<Shortcuts | undefined>(undefined)
 
+interface ShortcutsProviderProps {
+  readonly children: ReactNode
+  // An export of one page doesn't answer any key, because a reader of the file doesn't know the
+  // keys of the scratch pad.
+  readonly enabled?: boolean | undefined
+}
+
 // The page has one listener for every key. Each part of the page registers the action that it
 // owns, which means that a key runs the same function as the button beside it.
-export function ShortcutsProvider({ children }: { readonly children: ReactNode }) {
+export function ShortcutsProvider({ enabled = true, children }: ShortcutsProviderProps) {
   const [handlers] = useState(() => new Map<ShortcutAction, () => void>())
   const [available, setAvailable] = useState<ReadonlySet<ShortcutAction>>(new Set())
   const register = useCallback(
     (action: ShortcutAction, handler: () => void): (() => void) => {
+      if (!enabled) {
+        return () => undefined
+      }
       handlers.set(action, handler)
       setAvailable((current) => new Set([...current, action]))
       return () => {
@@ -38,7 +48,7 @@ export function ShortcutsProvider({ children }: { readonly children: ReactNode }
         })
       }
     },
-    [handlers],
+    [enabled, handlers],
   )
   useEffect(() => {
     const runOnShortcut = (event: KeyboardEvent): void => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  type CommandOptions,
   InvalidImprovementNumberError,
   InvalidPortError,
   InvalidSecondsError,
@@ -11,7 +12,9 @@ import {
   RepeatedOptionError,
   SubtaskOfSubtaskError,
   UnknownItemTypeError,
+  UnknownExportFormatError,
   UnknownOptionError,
+  exportFormatOf,
   improvementNumber,
   inboxTypes,
   milliseconds,
@@ -30,28 +33,32 @@ const noText = () => false
 const textAfterReplyId = (wordsBefore: readonly string[]) => wordsBefore.join(' ') === 'reply c-1'
 const textAfterDecide = (wordsBefore: readonly string[]) => wordsBefore.join(' ') === 'decide'
 
+const noOptions: CommandOptions = {
+  pad: undefined,
+  type: undefined,
+  until: undefined,
+  all: false,
+  port: undefined,
+  quiet: undefined,
+  timeout: undefined,
+  follow: false,
+  out: undefined,
+  page: undefined,
+  format: undefined,
+  before: undefined,
+  after: undefined,
+  do: undefined,
+  why: undefined,
+  alt: undefined,
+}
+
 describe('parseCommandWords', () => {
   it('separates the words from the options', () => {
     expect(
       parseCommandWords(['inbox', '--pad', 'export', '--type', 'grammar', '--all'], noText),
     ).toStrictEqual({
       words: ['inbox'],
-      options: {
-        pad: 'export',
-        type: 'grammar',
-        until: undefined,
-        all: true,
-        port: undefined,
-        quiet: undefined,
-        timeout: undefined,
-        follow: false,
-        out: undefined,
-        before: undefined,
-        after: undefined,
-        do: undefined,
-        why: undefined,
-        alt: undefined,
-      },
+      options: { ...noOptions, pad: 'export', type: 'grammar', all: true },
       givenOptions: ['pad', 'type', 'all'],
       help: false,
     })
@@ -60,22 +67,7 @@ describe('parseCommandWords', () => {
   it('returns no options when none are given', () => {
     expect(parseCommandWords(['reply', 'c-1', 'Done', 'now'], noText)).toStrictEqual({
       words: ['reply', 'c-1', 'Done', 'now'],
-      options: {
-        pad: undefined,
-        type: undefined,
-        until: undefined,
-        all: false,
-        port: undefined,
-        quiet: undefined,
-        timeout: undefined,
-        follow: false,
-        out: undefined,
-        before: undefined,
-        after: undefined,
-        do: undefined,
-        why: undefined,
-        alt: undefined,
-      },
+      options: noOptions,
       givenOptions: [],
       help: false,
     })
@@ -103,22 +95,7 @@ describe('parseCommandWords', () => {
       parseCommandWords(['reply', 'c-1', 'Run it with', '--help', '--all'], textAfterReplyId),
     ).toStrictEqual({
       words: ['reply', 'c-1', 'Run it with', '--help', '--all'],
-      options: {
-        pad: undefined,
-        type: undefined,
-        until: undefined,
-        all: false,
-        port: undefined,
-        quiet: undefined,
-        timeout: undefined,
-        follow: false,
-        out: undefined,
-        before: undefined,
-        after: undefined,
-        do: undefined,
-        why: undefined,
-        alt: undefined,
-      },
+      options: noOptions,
       givenOptions: [],
       help: false,
     })
@@ -129,22 +106,7 @@ describe('parseCommandWords', () => {
       parseCommandWords(['reply', 'c-1', '--help', 'prints', 'the', 'usage'], textAfterReplyId),
     ).toStrictEqual({
       words: ['reply', 'c-1', '--help', 'prints', 'the', 'usage'],
-      options: {
-        pad: undefined,
-        type: undefined,
-        until: undefined,
-        all: false,
-        port: undefined,
-        quiet: undefined,
-        timeout: undefined,
-        follow: false,
-        out: undefined,
-        before: undefined,
-        after: undefined,
-        do: undefined,
-        why: undefined,
-        alt: undefined,
-      },
+      options: noOptions,
       givenOptions: [],
       help: false,
     })
@@ -163,22 +125,7 @@ describe('parseCommandWords', () => {
       parseCommandWords(['reply', '--pad', 'export', 'c-1', 'Done'], textAfterReplyId),
     ).toStrictEqual({
       words: ['reply', 'c-1', 'Done'],
-      options: {
-        pad: 'export',
-        type: undefined,
-        until: undefined,
-        all: false,
-        port: undefined,
-        quiet: undefined,
-        timeout: undefined,
-        follow: false,
-        out: undefined,
-        before: undefined,
-        after: undefined,
-        do: undefined,
-        why: undefined,
-        alt: undefined,
-      },
+      options: { ...noOptions, pad: 'export' },
       givenOptions: ['pad'],
       help: false,
     })
@@ -399,6 +346,23 @@ describe('inboxTypes', () => {
     expect(() => inboxTypes('grammar,typo')).toThrow(UnknownItemTypeError)
     expect(() => inboxTypes('grammar,typo')).toThrow(
       '"typo" isn\'t a type. The types are: comment, decision, grammar, improvement',
+    )
+  })
+})
+
+describe('exportFormatOf', () => {
+  it('returns html when no format is given', () => {
+    expect(exportFormatOf(undefined)).toBe('html')
+  })
+
+  it.each(['html', 'markdown'])('returns the format when the format is %s', (text) => {
+    expect(exportFormatOf(text)).toBe(text)
+  })
+
+  it('throws UnknownExportFormatError that lists the formats when the format is unknown', () => {
+    expect(() => exportFormatOf('pdf')).toThrow(UnknownExportFormatError)
+    expect(() => exportFormatOf('pdf')).toThrow(
+      '"pdf" isn\'t a format. The formats are: html, markdown.',
     )
   })
 })
