@@ -43,7 +43,7 @@ The Stylelint rule `tokens/value-from-token` checks each declaration outside `to
 | Border  | `border`, `outline`, `outline-offset`, the underline | `1px solid var(--line)`, `4px`   | `0`, `none`                    |
 | Any     | a custom property like `--gutter`                    | `4px`                            | `calc(var(--space-md) * 2)`    |
 
-The rule recognises every colour format that's defined in CSS Color 4 and 5. The rule also checks the fallback in `var()`, which is why `var(--gap, 12px)` is rejected.
+The rule recognises every colour format that's defined in CSS Colour 4 and 5. The rule also checks the fallback in `var()`, which is why `var(--gap, 12px)` is rejected.
 
 ## How the rules are checked
 
@@ -60,7 +60,7 @@ The rule recognises every colour format that's defined in CSS Color 4 and 5. The
 
 `no-restricted-imports` and `react/forbid-dom-props` make sure that a feature only uses the public components.
 
-The custom lint rules `tokens/value-from-token` and `tokens/no-colour-in-string` are in `.token-lint/` at the root of the project. The rules in that folder need 100% test coverage, like the code in `src`.
+The custom lint rules `tokens/value-from-token` and `tokens/no-colour-in-string` are in `.token-lint/` at the root of the project. The rules in that folder need 100 per cent test coverage, like the code in `src`.
 
 Run `pnpm build` after every change to `src`, because the skill runs the built tool in `dist/scratch-pad`. The last step of `pnpm verify` will fail if `dist/scratch-pad` isn't the bundle of the current source.
 
@@ -68,7 +68,7 @@ Run `pnpm build` after every change to `src`, because the skill runs the built t
 
 In a window that's narrower than 900px, an open sidebar would squeeze the text too much. So these 2 things change below 900px:
 
-- In a narrow window, the sidebar has a separate state that is never saved so the choice that Nick saved in a wide window doesn't change. The sidebar will be collapsed whenever the page opens and after every navigation. It will be collapsed every time the window crosses 900px too. The code for this state is in `sidebar-state.ts`.
+- In a narrow window, the sidebar has a separate state that's never saved so the choice that Nick saved in a wide window doesn't change. The sidebar will be collapsed whenever the page opens and after every navigation. It will be collapsed every time the window crosses 900px too. The code for this state is in `sidebar-state.ts`.
 - An open sidebar is shown on top of the page rather than beside the page. The page behind the sidebar is faded. If Nick clicks the faded page, the sidebar will collapse.
 
 `narrowAppFrameQuery` in `app-frame.tsx` is `(width < 900px)`. The same width is written out in `app-frame.css`, because a media query can't read a custom property. `app-frame.spec.tsx` will fail if the 2 widths differ.
@@ -355,7 +355,7 @@ Every heading of level 2, 3 or 4 collapses the blocks below it, up to the next h
 
 The bar of a heading that asks a decision has a dot: a filled dot is a decision that waits for Nick, and an outlined dot is a decision that waits for the agent or that Nick has decided. The card of the outline names the state under the question, because a dot alone doesn't say which state the decision is in.
 
-Each bar is a link to its section, with a box that is taller and wider than the bar so that Nick can hit it. The link is inside the `aria-hidden` list of bars, so it's out of the tab order and a screen reader gets the links of the card instead. The label of a decision in the card is a link to the decision too, because the label looks like the way in when Nick scans the card for a decision.
+Each bar is a link to its section, with a box that's taller and wider than the bar so that Nick can hit it. The link is inside the `aria-hidden` list of bars, so it's out of the tab order and a screen reader gets the links of the card instead. The label of a decision in the card is a link to the decision too, because the label looks like the way in when Nick scans the card for a decision.
 
 The card opens beside the bars rather than over them, so a bar stays clickable while the card is open. The row of the button above the bars is `pointer-events: none` like the map around it, because the map only takes a click on one of its bars and on the button.
 
@@ -398,6 +398,14 @@ The row of an assigned task has a speech bubble, which opens the thread for the 
 The new pages and the pages with changed sections are collapsed under "Updates to pages", below them. When Nick opens the updates, the focus will stay on their button. The count on the Inbox button only includes the items under "Needs your answer". If there are only updates to pages, the button will show a red dot without a number.
 
 The export doesn't contain any read marks, because a reader can't mark anything as read in the file. The sidebar of the export doesn't link to the Inbox / Outbox view either.
+
+## How the progress tracker hides the tasks that are done
+
+The progress tracker shows every task when Nick opens it. Two pills above the list, which are the `FilterPills` of the Inbox / Outbox page, let him show only the tasks that aren't done yet. Each pill counts tasks rather than rows, because a subtask is part of its task. The choice isn't saved, because a filter that's still on the next time he looks would hide work without him asking for it.
+
+`tracker-filter.ts` keeps or drops each row. A task with subtasks takes its state from its subtasks, so the filter drops a done task together with its done subtasks. It drops the done subtasks of a task that's still in progress too, because the filter would otherwise show rows that it promises to hide. A row keeps its number whatever the filter hides, so task 2 doesn't become task 1 in the commands.
+
+A link to a row keeps that row on the page whatever the filter is, so `progress-tracker#t-1` still opens the row of a task that's done. The sections below the list follow the rows that are left. Nothing is renumbered.
 
 ## How the search works
 

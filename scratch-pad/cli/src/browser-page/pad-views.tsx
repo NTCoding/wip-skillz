@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   type Improvements,
   type ProgressTracker,
@@ -7,11 +7,13 @@ import {
 } from './api-responses'
 import { fileOfPage, improvementAnchor } from './browser-route'
 import {
+  FilterPills,
   ImprovementList,
   Notice,
   ReadingColumn,
   TaskList,
   TaskSection,
+  type FilterPill,
   type ImprovementRow,
   type SubtaskRow,
 } from './design-system/design-system'
@@ -20,6 +22,13 @@ import { pageElements } from './page-block-elements'
 import { parsedPageBody, type PageElementContext } from './page-elements'
 import { type PageActions } from './page-with-threads'
 import { rowThreadOf } from './task-threads'
+import {
+  filteredTracker,
+  taskCount,
+  trackerFilterLabels,
+  trackerFilters,
+  type TrackerFilter,
+} from './tracker-filter'
 
 export function LoadingView({ loaded }: { readonly loaded: LoadedValue<unknown> }) {
   return (
@@ -189,11 +198,26 @@ function waitingLine(tracker: ProgressTracker): string | undefined {
     : `The agent is waiting for ${waiting}: ${item.title}.`
 }
 
+// The pills of the filter, with the number of tasks that each one shows
+function filterPills(tracker: ProgressTracker): readonly FilterPill<TrackerFilter>[] {
+  return trackerFilters.map((value) => ({
+    value,
+    label: trackerFilterLabels[value],
+    count: taskCount(tracker, value),
+  }))
+}
+
+// The tracker shows every task at first. Nick hides the tasks that are done with the filter, which
+// hides the sections of those tasks below the list too. The row that a link points to is shown
+// whatever the filter is, so a link to a task that is done still opens its row.
 export function ProgressTrackerView(props: ProgressTrackerViewProps) {
   const { tracker, context } = props
+  const [filter, setFilter] = useState<TrackerFilter>('all')
   const waiting = waitingLine(tracker)
+  const pointed = pointedTask(tracker, props.openSection)
+  const shown = filteredTracker(tracker, filter, pointed)
   const rowContext = { context, threads: props.threads, actions: props.actions }
-  const rows = tracker.tasks.map((task) => ({
+  const rows = shown.tasks.map((task) => ({
     ...rowOf(task, hasSection(task), rowContext),
     subtasks: task.subtasks.map((subtask) =>
       rowOf(subtask, subtask.html !== undefined, rowContext),
@@ -209,14 +233,26 @@ export function ProgressTrackerView(props: ProgressTrackerViewProps) {
       {tracker.tasks.length === 0 ? (
         <Notice tone="info">There aren’t any tasks yet.</Notice>
       ) : (
-        <TaskList
-          tasks={rows}
-          onNavigate={context.onNavigate}
-          openTask={pointedTask(tracker, props.openSection)}
-          openRequest={props.navigations}
-        />
+        <>
+          <FilterPills
+            label="Show"
+            pills={filterPills(tracker)}
+            selected={filter}
+            onSelect={setFilter}
+          />
+          {shown.tasks.length === 0 ? (
+            <Notice tone="info">Every task is done.</Notice>
+          ) : (
+            <TaskList
+              tasks={rows}
+              onNavigate={context.onNavigate}
+              openTask={pointed}
+              openRequest={props.navigations}
+            />
+          )}
+        </>
       )}
-      <TaskSections {...props} />
+      <TaskSections {...props} tracker={shown} />
     </ReadingColumn>
   )
 }
