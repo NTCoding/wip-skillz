@@ -178,12 +178,6 @@ export class ScratchPadFolder {
     return this.readPage(page).lines
   }
 
-  // Writes the whole text of a page that already exists. The agent owns the text of a page, so only
-  // a command that the agent runs changes it, like image extract.
-  writePageText(page: string, text: string): void {
-    writeFileSync(join(this.path, fileOfPage(this.pageFiles(), page)), text)
-  }
-
   readCustomFile(file: string): string | undefined {
     const path = join(this.path, file)
     return isCustomHtmlPath(file) && existsSync(path) && this.isCustomFile(realpathSync(path))

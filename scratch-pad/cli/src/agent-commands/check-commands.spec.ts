@@ -125,7 +125,7 @@ describe('checkPages', () => {
     )
 
     expect(checkPages(folder, [], undefined).text.split('\n')[0]).toBe(
-      'pages/1-retry.md:3  the image is base64 inside the page, which makes every page of the scratch pad slow. Run "scratch-pad image extract" to move it to images/',
+      'pages/1-retry.md:3  the image is base64 inside the page, which makes every page of the scratch pad slow. Run "scratch-pad image add" with the file and write the line that it prints',
     )
   })
 

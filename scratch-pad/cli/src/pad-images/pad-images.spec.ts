@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  extensionOf,
   imageAddress,
   imageDataAddress,
   imageFileOf,
   imageReference,
   imagesOnPage,
-  inlineImages,
   InvalidImageNameError,
   takesType,
   UnknownImageError,
-  withImageFiles,
 } from './pad-images'
 
 const png = Buffer.from('89504e470d0a1a0a', 'hex')
@@ -80,22 +77,6 @@ describe('imageDataAddress', () => {
   })
 })
 
-describe('inlineImages', () => {
-  it('returns each image that is still base64 text inside the page', () => {
-    expect(
-      inlineImages(
-        ['![The board](data:image/png;base64,iVBORw0KGgo=)', '', '![A note](images/note.png)'].join(
-          '\n',
-        ),
-      ),
-    ).toStrictEqual([{ alt: 'The board', contentType: 'image/png', base64: 'iVBORw0KGgo=' }])
-  })
-
-  it('returns nothing for a page that has no base64 image', () => {
-    expect(inlineImages('![The board](images/board.png)')).toStrictEqual([])
-  })
-})
-
 describe('takesType', () => {
   it('takes a type of image that the folder has a name for', () => {
     expect(takesType('image/webp')).toBe(true)
@@ -103,47 +84,6 @@ describe('takesType', () => {
 
   it('doesn’t take an SVG or a type that isn’t an image', () => {
     expect([takesType('image/svg+xml'), takesType('text/plain')]).toStrictEqual([false, false])
-  })
-})
-
-describe('extensionOf', () => {
-  it('returns the extension of a content type, of a file name and of a word without either', () => {
-    expect(['image/png', 'board.webp', 'png'].map((text) => extensionOf(text))).toStrictEqual([
-      'png',
-      'webp',
-      'png',
-    ])
-  })
-})
-
-describe('withImageFiles', () => {
-  const markdown = [
-    '# Board',
-    '',
-    '![The board](data:image/png;base64,iVBORw0KGgo=)',
-    '',
-    '![A chart](data:image/svg+xml;base64,PHN2Zz4=)',
-  ].join('\n')
-
-  it('replaces the base64 text of an image that the folder takes with the reference of its file', () => {
-    const extracted = withImageFiles(markdown, () => 'images/board-1.png')
-
-    expect(extracted.markdown).toBe(
-      [
-        '# Board',
-        '',
-        '![The board](images/board-1.png)',
-        '',
-        '![A chart](data:image/svg+xml;base64,PHN2Zz4=)',
-      ].join('\n'),
-    )
-    expect(extracted.replaced).toStrictEqual([
-      { alt: 'The board', contentType: 'image/png', base64: 'iVBORw0KGgo=' },
-    ])
-  })
-
-  it('counts the images that the folder doesn’t take and leaves them in the page', () => {
-    expect(withImageFiles(markdown, () => 'images/board-1.png').left).toBe(1)
   })
 })
 

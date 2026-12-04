@@ -91,18 +91,3 @@ describe('ScratchPadFolder.imageNames', () => {
     expect(exportJobScratchPad(temporaryHome()).imageNames()).toStrictEqual([])
   })
 })
-
-describe('ScratchPadFolder.writePageText', () => {
-  it('replaces the whole text of a page that already exists', () => {
-    const folder = exportJobScratchPad(temporaryHome())
-
-    folder.writePageText('pages/index.md', '# Export job\n\nThe retry policy.\n')
-
-    expect(folder.readPageLines('pages/index.md')).toStrictEqual([
-      '# Export job',
-      '',
-      'The retry policy.',
-      '',
-    ])
-  })
-})

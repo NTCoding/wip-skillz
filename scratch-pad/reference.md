@@ -6,59 +6,64 @@ This file describes the details that aren't in [SKILL.md](SKILL.md), such as the
 
 Every command prints a few short lines. If a command fails, it will exit with a code that isn't zero. Before it exits, it will print a message to the error stream so that you know how to fix the problem.
 
-| Command                                            | What it does                                                                                                                                                                                                                                                               |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `new <topic>`                                      | Creates a scratch pad with an index page and a progress tracker                                                                                                                                                                                                            |
-| `start [--port <port>]`                            | Starts the server in the background and prints the address. It never starts a second server, but it restarts a server that's running another version.                                                                                                                      |
-| `stop`                                             | Stops the server, which is shared by every scratch pad. It doesn't take `--pad`.                                                                                                                                                                                           |
-| `serve [--port <port>]`                            | Runs the server in the foreground. `start` runs this command in the background.                                                                                                                                                                                            |
-| `status`                                           | Prints the current task and what's waiting for the agent and for Nick. It will also print the scratch pad's address if the server is running.                                                                                                                              |
-| `inbox [--type <types>]`                           | Prints the new items that are waiting for the agent. `--all` also prints the items that were printed before.                                                                                                                                                               |
-| `wait --until <id> [--follow]`                     | Waits until Nick has been quiet for 2 minutes and then prints the new items in the same way as `inbox`. `--until` is the id of the subtask or the decision that Nick has, and it is required. `--follow` keeps running and prints each new batch                           |
-| `show <id>`                                        | Prints one whole thread or decision                                                                                                                                                                                                                                        |
-| `reply <id> <text>`                                | Adds your reply to a thread, which then waits for Nick. It refuses the reply while the thread has a message of Nick that you haven't read, so run `show` first.                                                                                                            |
-| `done <id> <outcome>`                              | Closes a note or a decision with one line about what you changed                                                                                                                                                                                                           |
-| `page <parent> <file-name> [--type=decision]`      | Creates a blank sub page of the parent page. With `--type=decision` the page is written from the template of a decision page. It prints the path and the link. `decision` is the only type.                                                                                |
-| `ready <id>`                                       | Makes a draft decision page ready after the server has checked the template. Nick can then decide the decision.                                                                                                                                                            |
-| `reopen <id> <outcome>`                            | Opens a decision with changes requested again with one line about what you changed. The decision then waits for Nick.                                                                                                                                                      |
-| `pages`                                            | Lists the pages with their titles and their open threads, in the order of their numbers                                                                                                                                                                                    |
-| `outline <page>`                                   | Prints the headings of a page with their line numbers                                                                                                                                                                                                                      |
-| `check [page...]`                                  | Prints each problem in the given pages or in every page. A broken link is one example of a problem.                                                                                                                                                                        |
-| `image add <file> --alt <text>`                    | Copies an image from the disk into the `images` folder. It prints the Markdown line that shows the image on a page. `--alt` is the text that a reader sees when the image doesn't load.                                                                                    |
-| `image extract [page...]`                          | Moves each screenshot that's base64 text inside a page into the `images` folder. The page then links to the file.                                                                                                                                                          |
-| `goal <text>`                                      | Sets the progress tracker's goal                                                                                                                                                                                                                                           |
-| `tasks`                                            | Lists the tasks and the subtasks with their ids and their states                                                                                                                                                                                                           |
-| `task add <title>`                                 | Adds a task to the end of the progress tracker                                                                                                                                                                                                                             |
-| `task describe <number>`                           | Replaces the description of a task. It reads the Markdown description from standard input.                                                                                                                                                                                 |
-| `task assign <number> --do <text> --why <text>`    | Assigns a task without any subtasks to Nick. `--do` is what Nick has to do and `--why` is why you can't do the work yourself.                                                                                                                                              |
-| `task unassign <number>`                           | Removes the assignment to Nick from a task. Use it when you've split an assigned task into subtasks and none of them are Nick's.                                                                                                                                           |
-| `task show <number>`                               | Prints the state and the description of a task. When the task has subtasks, the command will list them too. When the task is assigned to Nick, the command will also print what he has to do and why. You can edit the description and write it back with `task describe`. |
-| `task start <number>`                              | Starts a task. A task with subtasks can't be started, because its state is worked out from the states of its subtasks.                                                                                                                                                     |
-| `task done <number>`                               | Finishes a task and starts the next task that's still to do and isn't assigned to Nick. A task with subtasks can't be finished, because its state is worked out from the states of its subtasks.                                                                           |
-| `task move <number> --before <number>`             | Moves a task and its subtasks before another task, then numbers every task again from the top. `--after <number>` moves the task after the other task instead.                                                                                                             |
-| `subtask add <task number> <title>`                | Adds a subtask after the last subtask of a task, like 2.1 under task 2. A subtask can't have subtasks.                                                                                                                                                                     |
-| `subtask describe <number>`                        | Replaces the description of a subtask, like 2.1. It reads the Markdown description from standard input.                                                                                                                                                                    |
-| `subtask assign <number> --do <text> --why <text>` | Assigns a subtask to Nick, like 2.1. `--do` is what Nick has to do and `--why` is why you can't do the work yourself.                                                                                                                                                      |
-| `subtask unassign <number>`                        | Removes the assignment to Nick from a subtask.                                                                                                                                                                                                                             |
-| `subtask show <number>`                            | Prints the state and the description of a subtask. When the subtask is assigned to Nick, the command will also print what he has to do and why. You can edit the description and write it back with `subtask describe`.                                                    |
-| `subtask start <number>`                           | Starts a subtask                                                                                                                                                                                                                                                           |
-| `subtask done <number>`                            | Finishes a subtask and starts the next subtask that's still to do in the same task. After the last subtask, it starts the next task that's still to do. Both commands skip the tasks and the subtasks that are assigned to Nick.                                           |
-| `subtask move <number> --before <number>`          | Moves a subtask before another subtask of the same task, then numbers the subtasks again. `--after <number>` moves the subtask after the other subtask instead.                                                                                                            |
-| `decide <text>`                                    | Adds a decision from the chat to the log of decisions                                                                                                                                                                                                                      |
-| `improve <title>`                                  | Logs an improvement to the harness, the skill, the tool or the UX. It reads the Markdown details from standard input.                                                                                                                                                      |
-| `improvement edit <number> <title>`                | Replaces the title and the details of an improvement. It reads the new Markdown details from standard input.                                                                                                                                                               |
-| `improvement delete <number>`                      | Deletes an improvement                                                                                                                                                                                                                                                     |
-| `export [--out <file>]`                            | Writes one HTML file that a reader can open without the server. The default file is `export.html` in the scratch pad.                                                                                                                                                      |
+| Command                                            | What it does                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new <topic>`                                      | Creates a scratch pad with an index page and a progress tracker                                                                                                                                                                                                                                    |
+| `start [--port <port>]`                            | Starts the server in the background and prints the address. It never starts a second server, but it restarts a server that's running another version.                                                                                                                                              |
+| `stop`                                             | Stops the server, which is shared by every scratch pad. It doesn't take `--pad`.                                                                                                                                                                                                                   |
+| `serve [--port <port>]`                            | Runs the server in the foreground. `start` runs this command in the background.                                                                                                                                                                                                                    |
+| `status`                                           | Prints the current task and what's waiting for the agent and for Nick. It will also print the scratch pad's address if the server is running.                                                                                                                                                      |
+| `inbox [--type <types>]`                           | Prints the new items that are waiting for the agent. `--all` also prints the items that were printed before.                                                                                                                                                                                       |
+| `wait --until <id> [--follow]`                     | Waits until Nick has been quiet for 2 minutes and then prints the new items in the same way as `inbox`. `--until` is the id of the subtask or the decision that Nick has. It is required. `--follow` keeps running and prints each new batch                                                       |
+| `show <id>`                                        | Prints one whole thread or decision                                                                                                                                                                                                                                                                |
+| `reply <id> <text>`                                | Adds your reply to a thread, which then waits for Nick. It refuses the reply while the thread has a message of Nick that you haven't read, so run `show` first.                                                                                                                                    |
+| `done <id> <outcome>`                              | Closes a note or a decision with one line about what you changed                                                                                                                                                                                                                                   |
+| `page <parent> <file-name> [--type=decision]`      | Creates a blank sub page of the parent page. With `--type=decision` the page is written from the template of a decision page. It prints the path and the link. `decision` is the only type.                                                                                                        |
+| `ready <id>`                                       | Makes a draft decision page ready after the server has checked the template. Nick can then decide the decision.                                                                                                                                                                                    |
+| `reopen <id> <outcome>`                            | Opens a decision with changes requested again with one line about what you changed. The decision then waits for Nick.                                                                                                                                                                              |
+| `pages`                                            | Lists the pages with their titles and their open threads, in the order of their numbers                                                                                                                                                                                                            |
+| `outline <page>`                                   | Prints the headings of a page with their line numbers                                                                                                                                                                                                                                              |
+| `check [page...]`                                  | Prints each problem in the given pages or in every page. A broken link is one example of a problem.                                                                                                                                                                                                |
+| `image add <file> --alt <text>`                    | Copies an image from the disk into the `images` folder. It prints the Markdown line that shows the image on a page. `--alt` is the text that a reader sees when the image doesn't load.                                                                                                            |
+| `goal <text>`                                      | Sets the progress tracker's goal                                                                                                                                                                                                                                                                   |
+| `tasks`                                            | Lists the tasks and the subtasks with their ids and their states                                                                                                                                                                                                                                   |
+| `task add <title>`                                 | Adds a task to the end of the progress tracker                                                                                                                                                                                                                                                     |
+| `task describe <number>`                           | Replaces the description of a task. It reads the Markdown description from standard input.                                                                                                                                                                                                         |
+| `task assign <number> --do <text> --why <text>`    | Assigns a task without any subtasks to Nick. `--do` is what Nick has to do and `--why` is why you can't do the work yourself.                                                                                                                                                                      |
+| `task unassign <number>`                           | Removes the assignment to Nick from a task. Use it when you've split an assigned task into subtasks and none of them are Nick's.                                                                                                                                                                   |
+| `task show <number>`                               | Prints the state and the description of a task. When the task has subtasks, the command will list them too. When the task is assigned to Nick, the command prints what he has to do. It prints why you can't do the work too. You can edit the description and write it back with `task describe`. |
+| `task start <number>`                              | Starts a task. A task with subtasks can't be started, because its state is worked out from the states of its subtasks.                                                                                                                                                                             |
+| `task done <number>`                               | Finishes a task and starts the next task that's still to do and isn't assigned to Nick. A task with subtasks can't be finished, because its state is worked out from the states of its subtasks.                                                                                                   |
+| `task move <number> --before <number>`             | Moves a task and its subtasks before another task, then numbers every task again from the top. `--after <number>` moves the task after the other task instead.                                                                                                                                     |
+| `subtask add <task number> <title>`                | Adds a subtask after the last subtask of a task, like 2.1 under task 2. A subtask can't have subtasks.                                                                                                                                                                                             |
+| `subtask describe <number>`                        | Replaces the description of a subtask, like 2.1. It reads the Markdown description from standard input.                                                                                                                                                                                            |
+| `subtask assign <number> --do <text> --why <text>` | Assigns a subtask to Nick, like 2.1. `--do` is what Nick has to do and `--why` is why you can't do the work yourself.                                                                                                                                                                              |
+| `subtask unassign <number>`                        | Removes the assignment to Nick from a subtask.                                                                                                                                                                                                                                                     |
+| `subtask show <number>`                            | Prints the state and the description of a subtask. When the subtask is assigned to Nick, the command prints what he has to do. It prints why you can't do the work too. You can edit the description and write it back with `subtask describe`.                                                    |
+| `subtask start <number>`                           | Starts a subtask                                                                                                                                                                                                                                                                                   |
+| `subtask done <number>`                            | Finishes a subtask and starts the next subtask that's still to do in the same task. After the last subtask, it starts the next task that's still to do. Both commands skip the tasks and the subtasks that are assigned to Nick.                                                                   |
+| `subtask move <number> --before <number>`          | Moves a subtask before another subtask of the same task, then numbers the subtasks again. `--after <number>` moves the subtask after the other subtask instead.                                                                                                                                    |
+| `decide <text>`                                    | Adds a decision from the chat to the log of decisions                                                                                                                                                                                                                                              |
+| `improve <title>`                                  | Logs an improvement to the harness, the skill, the tool or the UX. It reads the Markdown details from standard input.                                                                                                                                                                              |
+| `improvement edit <number> <title>`                | Replaces the title and the details of an improvement. It reads the new Markdown details from standard input.                                                                                                                                                                                       |
+| `improvement delete <number>`                      | Deletes an improvement                                                                                                                                                                                                                                                                             |
+| `export [--out <file>]`                            | Writes one HTML file that a reader can open without the server. The default file is `export.html` in the scratch pad.                                                                                                                                                                              |
 
-You can pass a page to a command with or without its number. So `1.1-retry-limit.md`, `retry-limit.md` and `retry-limit` are the same page for every command. But the tool's own output always shows the full file name, like `pages/1.1-retry-limit.md:3` for line 3 of that page.
+### A page in a command
 
-The types for `--type` are `comment`, `decision`, `grammar` and `improvement`. You can pass several of them with a comma between them. Without `--type`, `inbox` and `wait` print the comments and the decisions in full but only one line for the grammar notes and the improvement notes, because those notes are read by a subagent.
+You can pass a page to a command with or without its number. `1.1-retry-limit.md` and `retry-limit` are the same page for every command. `retry-limit.md` is the same page too. But the tool's own output always shows the path of the file, like `pages/1.1-retry-limit.md:3` for line 3 of that page.
+
+### The type of an item
+
+The types for `--type` are `comment`, `decision`, `grammar` or `improvement`. You can pass several of them with a comma between them. Without `--type`, `inbox` prints the full text of a comment or a decision. `wait` prints it in the same way. A grammar note or an improvement note gets one line, because a subagent reads those notes.
 
 `--all` prints an item again for as long as the item waits for you. A thread waits for you until you reply to it or close it with `done`, whereas a decision waits for you until you close it with `done`. A decision with changes requested waits for you until you run `reopen`.
 
+### The options of `wait`
+
 `wait` takes 4 more options:
 
-- `--until <id>` is the id of the subtask or the decision that Nick has, such as `t-5` or `d-3`. It is required. The id isn't looked up in the pad, so a wait that names an item that isn't there still waits.
+- `--until <id>` is the id of the subtask or the decision that Nick has, such as `t-5` or `d-3`. It is required. The id isn't looked up in the pad, so a wait for an item that isn't there still waits.
 - `--quiet <seconds>` changes how long Nick has to be quiet, which is 2 minutes by default.
 - `--timeout <seconds>` ends the wait after that many seconds, even if there aren't any new items.
 - `--follow` keeps `wait` running when the new items have been printed. The next batch is printed in the same way after Nick was quiet again. `wait --follow` only ends when somebody stops it. A stopped `wait --follow` doesn't print anything and exits with 0. Start it with the `Monitor` tool, which adds each batch to the conversation as a notification. `--follow` doesn't work with `--timeout`.
@@ -86,20 +91,20 @@ Check that `wait` is still running before you end your turn.
 
 When a command's output includes something that Nick can open in the browser, the command will also print the address of that thing. The address of a decision or a thread ends with its id after a `#`, like `http://127.0.0.1:4747/2026-11-21-invoice-export/how-the-job-runs.md#d-1`. This table lists where each command prints the links:
 
-| Command                                                                                              | Where the link is                                                                                              |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `status`                                                                                             | The scratch pad's address on the second line and a `link:` line to the progress tracker under the current task |
-| `inbox`, `wait` and `show`                                                                           | A `link:` line under the first line of an item                                                                 |
-| `reply`, `done` and `reopen`                                                                         | A `link:` line to the thread or the decision                                                                   |
-| `page`                                                                                               | A `link:` line to the decision on the new decision page                                                        |
-| `pages`                                                                                              | The address of each page at the end of its line                                                                |
-| `outline`                                                                                            | The address of each heading at the end of its line                                                             |
-| `new`                                                                                                | A `link:` line to the scratch pad                                                                              |
-| `goal`, `tasks` and the commands that add, start, finish or move a task or a subtask                 | A `link:` line to the progress tracker                                                                         |
-| `task describe`, `task assign`, `task show`, `subtask describe`, `subtask assign` and `subtask show` | A `link:` line to the task or the subtask on the progress tracker, like `progress-tracker#t-4`                 |
-| `decide`                                                                                             | A `link:` line to the log of decisions                                                                         |
-| `improve` and `improvement edit`                                                                     | A `link:` line to the improvement on the Improvements tab                                                      |
-| `improvement delete`                                                                                 | A `link:` line to the Improvements tab                                                                         |
+| Command                                                                                             | Where the link is                                                                                              |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `status`                                                                                            | The scratch pad's address on the second line and a `link:` line to the progress tracker under the current task |
+| Any of `inbox`, `wait` or `show`                                                                    | A `link:` line under the first line of an item                                                                 |
+| Any of `reply`, `done` or `reopen`                                                                  | A `link:` line to the thread or the decision                                                                   |
+| `page`                                                                                              | A `link:` line to the decision on the new decision page                                                        |
+| `pages`                                                                                             | The address of each page at the end of its line                                                                |
+| `outline`                                                                                           | The address of each heading at the end of its line                                                             |
+| `new`                                                                                               | A `link:` line to the scratch pad                                                                              |
+| `goal`, `tasks` and the commands that add, start, finish or move a task or a subtask                | A `link:` line to the progress tracker                                                                         |
+| `task describe`, `task assign`, `task show`, `subtask describe`, `subtask assign` or `subtask show` | A `link:` line to the task or the subtask on the progress tracker, like `progress-tracker#t-4`                 |
+| `decide`                                                                                            | A `link:` line to the log of decisions                                                                         |
+| `improve` and `improvement edit`                                                                    | A `link:` line to the improvement on the Improvements tab                                                      |
+| `improvement delete`                                                                                | A `link:` line to the Improvements tab                                                                         |
 
 An address only works while the server is running. If the server isn't running, the command will print this line instead of the links:
 
@@ -108,6 +113,8 @@ there aren't any links because the server isn't running (scratch-pad start --pad
 ```
 
 ### The output of each command
+
+#### The output of `status`
 
 If the server is running, `status` prints the scratch pad's address in the browser on its second line:
 
@@ -120,6 +127,8 @@ link: http://127.0.0.1:4747/2026-11-21-invoice-export/progress-tracker
 waiting for the agent: 1 comment, 1 decision, 1 grammar note
 waiting for Nick: nothing
 ```
+
+#### The output of `show`
 
 `show` prints every message in a thread with the time it was written:
 
@@ -134,6 +143,8 @@ $ scratch-pad show --pad 2026-11-21-invoice-export c-1
 Check that `wait` is still running before you end your turn.
 ```
 
+#### An item that's detached
+
 If the text that an item is attached to is deleted from the page, the item will be detached. For a detached item, the tool prints the line that the text was on rather than its block:
 
 ```text
@@ -143,6 +154,8 @@ If the text that an item is attached to is deleted from the page, the item will 
   Nick: Can a shop pick another time?
   block: (the selected text isn't in pages/1-how-the-job-runs.md any more)
 ```
+
+#### The output of `pages` and `outline`
 
 `pages` and `outline` help you to read one section rather than a whole page. In the output of `pages`, the first column is the number of each page. Here is what both commands print:
 
@@ -157,6 +170,8 @@ $ scratch-pad outline --pad 2026-11-21-invoice-export how-the-job-runs.md
 1  # How the job runs  http://127.0.0.1:4747/2026-11-21-invoice-export/how-the-job-runs.md#how-the-job-runs
 5  ## Will the export job retry 8 times?  http://127.0.0.1:4747/2026-11-21-invoice-export/how-the-job-runs.md#will-the-export-job-retry-8-times
 ```
+
+#### The output of `check`
 
 `check` prints one line for each problem:
 
@@ -173,7 +188,7 @@ pages/3-bad.md:11  decision d-4 doesn't have a context (write one on the context
 
 ## The folder of a scratch pad
 
-Every scratch pad is a folder in `~/scratchpads`. The name of the folder is `<yyyy-mm-dd>-<topic>`:
+Every scratch pad is a folder in `~/scratchpads`. The folder takes the form `<yyyy-mm-dd>-<topic>`:
 
 ```text
 ~/scratchpads/2026-11-21-invoice-export/
@@ -190,18 +205,20 @@ You write the files in the `pages` folder. You also write the files in the `cust
 
 ## The numbers of the pages
 
-The tool reads the order of the pages and the parent of each sub page from the numbers at the start of the file names. [Number the pages](SKILL.md#number-the-pages) in SKILL.md describes how you number the pages.
+The tool reads the order of the pages and the parent of each sub page from the numbers at the start of each filename. [Number the pages](SKILL.md#number-the-pages) in SKILL.md describes how you number the pages.
 
-Every list of pages follows the numbers. The tool compares 2 numbers part by part, which means that page 1.10 comes after page 1.2 and page 2 comes after page 1.9. The index page is always first. A page without a number comes after the numbered pages, in the order of the file names.
+Every list of pages follows the numbers. The tool compares 2 numbers part by part, which means that page 1.10 comes after page 1.2 and page 2 comes after page 1.9. The index page is always first. A page without a number comes after the numbered pages, in alphabetical order of the files.
 
-The id of a page is its file name without the number. The address of the page in the browser is built from that id. The threads and the decisions on the page are stored under that id too. That's why a new number doesn't change the address or the threads of a page.
+### The id of a page
 
-A page without a number has its whole file name as its id. The tool reads the digits before the first dash as a number so a file called `2026-plan.md` is page 2026 with the id `pages/plan.md`. If `pad.db` has a thread or a decision under the full file name of a page, the tool will move that thread or decision to the id of the page.
+The id of a page is its filename without the number. The address of the page in the browser is built from that id. The threads and the decisions on the page are stored under that id too. That's why a new number doesn't change the address or the threads of a page.
+
+A page without a number has its whole filename as its id. The tool reads the digits before the first dash as a number, so a file called `2026-plan.md` is page 2026 with the id `pages/plan.md`. A thread or a decision may sit in `pad.db` under the full filename of a page. The tool will move that thread or decision to the id of the page.
 
 `check` prints a problem for each of these:
 
 - a page other than `index.md` that doesn't have a number
-- 2 files that have the same name after their numbers
+- 2 files that share a filename after their numbers
 - a number with a leading zero, like `01-how-the-job-runs.md`
 - 2 files that have the same number
 - a sub page whose parent number doesn't exist, like `2.1-queue.md` without any `2-….md`
@@ -209,7 +226,7 @@ A page without a number has its whole file name as its id. The tool reads the di
 
 ## The ids of the tasks
 
-Each task and each subtask has an id like `t-4`. The number of a task changes when a task is moved, but its id never changes and is never given to another task. The commands print the id in brackets, like `[t-4]`:
+Each task and each subtask has an id like `t-4`. The number of a task changes when a task is moved. Its id never changes. The tool never gives that id to another task. The commands print the id in brackets, like `[t-4]`:
 
 ```text
 $ scratch-pad tasks --pad 2026-11-21-invoice-export
@@ -236,7 +253,7 @@ Refer to a task by its id on a page or in the description of a task or a subtask
 
 ### The assign commands
 
-Put the text of `--do` and `--why` in quotes, because an option only takes the next word as its text. If a word is left over, `task assign` and `subtask assign` will print an error and won't assign anything. This is an example:
+Put the text of `--do` and `--why` in quotes, because an option only takes the next word as its text. If a word is left over, the command prints an error. Nothing gets assigned. This is an example:
 
 ```text
 $ scratch-pad task assign --pad 2026-11-21-invoice-export 3 --do "Run the export job on staging for one shop and open the file that it writes." --why "The agent can't log in to staging."
@@ -262,7 +279,7 @@ The "waiting for Nick" line of `status` counts each task and each subtask that's
 
 A task with subtasks can't be assigned, because its state is worked out from the states of its subtasks. `task assign` lists the subtasks of the task instead.
 
-You can still add a subtask to a task that's assigned to Nick. The task stays assigned so that it doesn't disappear from Nick's Inbox. `subtask add` then asks which subtasks Nick has to do. It also prints the `--do` and `--why` of the task so that you can reuse them when you assign those subtasks:
+You can still add a subtask to a task that's assigned to Nick. The task stays assigned so that it doesn't disappear from Nick's Inbox. `subtask add` then expects you to say which subtasks Nick has to do. It also prints the `--do` and `--why` of the task so that you can reuse them when you assign those subtasks:
 
 ```text
 $ scratch-pad subtask add --pad 2026-11-21-invoice-export 3 Open the file of one shop
@@ -319,7 +336,7 @@ Until `inbox` or `wait` has printed the task, `status` counts the task on its "w
 
 ## The sections of a page
 
-Every heading of level 2, 3 or 4 collapses the blocks below it, up to the next heading of the same level or a higher one. Nick presses the control at the right end of the heading, and the blocks below the heading are left off the page until he presses it again. A section starts expanded, because Nick has to see the page as you wrote it.
+Every heading of level 2, 3 or 4 collapses the blocks below it, up to the next heading of the same level or a higher one. Nick presses the control at the right end of the heading. The blocks below it then stay off the page until he presses the control again. A section starts expanded, because Nick has to see the page as you wrote it.
 
 Write `{collapsed}` at the end of a heading to make that section start collapsed. The marker never shows on the page, in the outline or in a link to the section:
 
@@ -330,17 +347,23 @@ Write `{collapsed}` at the end of a heading to make that section start collapsed
 The file has one column for the invoice number and one for the total.
 ```
 
-A heading of level 1 is the title of the page, and a heading of level 5 or 6 isn't part of the outline, so neither of them collapses anything. `check` prints a problem when the marker is on one of them.
+### The headings that never collapse
 
-The mini map at the right of the page marks each heading that asks a decision with a dot, and its button goes to the next decision that waits for Nick. A section that holds a decision can be collapsed, because Nick reaches the decision from the mini map too.
+A heading of level 1 is the title of the page. A heading of level 5 or 6 isn't part of the outline. Neither of them collapses anything. `check` prints a problem when the marker is on one of them.
 
-## The named blocks
+### The decisions in the mini map
 
-A named block starts with a line like `:::decision d-1` and ends with a `:::` line.
+The mini map at the right of the page puts a dot on each heading with a decision. Its button goes to the next decision that waits for Nick. A section with a decision can be collapsed, because Nick gets to the decision from the mini map too.
+
+## The marked blocks
+
+A marked block starts with a line like `:::decision d-1` and ends with a `:::` line.
 
 ### The decision block
 
-A decision block needs an id like `d-1` and the 3 entries `proposal:`, `alternative:` and `pick:`. Each of those entries can run over several lines of the file and can contain inline Markdown. A `context:` entry before them is optional. The context can run over several lines too. It can contain a paragraph and a numbered list of links to the sections that Nick should read before he decides.
+A decision block needs an id like `d-1`. It also needs the entries `proposal:` and `alternative:`. The `pick:` entry is needed too. Each of those entries can run over several lines of the file. It can contain inline Markdown as well.
+
+A `context:` entry before them is optional. The context can run over several lines too. It can contain a paragraph and a numbered list of links to the sections that Nick should read before he decides.
 
 <!-- prettier-ignore -->
 ```markdown
@@ -353,6 +376,8 @@ pick: proposal, because a shop only downloads its own file.
 :::
 ```
 
+#### The heading above the block
+
 The heading above the block is the title of the decision. It states the choice as a question so that Nick knows what he's deciding from the heading alone. Write it as a question, such as "What should go on the first line of a description?", rather than as a topic, such as "The first line of a description". If there isn't a heading above the block, Nick won't be able to choose an option for the decision.
 
 If the `context:` line of an open decision is missing or empty, `check` will print a problem. It won't print a problem for a decision once Nick has decided.
@@ -363,9 +388,17 @@ A decision page is a sub page for one decision. The agent writes the content of 
 
 #### The page command
 
-`page <parent> <file-name>` creates a blank sub page. The command takes the parent page and the file name of the new page. It doesn't take any content. That's why the command doesn't have a flag for any part of the content. The file is empty and the agent writes the content in it. `page <parent> <file-name> --type=decision` writes the template of a decision page instead. The command accepts `--type=decision` and `--type decision`. An unknown type fails with a message that lists the types. Only `decision` is a type for now.
+`page <parent> <file-name>` creates a blank sub page. The command takes the parent page and the filename of the new page. It doesn't take any content. That's why the command doesn't have a flag for any part of the content. The file is empty and the agent writes the content in it.
 
-The new page is a sub page of the parent page. The number follows the rules of the numbers of the pages. The new page has the next free number below the number of the parent page. The index page is the parent of the pages at the top level. A parent page without a number can't have sub pages. The file name can be written with or without `.md`. Another page can't have the same name after its number. The command prints `pages/2.1-wait.md already has the name wait.md. Give the page another name.` for such a name.
+`page <parent> <file-name> --type=decision` writes the template of a decision page instead. The command accepts `--type=decision` and `--type decision`. An unknown type fails with a message that lists the types. Only `decision` is a type for now.
+
+##### The number of the new page
+
+The new page is a sub page of the parent page. The number follows the rules of the numbers of the pages. The new page has the next free number below the number of the parent page. The index page is the parent of the pages at the top level. A parent page without a number can't have sub pages.
+
+##### The filename of the new page
+
+The filename can be written with or without `.md`. Another page can't have the same filename after its number. The command prints `pages/2.1-wait.md already has the name wait.md. Give the page another name.` for such a filename.
 
 This is the output of the command with the type `decision`. Without a type, the first line is `created <path> (a sub page of <parent file>)` and the second line is `Write the content of the page.`:
 
@@ -383,39 +416,62 @@ The decision has the next free id. The inline blocks and the decision pages use 
 
 The first 2 lines of the file are the marker, which is the block `:::decision-page d-6`. The server recognises a decision page by the marker. The template under the marker has these parts:
 
-- A title as a `#` heading, with a description under the title
+- A title as a `#` heading and a description under the title
 - A `## Context` section for the problem or the goal, explained with examples
 - A `## Options` section with a line of instructions and one `### Option 1: name` section
 - A `## Agent recommendation` section for the option that the agent recommends and the reason
 
-The agent replaces each placeholder with real content and deletes the line of instructions. The template has one option so that the number of options isn't fixed. The agent writes a `### Option N: name` section for each option and numbers the options from 1. A decision needs at least 2 options. It doesn't have an upper limit. The text of an option can show the current text and the proposed text of code or of a skill file. In a decision page, "before" means the current text and "after" means the proposed text. They don't mean the current state and the proposed solution of the whole decision.
+The agent replaces each placeholder with real content and deletes the line of instructions. The template has one option so that the number of options isn't fixed. The agent writes a `### Option N: name` section for each option and numbers the options from 1.
+
+##### The options of the template
+
+A decision needs at least 2 options. It doesn't have an upper limit. The text of an option can show the current text and the proposed text of code or of a skill file. ##### What "before" and "after" mean
+
+In a decision page, "before" means the current text. "after" means the proposed text. They don't mean the current state and the proposed solution of the whole decision.
 
 #### The checks
 
 The server checks the page against the template each time the file changes. These are the problems:
 
-| Problem                                                                     | Message of `check`                                                                                                 |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| A placeholder of the template is still on the page                          | the page still has the placeholder `<title>` from the template. Replace the placeholder with real content          |
-| The page has fewer than 2 options                                           | the page has fewer than 2 options. A decision needs at least 2 options                                             |
-| A section is missing                                                        | the "Context" section is missing. The sections are Context, Options and Agent recommendation                       |
-| A section is renamed                                                        | the section "Recommendation" isn't one of the sections. The sections are Context, Options and Agent recommendation |
-| A section is written twice                                                  | the "Context" section is written twice                                                                             |
-| The sections are out of order                                               | the sections are out of order                                                                                      |
-| The description or a section doesn't have any text                          | the "Context" section doesn't have any text                                                                        |
-| An option doesn't have any text                                             | "Option 1: name" doesn't have any text. Describe the option                                                        |
-| An option heading doesn't follow `### Option N: name`                       | the heading isn't an option heading, or the number of the option is incorrect                                      |
-| The parent page doesn't link to the decision page (only `check` reports it) | the decision page isn't linked from its parent page pages/index.md. Add a link to idea.md on the parent page       |
+| Problem                                                                     | Message of `check`                                                                                                   |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A placeholder of the template is still on the page                          | the page still has the placeholder `<title>` from the template. Replace the placeholder with real content            |
+| The page has fewer than 2 options                                           | the page has fewer than 2 options. A decision needs at least 2 options                                               |
+| A section is missing                                                        | `the "Context" section is missing. The sections are Context, Options and Agent recommendation`                       |
+| A section is renamed                                                        | `the section "Recommendation" isn't one of the sections. The sections are Context, Options and Agent recommendation` |
+| A section is written twice                                                  | the "Context" section is written twice                                                                               |
+| The sections are out of order                                               | the sections are out of order                                                                                        |
+| The description or a section doesn't have any text                          | the "Context" section doesn't have any text                                                                          |
+| An option doesn't have any text                                             | `"Option 1: name" doesn't have any text. Describe the option`                                                        |
+| An option heading doesn't follow `### Option N: name`                       | the heading isn't an option heading, or the number of the option is incorrect                                        |
+| The parent page doesn't link to the decision page (only `check` reports it) | the decision page isn't linked from its parent page pages/index.md. Add a link to idea.md on the parent page         |
 
-The placeholders are `<title>`, `<description>`, `<the problem or goal, explained with examples>`, `<name>`, `<prose>` and `<which option and why>`. The line of instructions under the Options heading is a placeholder too. The server checks these exact texts in plain text and in code. Other text in angle brackets, like `List<Invoice>` or `<https://example.com>`, isn't a problem.
+These are the placeholders:
 
-A draft page that's broken isn't listed as waiting for Nick. `check` and `ready` print the problems of a draft. A page that was ready and breaks later stays in the Inbox. The section "A page that breaks after it was ready" describes what the server and the commands do for such a page.
+- `<title>`
+- `<description>`
+- `<name>`
+- `<prose>`
+- `<the problem or goal, explained with examples>`
+- `<which option and why>`
+
+The line of instructions under the Options heading is a placeholder too. The server checks these exact texts in plain text and in code. Other text in angle brackets, like `List<Invoice>` or `<https://example.com>`, isn't a problem.
+
+A draft page that's broken isn't listed as waiting for Nick. `check` and `ready` print the problems of a draft. A page that was ready and breaks later stays in the Inbox. The section "A broken page that was ready" describes what the server and the commands do for such a page.
 
 #### The draft and the command ready
 
-A new decision page is a draft. Nick can open a draft page. It shows the status Draft and the text that the agent has written. It doesn't show a table of contents. It doesn't show a Decision section or a button either. The decision isn't in the Inbox or on the Decisions page. `inbox` and `wait` don't list the decision. The browser doesn't notify Nick because the decision isn't new in the Inbox.
+##### A draft page
 
-`ready <id>` is the only way from Draft to Open. The command runs the checks of the template that `check` runs. It doesn't run the check of the link from the parent page, which only `check` reports. A failed check makes the command fail. The command lists every problem together with the place of the problem. The place of a problem has a file and a line, followed by the heading that the line is under. The page stays a draft:
+A new decision page is a draft. Nick can open a draft page. It shows the status Draft and the text that the agent has written. It doesn't show a table of contents. It doesn't show a Decision section or a button either.
+
+##### The decision of a draft page
+
+The decision isn't in the Inbox or on the Decisions page. `inbox` and `wait` don't list the decision. The browser doesn't notify Nick because the decision isn't new in the Inbox.
+
+##### The command `ready`
+
+`ready <id>` is the only way from Draft to Open. It runs the checks of the template that `check` runs, but not the check of the link from the parent page, which only `check` reports. A failed check makes the command fail. The command lists every problem with the place of the problem: a file and a line, followed by the heading that the line is under. The page stays a draft:
 
 ```text
 $ scratch-pad ready --pad 2026-11-21-invoice-export d-6
@@ -444,7 +500,7 @@ Each state of a decision has its own command or button:
 | Open to Decided                         | Nick chooses an option or writes his own text |
 | Closing the work after Nick has decided | The agent runs `done <id> <outcome>`          |
 
-#### A page that breaks after it was ready
+#### A broken page that was ready
 
 The agent can edit a page after the page was ready. An edit can break the template. Nick still sees the page in these cases:
 
@@ -461,7 +517,11 @@ The agent sees the problems in `check`, in `inbox` and in `wait`. The text of th
 | Changes requested     | pages/2.2-night-retries.md is a broken decision page. Nick asked for changes to d-6 and the page doesn't match the template. Fix these problems together with the changes: |
 | Decided               | pages/2.2-night-retries.md is a broken decision page. Nick has decided d-6 and his decision is kept, but the page doesn't match the template. Fix these problems:          |
 
-`wait` ends and prints the problems when a ready page breaks or when the problems of a broken page change. It doesn't print anything when the agent fixes the page. `reopen d-6` works when the page is broken and prints the problems after its own result. The agent doesn't run `ready` again after fixing the template. The browser doesn't notify Nick a second time, because the decision stays in the Inbox. The browser notifies Nick again only when `reopen` makes the decision wait for Nick again.
+`wait` ends and prints the problems when a ready page breaks or when the problems of a broken page change. It doesn't print anything when the agent fixes the page. `reopen d-6` works when the page is broken and prints the problems after its own result. The agent doesn't run `ready` again after fixing the template.
+
+##### The notifications of the browser
+
+The browser doesn't notify Nick a second time, because the decision stays in the Inbox. The browser notifies Nick again only when `reopen` makes the decision wait for Nick again.
 
 #### What the server adds
 
@@ -471,11 +531,11 @@ The agent never writes the status, the table of contents or the Decision section
 - A table of contents that links to the sections and to the options
 - A Decision section at the end
 
-The Decision section has a button for each option and a field for Nick's own text. It has the "Request changes" button with a required reason too. Nick chooses an option or writes his own text. The server stores the choice as `option-N`, where N is the number of the option. The log of decisions records the name of the option.
+The Decision section has a button for each option and a field for Nick's own text. It has the "Request changes" button with a required reason too. Nick chooses an option or writes his own text. The server stores the choice as `option-N`, where N is the number of the option. The log of decisions records the label of the option.
 
 #### The decision on the page
 
-The decision has the id of the marker. The Inbox, the Decisions page, `show`, `done` and `reopen` work with the id in the same way as for an inline decision. That includes the rounds of changes requested. The row of the decision in the Inbox links to the decision page. The row on the Decisions page links to the decision page too. The agent links to the decision page from the parent page like to any other page.
+The decision has the id of the marker. Any of the Inbox, the Decisions page, `show`, `done` or `reopen` works with the id in the same way as for an inline decision, including the rounds of changes requested. The row of the decision in the Inbox links to the decision page. The row on the Decisions page links to the decision page too. The agent links to the decision page from the parent page like to any other page.
 
 The export shows a decision page like any other page. The export is read only. That's why the page doesn't have any button.
 
@@ -500,9 +560,17 @@ link: http://127.0.0.1:4747/2026-11-21-invoice-export/how-the-job-runs.md#d-2
 Check that `wait` is still running before you end your turn.
 ```
 
-`reopen` only works for a decision with changes requested. The command fails for a decision that doesn't have any changes requested. `done` fails for a decision with changes requested too because `done` closes a decision that Nick has answered. He answers by choosing an option or by writing his own reply. The decision returns to Nick's Inbox. Nick can choose an option or ask for changes again.
+#### What `reopen` and `done` accept
 
-Every request of Nick is a round. Every round stays as history. The card of the decision lists the rounds oldest first. Each round has the reason of Nick and the line of the agent. `show` lists the rounds in the same way. `inbox` and `wait` only print the newest request once. `reopen` only closes the open round. This is an example of what `show` prints for a decision with 2 rounds:
+`reopen` only works for a decision with changes requested. The command fails for any other decision. `done` fails for a decision with changes requested too because `done` closes a decision that Nick has answered. He answers by choosing an option or by writing his own reply, so the decision returns to Nick's Inbox. Nick can choose an option or request changes again.
+
+#### The rounds of changes
+
+Every request of Nick is a round. Every round stays as history. The card of the decision lists the rounds oldest first. Each round has the reason of Nick and the line of the agent.
+
+#### What the commands print for a round
+
+`show` lists the rounds in the same way. `inbox` and `wait` only print the newest request once. `reopen` only closes the open round. This is an example of what `show` prints for a decision with 2 rounds:
 
 ```text
 $ scratch-pad show --pad 2026-11-21-invoice-export d-2
@@ -514,6 +582,8 @@ $ scratch-pad show --pad 2026-11-21-invoice-export d-2
 Check that `wait` is still running before you end your turn.
 ```
 
+#### The Decisions page
+
 The Decisions page lists one state at a time. It has a button for each of these states:
 
 - Open
@@ -524,7 +594,7 @@ The page opens on Open and doesn't have an "All" button. Decided is the log of d
 
 ### The html block
 
-An `:::html` block can contain any HTML, including its own styles and scripts. The page shows the block in a sandboxed frame so that the block can't read the page or send anything on Nick's behalf. If the block links to another site, the link will open in a new tab.
+An `:::html` block can contain any HTML. It can have its own styles and scripts too. The page shows the block in a sandboxed frame so that the block can't read the page or send anything on Nick's behalf. If the block links to another site, the link will open in a new tab.
 
 Use these tokens rather than raw values so that the block looks like the rest of the page:
 
@@ -555,13 +625,19 @@ I haven't read the full code. I've only looked at the commit history.
 
 The export is one HTML file that a reader can open from the disk without the server. `export` writes the browser page's bundle, the design system's CSS and the scratch pad's data into that file.
 
+### What the file shows
+
 The file shows:
 
-- every page in the Medium theme, together with the sidebar and the table of contents
-- the progress tracker, the log of decisions and the improvements
+- every page in the Medium theme
+- the sidebar and the table of contents beside each page
+- the progress tracker
+- the log of decisions and the improvements
 - each thread beside its block
 
 A reader can follow every link between the pages. But inside an `:::html` block, a link to another page of the scratch pad doesn't work, whereas a link to another site still works.
+
+### What the file leaves out
 
 The file doesn't have any reply boxes or decision buttons, because a reader can't change anything in the file. The Inbox isn't shown either.
 

@@ -21,21 +21,12 @@ const imageTypes: ReadonlyMap<string, string> = new Map([
 
 const imagePathPattern = /^images\/([^/]+)\.([a-z0-9]+)$/u
 
-const inlineImagePattern = /!\[([^\n]*?)\]\(data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)\)/gu
-
 export interface ImageFile {
   // The reference in the Markdown of a page, like images/board.png
   readonly path: string
   // The name of the file in the images folder, like board.png
   readonly name: string
   readonly contentType: string
-}
-
-// A screenshot that is still base64 text inside a page
-export interface InlineImage {
-  readonly alt: string
-  readonly contentType: string
-  readonly base64: string
 }
 
 // An image in the Markdown of a page, with the line that it is on
@@ -47,13 +38,6 @@ interface ImageOnPage {
   readonly inline: boolean
   // What the page says, shortened when it is a data address of several megabytes
   readonly shown: string
-}
-
-interface ExtractedImages {
-  readonly markdown: string
-  readonly replaced: readonly InlineImage[]
-  // The number of images that the images folder doesn't take, which stay in the page
-  readonly left: number
 }
 
 // The file that a reference in the Markdown points at, or undefined when the text isn't a reference
@@ -111,34 +95,6 @@ function typeOfDataAddress(address: string): string {
   return end === -1 ? address : address.slice(0, end)
 }
 
-// The images that are still base64 text inside the Markdown of a page
-export function inlineImages(markdown: string): InlineImage[] {
-  return [...markdown.matchAll(inlineImagePattern)].map((found) => ({
-    alt: String(found[1]),
-    contentType: String(found[2]),
-    base64: String(found[3]),
-  }))
-}
-
-// The Markdown with each inline image replaced by the reference that referenceOf returns. An image
-// that the images folder doesn't take stays in the page, so the caller can say how many are left.
-export function withImageFiles(
-  markdown: string,
-  referenceOf: (image: InlineImage) => string,
-): ExtractedImages {
-  const images = inlineImages(markdown)
-  const replaced = images.filter((image) => takesType(image.contentType))
-  return {
-    markdown: markdown.replaceAll(
-      inlineImagePattern,
-      (found: string, alt: string, contentType: string, base64: string) =>
-        takesType(contentType) ? `![${alt}](${referenceOf({ alt, contentType, base64 })})` : found,
-    ),
-    replaced,
-    left: images.length - replaced.length,
-  }
-}
-
 export class InvalidImageNameError extends ScratchPadError {
   constructor(name: string) {
     super(
@@ -153,13 +109,12 @@ export class UnknownImageError extends ScratchPadError {
   }
 }
 
-// Whether the images folder takes an image of this content type
-export function takesType(contentType: string): boolean {
-  return imageTypes.has(extensionOf(contentType))
+// Whether the images folder takes an image of this filename or content type
+export function takesType(type: string): boolean {
+  return imageTypes.has(extensionOf(type))
 }
 
-// The extension of a content type or of a file name, like png
-export function extensionOf(type: string): string {
-  const cut = Math.max(type.lastIndexOf('/'), type.lastIndexOf('.'))
-  return cut === -1 ? type : type.slice(cut + 1)
+// The extension of a filename or of a content type, like png
+function extensionOf(type: string): string {
+  return type.slice(Math.max(type.lastIndexOf('/'), type.lastIndexOf('.')) + 1)
 }

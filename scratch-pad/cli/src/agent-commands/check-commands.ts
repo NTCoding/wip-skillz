@@ -102,7 +102,7 @@ function imageProblemsOn(
         {
           page: checked.file,
           line: image.line,
-          text: `the image is base64 inside the page, which makes every page of the scratch pad slow. Run "scratch-pad image extract" to move it to ${imagesFolder}/`,
+          text: `the image is base64 inside the page, which makes every page of the scratch pad slow. Run "scratch-pad image add" with the file and write the line that it prints`,
         },
       ]
     }
