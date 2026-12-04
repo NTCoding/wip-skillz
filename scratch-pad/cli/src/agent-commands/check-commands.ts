@@ -1,10 +1,12 @@
 import { join } from 'node:path'
+import { imagesFolder, imagesOnPage } from '../pad-images/pad-images'
 import {
   descriptionProblems,
   pageCheckProblems,
   progressTrackerProblems,
   threadsOnMissingPages,
   type CheckedDescription,
+  type ScratchPadProblem,
 } from '../page-check/page-check'
 import { readyDecisionPages } from '../decision-pages/ready-decision-pages'
 import { pageCheckText } from '../page-check/page-check-text'
@@ -43,6 +45,11 @@ export function checkPages(
       }),
     }
   })
+  const imageProblems = rendered.flatMap((checked) =>
+    requested.length === 0 || checkedPages.includes(checked.page)
+      ? imageProblemsOn(folder, checked)
+      : [],
+  )
   const orphans =
     requested.length === 0
       ? threadsOnMissingPages(
@@ -75,10 +82,51 @@ export function checkPages(
             ),
     ),
     ...orphans,
+    ...imageProblems,
     ...descriptionProblems(descriptions, taskIds),
     ...(everyPage ? progressTrackerProblems(tracker) : []),
   ]
   return { text: pageCheckText(problems, checkedPages.length), problemCount: problems.length }
+}
+
+// A page loads an image from the images folder of the scratch pad, and the bytes of a base64 image
+// inside the page are read on every change to the pad. So the check reports both an image that isn't
+// in the folder and an image that is still inside the page.
+function imageProblemsOn(
+  folder: ScratchPadFolder,
+  checked: { readonly page: string; readonly file: string },
+): ScratchPadProblem[] {
+  return imagesOnPage(folder.readPageLines(checked.page).join('\n')).flatMap((image) => {
+    if (image.inline) {
+      return [
+        {
+          page: checked.file,
+          line: image.line,
+          text: `the image is base64 inside the page, which makes every page of the scratch pad slow. Run "scratch-pad image add" with the file and write the line that it prints`,
+        },
+      ]
+    }
+    if (image.file !== undefined) {
+      return folder.readImageFile(image.file.path) === undefined
+        ? [
+            {
+              page: checked.file,
+              line: image.line,
+              text: `there isn't any image ${image.file.path} in ${imagesFolder}/`,
+            },
+          ]
+        : []
+    }
+    return image.shown.startsWith('http')
+      ? []
+      : [
+          {
+            page: checked.file,
+            line: image.line,
+            text: `"${image.shown}" isn't an image in ${imagesFolder}/. Write the file to ${imagesFolder}/ and link to it as ${imagesFolder}/<name>.png, or use a URL that starts with https://`,
+          },
+        ]
+  })
 }
 
 // The descriptions are only checked when every page is checked. Their links are resolved as if

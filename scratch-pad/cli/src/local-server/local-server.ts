@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { type AddressInfo } from 'node:net'
 import { inspect } from 'node:util'
 import { UnknownImprovementError } from '../improvements/improvements'
+import { UnknownImageError } from '../pad-images/pad-images'
 import { UnknownPageError } from '../pages/page-markdown'
 import { ScratchPadError } from '../scratch-pad-error'
 import {
@@ -60,6 +61,7 @@ const largestBodyBytes = 1_000_000
 const notFoundErrors = [
   UnknownRouteError,
   UnknownScratchPadError,
+  UnknownImageError,
   UnknownPageError,
   UnknownThreadError,
   UnknownDecisionError,
@@ -175,6 +177,17 @@ function send(response: ServerResponse, apiResponse: ApiResponse, context: Respo
         'content-security-policy': htmlBlockFramePolicy,
       })
       .end(htmlBlockFrameDocument)
+    return
+  }
+  if (apiResponse.kind === 'image') {
+    response
+      .writeHead(200, {
+        ...noStore,
+        'content-type': apiResponse.contentType,
+        'content-length': apiResponse.bytes.length,
+        'content-security-policy': "default-src 'none'",
+      })
+      .end(apiResponse.bytes)
     return
   }
   if (apiResponse.kind === 'redirect') {

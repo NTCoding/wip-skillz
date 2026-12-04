@@ -1,8 +1,9 @@
 import { readyDecisionPages } from '../decision-pages/ready-decision-pages'
-import { type Answer } from '../decisions/decision-answer'
+import { type Answer, type DecisionAnswer } from '../decisions/decision-answer'
 import { type DecisionLogEntry } from '../decisions/decision-log'
 import { isSentBack, type DecisionReview } from '../decisions/decision-review'
 import { nickInbox } from '../nick-inbox/nick-inbox'
+import { imageAddress, type ImageFile } from '../pad-images/pad-images'
 import { type QueuedComment, type QueuedDecision, type QueuedReply } from '../outbox/outbox'
 import { isUnderNumber, pageFileOf, parentNumberOf, type PageFile } from '../pages/page-files'
 import { existingPage, findPage, pageTitle } from '../pages/page-markdown'
@@ -149,13 +150,53 @@ function parentOf(file: PageFile, files: readonly PageFile[]): string | undefine
     : files.find((other) => other.number === parentNumber)?.page
 }
 
-export function viewPage(folder: ScratchPadFolder, requested: string): ViewedPage {
+// The address of each image, which the browser page and the export don't load in the same way
+type PageImageAddress = (file: ImageFile) => string
+
+// What pad.db says about the pages of a scratch pad. A request that renders every page reads this
+// once, because a read of pad.db for each page is what made the Inbox slow.
+interface PadData {
+  readonly ready: ReadonlySet<string>
+  readonly answers: readonly DecisionAnswer[]
+  readonly reviews: readonly DecisionReview[]
+}
+
+function padData(folder: ScratchPadFolder): PadData {
+  return {
+    ready: readyDecisionPages(folder),
+    ...folder.read((pad) => ({
+      answers: pad.readDecisionAnswers(),
+      reviews: pad.readDecisionReviews(),
+    })),
+  }
+}
+
+export function viewPage(
+  folder: ScratchPadFolder,
+  requested: string,
+  imageAddressOf: PageImageAddress = (file) => imageAddress(folder.name, file),
+): ViewedPage {
   const page = findPage(folder.pages(), requested, folder.name)
-  const rendered = renderedPage(folder, page)
-  const { answers, reviews } = folder.read((pad) => ({
-    answers: pad.readDecisionAnswers(),
-    reviews: pad.readDecisionReviews(),
-  }))
+  return pageView(folder, page, padData(folder), imageAddressOf)
+}
+
+// The view of every page from one read of pad.db, for a command that renders the whole scratch pad
+export function viewPages(
+  folder: ScratchPadFolder,
+  requested: readonly string[],
+  imageAddressOf: PageImageAddress,
+): ViewedPage[] {
+  const data = padData(folder)
+  return requested.map((page) => pageView(folder, page, data, imageAddressOf))
+}
+
+function pageView(
+  folder: ScratchPadFolder,
+  page: string,
+  data: PadData,
+  imageAddressOf?: PageImageAddress,
+): ViewedPage {
+  const rendered = renderedPage(folder, page, data.ready, imageAddressOf)
   return {
     page,
     title: pageTitle(folder.readPageLines(page)),
@@ -164,8 +205,8 @@ export function viewPage(folder: ScratchPadFolder, requested: string): ViewedPag
     links: rendered.links,
     decisions: rendered.decisions.map((decision) => ({
       ...decision,
-      answer: answers.find((answer) => answer.id === decision.id)?.answer,
-      reviews: reviews.filter((review) => review.id === decision.id),
+      answer: data.answers.find((answer) => answer.id === decision.id)?.answer,
+      reviews: data.reviews.filter((review) => review.id === decision.id),
     })),
   }
 }
@@ -185,7 +226,9 @@ export function withPositions(
   folder: ScratchPadFolder,
   threads: readonly Thread[],
 ): PositionedThread[] {
-  const pages = threads.flatMap((thread) => (thread.page === undefined ? [] : [thread.page]))
+  const pages = [
+    ...new Set(threads.flatMap((thread) => (thread.page === undefined ? [] : [thread.page]))),
+  ]
   const markdowns = new Map(pages.map((page) => [page, folder.readPageLines(page).join('\n')]))
   return threads.map((thread) =>
     thread.page === undefined
@@ -195,8 +238,9 @@ export function withPositions(
 }
 
 export function nickInboxItems(folder: ScratchPadFolder): NickInboxItems {
+  const data = padData(folder)
   const decisions = folder.pages().flatMap((page) =>
-    viewPage(folder, page).decisions.flatMap((decision): OpenDecision[] =>
+    pageView(folder, page, data).decisions.flatMap((decision): OpenDecision[] =>
       decision.answer === undefined &&
       !isSentBack(decision.reviews) &&
       decision.question !== undefined
@@ -378,6 +422,7 @@ export function improvementsOf(folder: ScratchPadFolder): ImprovementsTab {
 // The results are in the order of the pages in the sidebar, and in the order of the lines in each
 // page.
 export function searchPages(folder: ScratchPadFolder, query: string): SearchResult[] {
+  const ready = readyDecisionPages(folder)
   return searchResultsOf(
     folder.pages().map((page) => {
       const lines = folder.readPageLines(page)
@@ -385,18 +430,24 @@ export function searchPages(folder: ScratchPadFolder, query: string): SearchResu
         page,
         title: pageTitle(lines),
         markdown: lines.join('\n'),
-        headings: renderedPage(folder, page).headings,
+        headings: renderedPage(folder, page, ready).headings,
       }
     }),
     query,
   )
 }
 
-function renderedPage(folder: ScratchPadFolder, page: string): RenderedPage {
+function renderedPage(
+  folder: ScratchPadFolder,
+  page: string,
+  ready: ReadonlySet<string>,
+  imageAddressOf?: PageImageAddress,
+): RenderedPage {
   return renderPage({
     page,
     markdown: folder.readPageLines(page).join('\n'),
     readCustomFile: (file) => folder.readCustomFile(file),
-    readyDecisionPages: readyDecisionPages(folder),
+    imageAddress: imageAddressOf,
+    readyDecisionPages: ready,
   })
 }

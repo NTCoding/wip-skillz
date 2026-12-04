@@ -14,6 +14,12 @@ import { basename, dirname, join, sep } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { type PageVersions } from '../pad-changes/pad-change'
 import {
+  imageFileOf,
+  imageReference,
+  imagesFolder as imagesFolderName,
+  InvalidImageNameError,
+} from '../pad-images/pad-images'
+import {
   pageFileOf,
   pageFilesInOrder,
   storedPageIds,
@@ -47,6 +53,7 @@ import { readSavedValues } from './saved-values'
 const padDbFile = 'pad.db'
 const pagesFolder = 'pages'
 const customFolder = 'custom'
+const imagesFolder = imagesFolderName
 const busyTimeoutMilliseconds = 5000
 
 export class ScratchPadExistsError extends ScratchPadError {
@@ -60,6 +67,14 @@ export class ScratchPadExistsError extends ScratchPadError {
 export class PageFileExistsError extends ScratchPadError {
   constructor(file: string) {
     super(`${file} already exists, so a new page can't be written to the same file.`)
+  }
+}
+
+export class ImageFileExistsError extends ScratchPadError {
+  constructor(name: string) {
+    super(
+      `${imagesFolder}/${name} already exists. Remove it first, or pick another name for the image.`,
+    )
   }
 }
 
@@ -168,6 +183,52 @@ export class ScratchPadFolder {
     return isCustomHtmlPath(file) && existsSync(path) && this.isCustomFile(realpathSync(path))
       ? readFileSync(path, 'utf8')
       : undefined
+  }
+
+  // The bytes of an image in the images folder, or undefined when the page refers to a file that
+  // isn't there. The page shows a broken image rather than a missing one, so the check reports the
+  // file.
+  readImageFile(reference: string): Buffer | undefined {
+    const file = imageFileOf(reference)
+    const path = join(this.path, reference)
+    return file !== undefined && existsSync(path) && this.isImageFile(realpathSync(path))
+      ? readFileSync(path)
+      : undefined
+  }
+
+  // The names of the images in the images folder, which a page refers to as images/<name>
+  imageNames(): string[] {
+    const path = join(this.path, imagesFolder)
+    return existsSync(path)
+      ? readdirSync(path).filter((name) => {
+          const file = imageFileOf(imageReference(name))
+          return file !== undefined
+        })
+      : []
+  }
+
+  // Writes the bytes of an image to the images folder. A file that exists is never overwritten,
+  // because the pages that refer to it would show the new image instead of the one they describe.
+  writeImageFile(name: string, bytes: Buffer): void {
+    const file = imageFileOf(imageReference(name))
+    if (file === undefined) {
+      throw new InvalidImageNameError(name)
+    }
+    const path = join(this.path, file.path)
+    if (existsSync(path)) {
+      throw new ImageFileExistsError(file.name)
+    }
+    mkdirSync(join(this.path, imagesFolder), { recursive: true })
+    writeFileSync(path, bytes)
+  }
+
+  private isImageFile(realPath: string): boolean {
+    const realImagesFolder = join(realpathSync(this.path), imagesFolder)
+    return (
+      realpathSync(join(this.path, imagesFolder)) === realImagesFolder &&
+      realPath.startsWith(`${realImagesFolder}${sep}`) &&
+      statSync(realPath).isFile()
+    )
   }
 
   private isCustomFile(realPath: string): boolean {

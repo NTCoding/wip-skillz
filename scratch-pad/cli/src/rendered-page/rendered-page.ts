@@ -10,6 +10,7 @@ import {
 import { collapsedHeadingProblems } from './collapsed-heading'
 import { type DecisionBlock } from './decision-block'
 import { type CustomFileReader } from './html-block'
+import { withImageAddresses, type ImageAddress } from './page-images'
 import { renderNamedBlocks, type HtmlBlockSource } from './named-blocks'
 import { type Token } from 'markdown-it'
 import { addHeadingIds, headingsOf, type Heading } from './page-headings'
@@ -23,6 +24,10 @@ interface PageSource {
   readonly page: string
   readonly markdown: string
   readonly readCustomFile: CustomFileReader
+  // The address that the html loads an image from. A page has one image address in the browser,
+  // which the server answers with the bytes, and another one in an export, which has no server, so
+  // the export carries the bytes of each image in the file.
+  readonly imageAddress?: ImageAddress | undefined
   // The ids of the decision pages that the agent has made ready. A decision page that isn't in the
   // set is a draft. A page without the set shows every decision page as ready.
   readonly readyDecisionPages?: ReadonlySet<string> | undefined
@@ -168,7 +173,10 @@ function rendered(
       ? layout(tokens, headings, lines.length)
       : decisionPageLayout(tokens, addition, headings)
   return {
-    html: shown.html,
+    html:
+      source.imageAddress === undefined
+        ? shown.html
+        : withImageAddresses(shown.html, source.imageAddress),
     headings: shown.headings,
     links: [
       ...links,

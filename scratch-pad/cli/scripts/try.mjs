@@ -66,7 +66,7 @@ async function copyScratchPad(folder, home) {
   }
   const copy = join(home, folder)
   mkdirSync(copy)
-  for (const part of ['pages', 'custom']) {
+  for (const part of ['pages', 'custom', 'images']) {
     if (existsSync(join(source, part))) {
       cpSync(join(source, part), join(copy, part), { recursive: true })
     }

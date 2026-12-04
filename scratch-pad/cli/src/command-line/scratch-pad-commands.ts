@@ -30,6 +30,7 @@ import {
   restOfWords,
   waitUntilId,
 } from './command-words'
+import { imageCommands } from './image-commands'
 import { improvementCommands } from './improvement-commands'
 import { taskCommands, withTrackerLink } from './task-commands'
 
@@ -329,6 +330,7 @@ export const scratchPadCommands: ReadonlyMap<string, ScratchPadCommand> = new Ma
     },
   ],
   ...improvementCommands,
+  ...imageCommands,
   [
     'export',
     {

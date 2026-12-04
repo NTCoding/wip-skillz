@@ -91,6 +91,41 @@ describe('exportScratchPad', () => {
     ])
   })
 
+  it('carries the bytes of an image in the file, because a reader opens an export without a server', () => {
+    const folder = scratchPadWithTwoPages()
+    folder.writeImageFile('board.png', Buffer.from('the board'))
+    writeFileInPad(
+      folder,
+      'pages/retry-policy.md',
+      '# Retry policy\n\n![The board](images/board.png)\n',
+    )
+
+    exportScratchPad(folder, { out: undefined, bundle })
+    const data = exportedPadData.parse(
+      exportedData(readFileSync(join(folder.path, 'export.html'), 'utf8')),
+    )
+
+    expect(data.viewedPages.map((page) => page.html).join('')).toContain(
+      'src="data:image/png;base64,dGhlIGJvYXJk"',
+    )
+  })
+
+  it('leaves the path of an image that the images folder doesn’t have, so the reader sees that it is missing', () => {
+    const folder = scratchPadWithTwoPages()
+    writeFileInPad(
+      folder,
+      'pages/retry-policy.md',
+      '# Retry policy\n\n![The board](images/board.png)\n',
+    )
+
+    exportScratchPad(folder, { out: undefined, bundle })
+    const data = exportedPadData.parse(
+      exportedData(readFileSync(join(folder.path, 'export.html'), 'utf8')),
+    )
+
+    expect(data.viewedPages.map((page) => page.html).join('')).toContain('src="images/board.png"')
+  })
+
   it('writes the file that --out names and creates its folder when the folder doesn’t exist', () => {
     const folder = scratchPadWithTwoPages()
     const path = join(temporaryHome(), 'shared', 'retry-policy.html')
