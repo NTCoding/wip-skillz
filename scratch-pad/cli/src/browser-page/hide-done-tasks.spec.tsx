@@ -47,6 +47,20 @@ async function hideDoneTasks(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: /^Not done/u }))
 }
 
+// The fixture tracker with task 2 and all of its subtasks done
+const taskTwoDone: ProgressTracker = {
+  ...progressTracker,
+  tasks: progressTracker.tasks.map((task) =>
+    task.number === 2
+      ? {
+          ...task,
+          state: 'done' as const,
+          subtasks: task.subtasks.map((each) => ({ ...each, state: 'done' as const })),
+        }
+      : task,
+  ),
+}
+
 // The fixture tracker with every task done, including the subtasks that a task takes its state from
 const taskDone = { state: 'done' } as const
 const everyTaskDone: ProgressTracker = {
@@ -72,7 +86,7 @@ describe('the filter that hides the tasks that are done', () => {
     expect(taskRows()).toHaveLength(5)
   })
 
-  it('hides a done task with its done subtasks and the sections of both of them', async () => {
+  it('hides a done task and keeps every subtask of a task that stays', async () => {
     renderApp(`/${exportPad}/progress-tracker`)
     await screen.findByRole('heading', { name: 'Progress tracker' })
     expect(sectionTitles(2)).toStrictEqual([
@@ -85,12 +99,15 @@ describe('the filter that hides the tasks that are done', () => {
 
     expect(taskRows()).toStrictEqual([
       '2Write the invoice templateIn progress',
+      '2.1Show the tax numberDone',
       '2.2Show the bank detailsIn progress',
       '3Check the retry limitTo do',
     ])
-    // The section of task 2 only held the description of subtask 2.1, so it goes with the subtask
-    expect(sectionTitles(2)).toStrictEqual(['3. Check the retry limit'])
-    expect(sectionTitles(3)).toStrictEqual([])
+    expect(sectionTitles(2)).toStrictEqual([
+      '2. Write the invoice template',
+      '3. Check the retry limit',
+    ])
+    expect(sectionTitles(3)).toStrictEqual(['2.1 Show the tax number'])
   })
 
   it('shows every task again when Nick picks All', async () => {
@@ -125,7 +142,22 @@ describe('the filter that hides the tasks that are done', () => {
     expect(taskRows()).toStrictEqual([
       '1Design the export jobDone',
       '2Write the invoice templateIn progress',
+      '2.1Show the tax numberDone',
       '2.2Show the bank detailsIn progress',
+      '3Check the retry limitTo do',
+    ])
+  })
+
+  it('brings a done task back when a link points at one of its subtasks, with its subtasks open', async () => {
+    renderApp(`/${exportPad}/progress-tracker#t-4`, connectionWith(taskTwoDone))
+    await screen.findByRole('heading', { name: 'Progress tracker' })
+
+    await hideDoneTasks()
+
+    expect(taskRows()).toStrictEqual([
+      '2Write the invoice templateDone',
+      '2.1Show the tax numberDone',
+      '2.2Show the bank detailsDone',
       '3Check the retry limitTo do',
     ])
   })
