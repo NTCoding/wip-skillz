@@ -10,7 +10,7 @@ import {
   improvementsOf,
   pageSummaries,
   threadsOfPage,
-  viewPage,
+  viewPages,
 } from '../nick-views/nick-views'
 import { progressTrackerOf } from '../nick-views/progress-tracker-of'
 import { ScratchPadError } from '../scratch-pad-error'
@@ -50,8 +50,10 @@ export function exportScratchPad(folder: ScratchPadFolder, options: ExportOption
     title: progressTracker.title,
     data: {
       pages,
-      viewedPages: pages.map((summary) =>
-        viewPage(folder, summary.page, exportedImageAddress(folder)),
+      viewedPages: viewPages(
+        folder,
+        pages.map((summary) => summary.page),
+        exportedImageAddress(folder),
       ),
       threads,
       progressTracker,
