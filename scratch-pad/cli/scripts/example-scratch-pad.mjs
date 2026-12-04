@@ -817,6 +817,13 @@ Option 1, because the invoice is the legal document.
     // example doesn't change anything.
     add: () => undefined,
   },
+  {
+    feature:
+      'The filter "Not done" on the progress tracker, which hides the tasks that are done. Task 1 "Design the export job" is done, so All counts 6 tasks and Not done counts 5. Subtask 5.1 stays under task 5 although it is done, because task 5 is not complete. An address that names task 1, like progress-tracker#t-1, still opens the row of that task.',
+    // The examples above have already marked task 1 and subtask 5.1 as done, so this example
+    // doesn't change anything.
+    add: () => undefined,
+  },
 ]
 
 // Adds every example of `featureExamples` to the scratch pad `pad` while its server is running at
