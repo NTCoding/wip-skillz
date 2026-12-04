@@ -1,0 +1,47 @@
+/* The message flow: participants as cards, messages as numbered labels on the wires between them. */
+.board { right: 400px; transition: right .2s ease }
+.toolbar { right: 420px; transition: right .2s ease }
+.panel-closed .board { right: 56px }
+.panel-closed .toolbar { right: 76px }
+
+/* ── messages on the wires ── */
+/* A message is text on its wire, not a card, so that it never looks like a participant. Its background
+   is the board's colour, which hides the wire behind the text. */
+.step.msg { position: absolute; max-width: 260px; padding: 2px 8px 4px 18px; border: 0; border-radius: 6px; background: var(--bg-alt) }
+.step.command { color: var(--command-ink) }
+.step.query { color: var(--query-ink) }
+.step.event { color: var(--event-ink) }
+.step .num { position: absolute; top: -4px; left: -12px; min-width: 24px; height: 24px; font-size: 12.5px; box-shadow: 0 0 0 3px var(--bg-alt) }
+/* The number of a step has the colour of its message type, like the wire and the text. */
+.step.command .num { background: var(--command-line) }
+.step.query .num { background: var(--query-line) }
+.step.event .num { background: var(--event-line) }
+
+/* ── the list of steps ── */
+.panel { position: fixed; top: var(--top, 0); right: 0; bottom: 0; z-index: 15; width: 400px; overflow-y: auto; padding: 20px 24px 96px; background: var(--bg); border-left: 1px solid var(--divider); transition: width .2s ease, padding .2s ease }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.panel-toggle { appearance: none; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-pill); background: var(--bg-alt); color: var(--text-2); cursor: pointer }
+.panel-toggle:hover { background: var(--brand-soft); color: var(--brand) }
+.panel-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease }
+.panel-closed .panel { width: 56px; padding: 20px 12px; overflow: hidden }
+.panel-closed .panel .eyebrow, .panel-closed .story { display: none }
+.panel-closed .panel-toggle svg { transform: rotate(180deg) }
+.story { position: relative; list-style: none; margin: 16px 0 0; padding: 0 }
+.story::before { content: ""; position: absolute; left: 11px; top: 12px; bottom: 12px; width: 2px; background: var(--divider) }
+.story li { position: relative; display: flex; gap: 14px; padding: 12px 10px 12px 0; border-radius: var(--r-sm); cursor: default; transition: background .15s ease }
+.story li.lit { background: var(--brand-soft) }
+.story .num { position: relative }
+.story li:has(.msg.command) .num { background: var(--command-line) }
+.story li:has(.msg.query) .num { background: var(--query-line) }
+.story li:has(.msg.event) .num { background: var(--event-line) }
+.story-body { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.story-route { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--text-1) }
+.story-route .to { color: var(--text-3); font-weight: 400 }
+.story .msg { align-self: flex-start; padding: 5px 10px 6px }
+.story p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 22px }
+.story p code { font-size: .86em; background: var(--bg-alt); border-radius: 5px; padding: 1px 5px }
+
+/* On the board, a message reads at the size of the participants around it. */
+.step .kind { font-size: 11.5px; line-height: 15px; opacity: .85 }
+.step .name { font-size: 15.5px; line-height: 21px }
+.step.lit { box-shadow: 0 0 0 2px var(--brand) }

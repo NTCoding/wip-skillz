@@ -1,0 +1,12 @@
+/* The system context: the bounded context in the middle, its neighbours around it, a label on each wire. */
+.node { width: 260px; min-height: 128px }
+.node-desc { margin-top: 6px; font-size: 14px; line-height: 20px; font-weight: 400; opacity: .9 }
+.node.system { width: 340px; min-height: 190px; padding: 26px 28px; border-radius: 20px; background: var(--brand); color: #fff; box-shadow: 0 0 0 6px var(--brand-soft), 0 18px 40px -16px rgba(13, 148, 136, .7) }
+.node.system .node-kind { opacity: .8 }
+.node.system .node-name { font-size: 30px; line-height: 38px }
+.node.system .node-desc { font-size: 15px; line-height: 22px; opacity: .95 }
+.sw.system { background: var(--brand); border-color: var(--brand) }
+
+.rel { position: absolute; max-width: 220px; padding: 7px 14px 8px; border-radius: var(--r-pill); background: var(--bg); color: var(--text-2); font-size: 14px; line-height: 19px; font-weight: 700; text-align: center; box-shadow: inset 0 0 0 1.5px var(--divider), 0 4px 12px -6px rgba(15, 23, 42, .25) }
+.rel code { font-size: .86em; background: var(--bg-alt); border-radius: 5px; padding: 1px 5px; font-weight: 600 }
+.rel.lit { color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand), 0 10px 24px -10px rgba(15, 23, 42, .4) }

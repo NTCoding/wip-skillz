@@ -1,0 +1,122 @@
+/* The canvas that every diagram sits on: a top bar, a board to pan and zoom, and a toolbar.
+   The palette and the type are those of the nick-walkthrough pages. */
+:root {
+  color-scheme: light;
+  --brand: #0d9488;
+  --brand-hover: #14b8a6;
+  --brand-soft: rgba(13, 148, 136, .14);
+  --text-1: #1e293b;
+  --text-2: #334155;
+  --text-3: #64748b;
+  --bg: #ffffff;
+  --bg-alt: #f1f5f9;
+  --bg-soft: #f8fafc;
+  --divider: #e2e8f0;
+  --border: #c2c2c4;
+  --font: Lato, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 12px;
+  --r-sm: 8px;
+  --r-pill: 999px;
+
+  /* The kinds of message and of participant, as in the type diagrams of nick-walkthrough. */
+  --command-bg: #e6f1fb; --command-line: #185fa5; --command-ink: #0c447c;
+  --query-bg: #e1f5ee;   --query-line: #0f6e56;   --query-ink: #085041;
+  --event-bg: #fddcb5;   --event-line: #c2620c;   --event-ink: #6b3206;
+  --actor-bg: #fff3b0;   --actor-line: #b59a00;   --actor-ink: #5c4b00;
+  --external-bg: #eeedfe; --external-line: #534ab7; --external-ink: #3c3489;
+}
+
+*, *::before, *::after { box-sizing: border-box }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden }
+body { background: var(--bg-alt); color: var(--text-1); font: 16px/25px var(--font); -webkit-font-smoothing: antialiased }
+code, .mono { font-family: var(--mono) }
+
+/* ── top bar ── */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 20px 32px 16px; background: var(--bg); border-bottom: 1px solid var(--divider) }
+.eyebrow { font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand) }
+.topbar h1 { margin: 4px 0 0; font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -.02em }
+.topbar .howto { margin: 4px 0 0; max-width: 86ch; color: var(--text-2); font-size: 16px; line-height: 25px }
+
+/* ── legend ── */
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; list-style: none }
+.legend li { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: var(--r-pill); background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--divider); color: var(--text-2); font-size: 13px; font-weight: 700 }
+.legend .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid }
+
+/* ── board ── */
+.board { position: fixed; left: 0; right: 0; bottom: 0; top: var(--top, 0); overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background-color: var(--bg-alt); background-image: radial-gradient(circle, #cbd5e1 1.1px, transparent 1.4px); background-size: 24px 24px }
+.board.panning { cursor: grabbing }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+
+[data-drag] { cursor: grab; transition: box-shadow .15s ease }
+[data-drag]:hover { box-shadow: 0 0 0 2px var(--brand-soft), 0 8px 22px -10px rgba(15, 23, 42, .35) }
+[data-drag].dragging { cursor: grabbing; z-index: 5; box-shadow: 0 0 0 2px var(--brand), 0 18px 40px -14px rgba(15, 23, 42, .45) !important }
+
+/* ── toolbar and hint ── */
+.toolbar { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--bg); box-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%) }
+.toolbar button { appearance: none; border: 0; background: none; border-radius: var(--r-pill); min-width: 34px; height: 34px; padding: 0 12px; font: 700 13px/1 var(--font); color: var(--text-2); cursor: pointer }
+.toolbar button:hover { background: var(--brand-soft); color: var(--brand) }
+.toolbar .zoom { min-width: 52px; text-align: center; color: var(--text-3); font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums }
+.toolbar .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--divider) }
+.hint { position: fixed; left: 20px; bottom: 20px; z-index: 20; padding: 8px 14px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .9); box-shadow: inset 0 0 0 1px var(--divider); color: var(--text-3); font-size: 12.5px; line-height: 18px }
+.hint b { color: var(--text-2) }
+
+/* ── numbers, as in nick-walkthrough ── */
+.num { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--r-pill); background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center }
+.num.soft { background: var(--brand-soft); color: var(--brand) }
+
+/* ── messages: one shape for every diagram ── */
+.msg { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 10px; border-radius: var(--r-sm); border: 1.5px solid; background: var(--bg) }
+.msg .kind { font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .75 }
+.msg .name { font: 600 13px/18px var(--mono); overflow-wrap: break-word }
+.msg.command, .sw.command { background: var(--command-bg); border-color: var(--command-line); color: var(--command-ink) }
+.msg.query, .sw.query { background: var(--query-bg); border-color: var(--query-line); color: var(--query-ink) }
+.msg.event, .sw.event { background: var(--event-bg); border-color: var(--event-line); color: var(--event-ink) }
+
+/* ── participants and the wires between them, for the diagrams that draw wires ── */
+.wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none }
+/* ── participants ── */
+.node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 240px; min-height: 120px; padding: 18px 20px; border-radius: 14px; text-align: center; background: var(--bg) }
+.node-kind { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7 }
+.node-name { font-size: 23px; line-height: 30px; font-weight: 700 }
+.node .glyph { width: 30px; height: 30px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.node.actor { width: 200px; border-radius: 999px / 60px; background: var(--actor-bg); color: var(--actor-ink); box-shadow: inset 0 0 0 2px var(--actor-line) }
+.node.external { background: var(--external-bg); color: var(--external-ink); border: 2px dashed var(--external-line) }
+.sw.actor { background: var(--actor-bg); border-color: var(--actor-line) }
+.sw.external { background: var(--external-bg); border-color: var(--external-line); border-style: dashed }
+.sw.ctx { background: #e9f3fa; border-color: #0c4a6e }
+/* The tints of the contexts of nick-walkthrough: a faint tint with dark text in the same hue. */
+.node.c0 { background: #e6f7f4; color: #134e4a; box-shadow: inset 0 0 0 2px #9fd9cd }
+.node.c1 { background: #e9f3fa; color: #0c4a6e; box-shadow: inset 0 0 0 2px #a9cde6 }
+.node.c2 { background: #f1eefb; color: #4c1d95; box-shadow: inset 0 0 0 2px #c9bdf0 }
+.node.c3 { background: #fbecee; color: #881337; box-shadow: inset 0 0 0 2px #ebb7c0 }
+.node.c4 { background: #fbf4e0; color: #713f12; box-shadow: inset 0 0 0 2px #e6cf8c }
+.node.c5 { background: #f7fee7; color: #365314; box-shadow: inset 0 0 0 2px #c5e98a }
+.node.c6 { background: #ecfeff; color: #164e63; box-shadow: inset 0 0 0 2px #96e3ee }
+.node.c7 { background: #fff7ed; color: #7c2d12; box-shadow: inset 0 0 0 2px #f8c294 }
+.node.c8 { background: #fdf4ff; color: #701a75; box-shadow: inset 0 0 0 2px #ebb5f5 }
+.node.c9 { background: #f1f3f6; color: #334155; box-shadow: inset 0 0 0 2px #cdd4dd }
+
+/* ── wires ── */
+.wire path { fill: none; stroke-width: 2.4; stroke-linecap: round; transition: opacity .15s ease, stroke-width .15s ease }
+.wire.command path { stroke: var(--command-line) }
+.wire.query path { stroke: var(--query-line) }
+.wire.event path { stroke: var(--event-line); stroke-dasharray: 7 5 }
+.head path { stroke: none }
+.head.command path { fill: var(--command-line) }
+.head.query path { fill: var(--query-line) }
+.head.event path { fill: var(--event-line) }
+
+/* ── pointing at a step ── */
+.focusing [data-from]:not(.lit), .focusing .node { opacity: .45 }
+.focusing .wire:not(.lit) { opacity: .15 }
+.wire.lit path { stroke-width: 3.6 }
+.node, [data-from] { transition: opacity .15s ease, box-shadow .15s ease }
+
+.wire.rel path { stroke: var(--text-3) }
+.head.rel path { fill: var(--text-3) }
+
+/* A preview in a frame on another page shows the diagram alone. */
+html.preview .topbar, html.preview .toolbar, html.preview .hint, html.preview .panel { display: none }
+html.preview .board { top: 0; right: 0 }

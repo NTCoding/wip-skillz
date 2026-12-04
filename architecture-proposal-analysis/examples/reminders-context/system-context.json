@@ -1,0 +1,86 @@
+{
+  "title": "The reminders context and its neighbours",
+  "summary": "The diagram shows the neighbours that depend on the planned reminders context and the neighbours that the context depends on. Each arrow points from the side that depends to the side that it depends on.",
+  "system": {
+    "id": "reminders",
+    "name": "Reminders",
+    "description": "Decides when a pet owner is reminded of a vaccination and which channel the reminder uses."
+  },
+  "neighbours": [
+    {
+      "id": "clinics",
+      "name": "Clinics",
+      "description": "Keeps the settings of each clinic, such as the channels that the clinic pays for."
+    },
+    {
+      "id": "sms",
+      "name": "SMS gateway",
+      "kind": "external",
+      "description": "Sends the text messages to the owners."
+    },
+    {
+      "id": "booking",
+      "name": "Booking",
+      "description": "Keeps the appointments and shows the reception worklist."
+    },
+    {
+      "id": "patients",
+      "name": "Patients",
+      "description": "Keeps the pets, their owners, their vaccinations and the contact details of the owners."
+    },
+    {
+      "id": "reception",
+      "name": "Reception app",
+      "kind": "external",
+      "description": "The app in which a receptionist registers the owners."
+    },
+    {
+      "id": "admin",
+      "name": "Clinic admin",
+      "kind": "actor",
+      "description": "Sets the reminder rules of the clinic."
+    }
+  ],
+  "relations": [
+    {
+      "from": "admin",
+      "to": "reminders",
+      "label": "Sets the reminder rules"
+    },
+    {
+      "from": "reception",
+      "to": "reminders",
+      "label": "Reads the required contact fields"
+    },
+    {
+      "from": "reminders",
+      "to": "patients",
+      "label": "Reads due vaccinations and owner contacts"
+    },
+    {
+      "from": "reminders",
+      "to": "clinics",
+      "label": "Reads the channels of a clinic"
+    },
+    {
+      "from": "reminders",
+      "to": "booking",
+      "label": "Reads booked vaccinations"
+    },
+    {
+      "from": "reminders",
+      "to": "booking",
+      "label": "Listens to `VaccinationBooked` and `AppointmentCancelled`"
+    },
+    {
+      "from": "booking",
+      "to": "reminders",
+      "label": "Listens to `ReminderSent` and `ReminderFailed`"
+    },
+    {
+      "from": "reminders",
+      "to": "sms",
+      "label": "Sends the reminder SMS"
+    }
+  ]
+}

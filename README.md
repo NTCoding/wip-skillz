@@ -4,6 +4,7 @@ These are some skills I use with AI. I'm constantly tweaking and evolving them, 
 
 I'm sharing them because you might find some useful tips or inspiration.
 
+- `architecture-proposal-analysis` is a skill that analyses an architecture proposal. The agent writes the analysis in Markdown, while a script generates the HTML page.
 - `explain-clearly`: Explain a concept in a structured, hierarchical manner so it's easier to understand than the agent's default attempt at explaining.
 - `mr-description` is a skill that writes merge request / pull request descriptions the way I would write them.
 - `nick-review` is a skill that does a first pass over a merge request and opens an HTML report for me to read before I review it.

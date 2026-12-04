@@ -5,6 +5,7 @@
     "name": "Nick Tune"
   },
   "skills": [
+    "./architecture-proposal-analysis",
     "./explain-clearly",
     "./mr-description",
     "./nick-review",

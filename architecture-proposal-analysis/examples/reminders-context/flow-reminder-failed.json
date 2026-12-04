@@ -1,0 +1,84 @@
+{
+  "title": "Bella's reminder fails because her owner has no mobile number",
+  "summary": "This flow shows what happens when the channel of a rule needs a contact detail that the owner doesn't have.",
+  "participants": [
+    {
+      "id": "reminders",
+      "name": "Reminders",
+      "at": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "patients",
+      "name": "Patients",
+      "at": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "clinics",
+      "name": "Clinics",
+      "at": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "booking",
+      "name": "Booking",
+      "at": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "receptionist",
+      "name": "Receptionist",
+      "kind": "actor",
+      "at": [
+        3,
+        1
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "from": "reminders",
+      "to": "patients",
+      "type": "query",
+      "name": "GetDueVaccinations",
+      "note": "Bella's kennel cough vaccine is due in 7 days, the lead time of the kennel cough rule."
+    },
+    {
+      "from": "reminders",
+      "to": "clinics",
+      "type": "query",
+      "name": "GetClinicChannels",
+      "note": "The rule picks SMS, which the clinic pays for."
+    },
+    {
+      "from": "reminders",
+      "to": "patients",
+      "type": "query",
+      "name": "GetOwnerContact",
+      "note": "The owner has an email address but no mobile number."
+    },
+    {
+      "from": "reminders",
+      "to": "booking",
+      "type": "event",
+      "name": "ReminderFailed",
+      "note": "The reason is `NoMobileNumber`. No SMS is sent."
+    },
+    {
+      "from": "receptionist",
+      "to": "booking",
+      "type": "query",
+      "name": "GetWorklist",
+      "note": "The failed reminder shows on the reception worklist, so a receptionist calls the owner."
+    }
+  ]
+}
