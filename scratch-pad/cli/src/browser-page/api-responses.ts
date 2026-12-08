@@ -75,6 +75,41 @@ const decisionOnPage = z.object({
     .transform((value) => value ?? undefined),
 })
 
+const questionResponse = z.object({
+  number: z.number(),
+  question: z.string(),
+  answer: z.union([z.string(), z.array(z.string())]),
+})
+
+const questionnaireQuestion = z.object({
+  number: z.number(),
+  title: z.string(),
+  required: z.boolean(),
+  type: z.enum(['radio', 'checkbox', 'text', 'textarea']),
+  hint: optionalText,
+  placeholder: optionalText,
+  options: z.array(z.string()),
+  otherLabel: optionalText,
+})
+
+const questionnaireAnswer = z.object({
+  id: z.string(),
+  page: z.string(),
+  title: z.string(),
+  answers: z.array(questionResponse),
+  outcome: optionalText,
+  time: z.string(),
+})
+
+const viewedQuestionnaire = z.object({
+  id: z.string(),
+  state: z.enum(['draft', 'open', 'answered']),
+  title: z.string(),
+  intro: z.string(),
+  questions: z.array(questionnaireQuestion),
+  answer: questionnaireAnswer.nullable().transform((value) => value ?? undefined),
+})
+
 export const viewedPageResponse = z.object({
   page: z.string(),
   title: optionalText,
@@ -82,6 +117,10 @@ export const viewedPageResponse = z.object({
   headings: z.array(heading),
   links: z.array(pageLink),
   decisions: z.array(decisionOnPage),
+  questionnaire: viewedQuestionnaire
+    .nullish()
+    .transform((value) => value ?? undefined)
+    .optional(),
 })
 
 // The assignment of a task or a subtask has what Nick has to do and why the agent can't do the
@@ -249,6 +288,15 @@ const queuedItem = z.discriminatedUnion('kind', [
     chosenOption: optionalText,
     time: z.string(),
   }),
+  z.object({
+    kind: z.literal('questionnaire'),
+    number: z.number(),
+    questionnaire: z.string(),
+    page: z.string(),
+    title: z.string(),
+    answers: z.array(questionResponse),
+    time: z.string(),
+  }),
 ])
 
 export const outboxResponse = z.object({ items: z.array(queuedItem) })
@@ -269,6 +317,14 @@ const openDecision = z.object({
   context: contextSummary.nullable().transform((value) => value ?? undefined),
 })
 
+const openQuestionnaire = z.object({
+  page: z.string(),
+  id: z.string(),
+  title: z.string(),
+  questionCount: z.number(),
+  time: z.string(),
+})
+
 export const decisionsResponse = z.object({
   open: z.array(openDecision),
   reviews: z.array(decisionReview),
@@ -277,9 +333,12 @@ export const decisionsResponse = z.object({
 export const nickInboxResponse = z.object({
   threads: z.array(thread),
   decisions: z.array(openDecision),
+  questionnaires: z.array(openQuestionnaire).optional(),
 })
 
 export const decisionAnswerResponse = z.object({ decision: z.object({ id: z.string() }) })
+
+export const questionnaireAnswerResponse = z.object({ questionnaire: z.object({ id: z.string() }) })
 
 export const taskDoneResponse = z.object({ task: z.object({ id: z.string() }) })
 
@@ -317,6 +376,7 @@ export const padChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('page'), page: z.string() }),
   z.object({ kind: z.literal('thread'), id: z.string() }),
   z.object({ kind: z.literal('decision'), id: z.string() }),
+  z.object({ kind: z.literal('questionnaire'), id: z.string() }),
   z.object({ kind: z.literal('decision-log') }),
   z.object({ kind: z.literal('improvements') }),
   z.object({ kind: z.literal('outbox') }),
@@ -346,3 +406,5 @@ export type Outbox = z.infer<typeof outboxResponse>
 export type QueuedItem = z.infer<typeof queuedItem>
 export type SearchResult = z.infer<typeof searchResult>
 export type QueuedComment = Extract<QueuedItem, { kind: 'comment' }>
+export type QuestionResponse = z.infer<typeof questionResponse>
+export type ViewedQuestionnaire = z.infer<typeof viewedQuestionnaire>

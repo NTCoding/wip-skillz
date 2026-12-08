@@ -17,7 +17,7 @@ export interface InboxEntry {
   // whose sections have changed since Nick read them. The Inbox shows the page and section entries
   // as updates to pages, below the entries that need an answer. Their quote is undefined, apart
   // from the description of a new page.
-  readonly kind: 'reply' | 'decision' | 'task' | 'page' | 'section'
+  readonly kind: 'reply' | 'decision' | 'questionnaire' | 'task' | 'page' | 'section'
   // What happened, like "The agent replied". The heading of a section entry is the page, like
   // "Updates to Invoice template".
   readonly heading: string
@@ -46,9 +46,14 @@ interface InboxProps {
   readonly ref?: Ref<TopBarPanelHandle> | undefined
 }
 
-// A task that is assigned to Nick waits for him like a reply or a decision does.
+// A task or a questionnaire that waits for Nick waits like a reply or a decision does.
 function needsAnswer(entry: InboxEntry): boolean {
-  return entry.kind === 'reply' || entry.kind === 'decision' || entry.kind === 'task'
+  return (
+    entry.kind === 'reply' ||
+    entry.kind === 'decision' ||
+    entry.kind === 'questionnaire' ||
+    entry.kind === 'task'
+  )
 }
 
 // The count on the Inbox button. The blinking title of the tab shows the same count.

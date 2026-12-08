@@ -11,7 +11,8 @@ import { reopenItem } from '../agent-commands/thread-commands'
 import { unservedLinks } from '../item-links/item-links-fixtures'
 import { chooseScratchPad } from '../scratch-pads-home/scratch-pads-home'
 import { InvalidRequestBodyError } from './request-body'
-import { respondToApiRequest, UnknownDecisionBlockError, type ApiResponse } from './scratch-pad-api'
+import { UnknownDecisionBlockError } from './decision-api-actions'
+import { respondToApiRequest, type ApiResponse } from './scratch-pad-api'
 
 const time = '2026-03-14T09:30:00.000Z'
 const padApi = `/api/scratch-pads/${exportJobPadName}`

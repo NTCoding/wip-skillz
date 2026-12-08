@@ -17,11 +17,10 @@ import {
 import { chooseScratchPad, UnknownScratchPadError } from '../scratch-pads-home/scratch-pads-home'
 import { retryAnchor } from '../threads/thread-fixtures'
 import { toolBuild } from './tool-build'
+import { DecisionWithoutQuestionError, UnknownDecisionBlockError } from './decision-api-actions'
 import {
-  DecisionWithoutQuestionError,
   InvalidPathError,
   respondToApiRequest,
-  UnknownDecisionBlockError,
   UnknownRouteError,
   type ApiResponse,
 } from './scratch-pad-api'
@@ -185,6 +184,7 @@ describe('respondToApiRequest for the pages', () => {
         { page: 'pages/invoice-decisions.md', id: 'd-1', line: 5, question: retryQuestion },
         { page: 'pages/invoice-decisions.md', id: 'd-2', line: 13, question: taxQuestion },
       ].map((decision) => ({ ...decision, time: invoiceDecisionsSavedTime, context: undefined })),
+      questionnaires: [],
     })
   })
 

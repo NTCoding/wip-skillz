@@ -57,7 +57,7 @@ export interface AssignedTask {
 export interface PanelMenuItem {
   readonly key: string
   readonly href: string
-  readonly kind: 'reply' | 'decision' | 'task' | 'page' | 'section' | 'queued'
+  readonly kind: 'reply' | 'decision' | 'questionnaire' | 'task' | 'page' | 'section' | 'queued'
   readonly heading: string
   readonly where: string
   readonly quote: string | undefined

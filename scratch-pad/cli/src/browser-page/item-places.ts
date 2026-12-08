@@ -104,6 +104,14 @@ export function queuedItemPlace(
       quote: item.question,
     }
   }
+  if (item.kind === 'questionnaire') {
+    return {
+      page: item.page,
+      card: item.questionnaire,
+      where: placeOf(pages, item.page, undefined),
+      quote: item.title,
+    }
+  }
   const thread = threads.find((each) => each.id === item.thread)
   const first = thread?.messages[0]
   if (thread === undefined || first === undefined) {

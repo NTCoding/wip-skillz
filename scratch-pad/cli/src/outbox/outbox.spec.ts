@@ -6,6 +6,7 @@ import {
   findQueuedItem,
   NotQueueableError,
   queueComment,
+  queueQuestionnaire,
   queueReply,
   UnknownQueuedItemError,
   type QueuedItem,
@@ -146,5 +147,51 @@ describe('editQueuedItem', () => {
 
   it('throws EmptyMessageError when the new text is empty', () => {
     expect(() => editQueuedItem([queuedReply], 2, '  ')).toThrow(EmptyMessageError)
+  })
+
+  it('queues a questionnaire and rejects editing a queued decision or questionnaire', () => {
+    const queued = queueQuestionnaire(
+      {
+        id: 'q-1',
+        page: 'pages/requirements.md',
+        title: 'Export requirements',
+        answers: [{ number: 1, question: 'Time', answer: '02:00 UTC' }],
+      },
+      [
+        {
+          number: 1,
+          title: 'Time',
+          required: true,
+          type: 'text',
+          hint: undefined,
+          placeholder: undefined,
+          options: [],
+          otherLabel: undefined,
+        },
+      ],
+      time,
+    )
+    expect(queued).toStrictEqual({
+      kind: 'questionnaire',
+      questionnaire: 'q-1',
+      page: 'pages/requirements.md',
+      title: 'Export requirements',
+      answers: [{ number: 1, question: 'Time', answer: '02:00 UTC' }],
+      time,
+    })
+
+    const queuedDecision: QueuedItem = {
+      kind: 'decision',
+      number: 3,
+      decision: 'd-1',
+      page: 'pages/index.md',
+      line: 4,
+      question: 'Retry?',
+      answer: { choice: 'proposal' },
+      time,
+    }
+    const queuedItem: QueuedItem = { number: 4, ...queued }
+    expect(() => editQueuedItem([queuedDecision], 3, 'x')).toThrow(NotQueueableError)
+    expect(() => editQueuedItem([queuedItem], 4, 'x')).toThrow(NotQueueableError)
   })
 })

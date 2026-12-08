@@ -22,12 +22,8 @@ import { htmlBlockFrameDocument } from '../browser-page/design-system/html-block
 import { htmlBlockFramePolicy } from './html-block-frame'
 import { PadChangeStreams } from './pad-change-stream'
 import { refusalOf } from './same-machine-request'
-import {
-  respondToApiRequest,
-  UnknownDecisionBlockError,
-  UnknownRouteError,
-  type ApiResponse,
-} from './scratch-pad-api'
+import { UnknownDecisionBlockError } from './decision-api-actions'
+import { respondToApiRequest, UnknownRouteError, type ApiResponse } from './scratch-pad-api'
 
 interface LocalServerOptions {
   readonly home: string

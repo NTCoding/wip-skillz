@@ -4,6 +4,10 @@ import { roundsWaitingForAgent } from '../decisions/decision-review'
 import { type ScratchPadEvent } from '../events/scratch-pad-event'
 import { nickInbox } from '../nick-inbox/nick-inbox'
 import { trackerItems } from '../progress-tracker/progress-tracker'
+import {
+  questionnairePageBlockName,
+  readyQuestionnairePageIds,
+} from '../questionnaire-pages/questionnaire-page'
 import { isDecision } from '../rendered-page/decision-block'
 import { pageMarkdownParser } from '../rendered-page/page-markdown-parser'
 import { type PadDb } from '../scratch-pad-folder/pad-db'
@@ -54,10 +58,18 @@ export function padSummary(path: string, name: string): PadSummary {
         replies: nickInbox(threads).length,
         assigned: assignedToNick(database),
         decided: decidedDecisions(database),
+        answeredQuestionnaires: new Set(
+          database.readQuestionnaireAnswers().map((answer) => answer.id),
+        ),
+        readyQuestionnaires: readyQuestionnairePageIds(events),
       }
     })
     const updated = pad.changed > files.updated ? pad.changed : files.updated
-    const waiting = pad.replies + pad.assigned + undecidedDecisions(folder, pad.decided)
+    const waiting =
+      pad.replies +
+      pad.assigned +
+      undecidedDecisions(folder, pad.decided) +
+      unansweredQuestionnaires(folder, pad.readyQuestionnaires, pad.answeredQuestionnaires)
     return { name, created: pad.created, updated, waiting }
   } catch {
     return { name, ...files, waiting: 0 }
@@ -88,6 +100,18 @@ function undecidedDecisions(folder: ScratchPadFolder, decided: Decided): number 
 
 // The ids of the decisions in the pages of the pad, in the order of the pages. The page is read
 // rather than rendered, because the home page only needs the ids.
+function unansweredQuestionnaires(
+  folder: ScratchPadFolder,
+  ready: ReadonlySet<string>,
+  answered: ReadonlySet<string>,
+): number {
+  const pattern = new RegExp(`^:::${questionnairePageBlockName}[ \\t]+(q-[1-9]\\d*)`, 'mu')
+  return folder.pages().filter((page) => {
+    const id = pattern.exec(folder.readPageLines(page).join('\n'))?.[1]
+    return id !== undefined && ready.has(id) && !answered.has(id)
+  }).length
+}
+
 function decisionIdsIn(folder: ScratchPadFolder): string[] {
   return folder.pages().flatMap((page) =>
     pageMarkdownParser

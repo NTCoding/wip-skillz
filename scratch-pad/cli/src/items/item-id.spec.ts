@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { InvalidItemIdError, itemTypeNoun, itemTypeOf, nextItemId } from './item-id'
+import {
+  InvalidItemIdError,
+  InvalidQuestionnaireIdError,
+  isQuestionnaireId,
+  itemTypeNoun,
+  itemTypeOf,
+  nextItemId,
+  nextQuestionnaireIdFrom,
+} from './item-id'
 
 describe('nextItemId', () => {
   it('returns c-1 when there is no comment yet', () => {
@@ -12,6 +20,26 @@ describe('nextItemId', () => {
 
   it('returns d-1 for the first decision', () => {
     expect(nextItemId('decision', ['c-1'])).toBe('d-1')
+  })
+
+  it('returns q-1 for the first questionnaire and increments past existing ids', () => {
+    expect(nextQuestionnaireIdFrom([])).toBe('q-1')
+    expect(nextQuestionnaireIdFrom(['q-1', 'd-2', 'q-4'])).toBe('q-5')
+  })
+})
+
+describe('isQuestionnaireId', () => {
+  it('accepts q-N and rejects other ids', () => {
+    expect(isQuestionnaireId('q-1')).toBe(true)
+    expect(isQuestionnaireId('q-12')).toBe(true)
+    expect(isQuestionnaireId('q-0')).toBe(false)
+    expect(isQuestionnaireId('d-1')).toBe(false)
+  })
+
+  it('names the expected shape when a questionnaire id is invalid', () => {
+    expect(() => {
+      throw new InvalidQuestionnaireIdError('d-1')
+    }).toThrow('"d-1" isn\'t the id of a questionnaire. A questionnaire id looks like q-1.')
   })
 })
 

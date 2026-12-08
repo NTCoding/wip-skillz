@@ -15,7 +15,7 @@ import {
   temporaryHome,
 } from '../scratch-pad-folder/scratch-pad-folder-fixtures'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
-import { nickFinishesTask, SplitTaskDoneError, UnassignedTaskDoneError } from './nick-actions'
+import { nickFinishesTask, SplitTaskDoneError, UnassignedTaskDoneError } from './task-nick-actions'
 
 const time = '2026-03-14T09:30:00.000Z'
 

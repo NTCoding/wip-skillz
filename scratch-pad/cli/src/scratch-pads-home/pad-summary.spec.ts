@@ -201,6 +201,39 @@ describe('the items that wait in a scratch pad for Nick', () => {
     expect(padSummary(folder.path, exportJobPadName).waiting).toBe(0)
   })
 
+  it('counts open ready questionnaires and ignores answered ones', () => {
+    const home = temporaryHome()
+    const folder = exportJobScratchPad(home)
+    writeFileInPad(
+      folder,
+      'pages/1-requirements.md',
+      [
+        ':::questionnaire-page q-1',
+        ':::',
+        '# Requirements',
+        'Intro.',
+        '## 1. Format {required}',
+        'type: text',
+      ].join('\n'),
+    )
+    folder.change((pad) => {
+      pad.appendEvent({ time: later, kind: 'questionnaire-ready', by: 'agent', item: 'q-1' })
+    })
+    expect(padSummary(folder.path, exportJobPadName).waiting).toBe(1)
+
+    folder.change((pad) => {
+      pad.writeQuestionnaireAnswer({
+        id: 'q-1',
+        page: 'pages/1-requirements.md',
+        title: 'Requirements',
+        answers: [{ number: 1, question: 'Format', answer: 'CSV' }],
+        outcome: undefined,
+        time: later,
+      })
+    })
+    expect(padSummary(folder.path, exportJobPadName).waiting).toBe(0)
+  })
+
   it('counts nothing when nothing in the scratch pad waits for Nick', () => {
     const home = temporaryHome()
     const folder = exportJobScratchPad(home)

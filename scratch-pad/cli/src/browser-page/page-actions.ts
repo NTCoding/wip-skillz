@@ -1,5 +1,10 @@
 import { useMemo } from 'react'
-import { type Answer, type PadChange, type SectionHash } from './api-responses'
+import {
+  type Answer,
+  type PadChange,
+  type QuestionResponse,
+  type SectionHash,
+} from './api-responses'
 import { type ImprovementEdit } from './design-system/design-system'
 import { type PageActions } from './page-with-threads'
 import { type QueuedItemActions } from './queued-items'
@@ -39,6 +44,14 @@ export function usePageActions(
         await writing.answerDecision(id, page, answer)
         changed({ kind: 'decision', id })
       },
+      answerQuestionnaire: async (
+        id: string,
+        page: string,
+        answers: readonly QuestionResponse[],
+      ) => {
+        await writing.answerQuestionnaire(id, page, answers)
+        changed({ kind: 'questionnaire', id })
+      },
       requestDecisionChanges: async (id: string, page: string, reason: string) => {
         await writing.requestDecisionChanges(id, page, reason)
         changed({ kind: 'decision', id })
@@ -67,6 +80,14 @@ export function usePageActions(
         await writing.queueDecision(id, page, answer)
         changed({ kind: 'outbox' })
       },
+      queueQuestionnaire: async (
+        id: string,
+        page: string,
+        answers: readonly QuestionResponse[],
+      ) => {
+        await writing.queueQuestionnaire(id, page, answers)
+        changed({ kind: 'outbox' })
+      },
       editQueuedItem: async (number: number, message: string) => {
         await writing.editQueuedItem(number, message)
         changed({ kind: 'outbox' })
@@ -79,6 +100,7 @@ export function usePageActions(
         const sent = await writing.sendOutbox()
         sent.forEach((thread) => changed({ kind: 'thread', id: thread.id }))
         changed({ kind: 'decision', id: '' })
+        changed({ kind: 'questionnaire', id: '' })
         changed({ kind: 'outbox' })
       },
       markPageRead: async (file: string, sections: readonly SectionHash[]) => {

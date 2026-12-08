@@ -21,6 +21,7 @@ export const padTables = [
   'read_pages',
   'read_sections',
   'thread_reads',
+  'questionnaire_answers',
 ] as const
 
 function oneOf(column: string, values: readonly string[]): string {
@@ -366,8 +367,67 @@ function markEveryThreadRead(pad: PadDb): void {
   pad.readThreads().forEach((thread) => pad.markThreadRead(thread))
 }
 
+const questionnairesAndOutbox = `
+CREATE TABLE IF NOT EXISTS questionnaire_answers (
+  id TEXT PRIMARY KEY CHECK (id GLOB 'q-[1-9]*'),
+  page TEXT NOT NULL,
+  title TEXT NOT NULL,
+  answers_json TEXT NOT NULL,
+  outcome TEXT ${notEmpty('outcome')},
+  time TEXT NOT NULL
+) STRICT;
+CREATE TEMP TABLE outbox_before_questionnaires AS SELECT * FROM outbox;
+DROP TABLE outbox;
+CREATE TABLE outbox (
+  number INTEGER PRIMARY KEY AUTOINCREMENT CHECK (number >= 1),
+  time TEXT NOT NULL,
+  text TEXT,
+  thread_id TEXT REFERENCES threads (id),
+  page TEXT,
+  first_line INTEGER CHECK (first_line >= 1),
+  last_line INTEGER CHECK (last_line >= first_line),
+  selected_text TEXT,
+  prefix TEXT,
+  suffix TEXT,
+  copies_on_page INTEGER CHECK (copies_on_page >= 0),
+  decision_id TEXT,
+  decision_line INTEGER CHECK (decision_line >= 1),
+  decision_question TEXT,
+  decision_choice TEXT,
+  decision_written TEXT,
+  decision_option TEXT,
+  questionnaire_id TEXT,
+  questionnaire_title TEXT,
+  questionnaire_answers_json TEXT,
+  CHECK (
+    (thread_id IS NOT NULL AND first_line IS NULL AND decision_id IS NULL AND questionnaire_id IS NULL)
+    OR (thread_id IS NULL AND first_line IS NOT NULL AND decision_id IS NULL AND questionnaire_id IS NULL)
+    OR (thread_id IS NULL AND first_line IS NULL AND decision_id IS NOT NULL AND questionnaire_id IS NULL)
+    OR (thread_id IS NULL AND first_line IS NULL AND decision_id IS NULL AND questionnaire_id IS NOT NULL)
+  ),
+  CHECK ((decision_id IS NULL AND questionnaire_id IS NULL) = (text IS NOT NULL)),
+  CHECK ((first_line IS NULL) = (last_line IS NULL)),
+  CHECK ((first_line IS NULL) = (selected_text IS NULL)),
+  CHECK (thread_id IS NOT NULL OR page IS NOT NULL),
+  CHECK ((decision_id IS NULL) = (decision_line IS NULL)),
+  CHECK ((decision_id IS NULL) = (decision_question IS NULL)),
+  CHECK (decision_id IS NULL OR ((decision_choice IS NULL) <> (decision_written IS NULL))),
+  CHECK ((questionnaire_id IS NULL) = (questionnaire_title IS NULL)),
+  CHECK ((questionnaire_id IS NULL) = (questionnaire_answers_json IS NULL))
+) STRICT;
+INSERT INTO outbox
+  (number, time, text, thread_id, page, first_line, last_line, selected_text, prefix, suffix,
+   copies_on_page, decision_id, decision_line, decision_question, decision_choice,
+   decision_written, decision_option)
+  SELECT number, time, text, thread_id, page, first_line, last_line, selected_text, prefix,
+    suffix, copies_on_page, decision_id, decision_line, decision_question, decision_choice,
+    decision_written, decision_option
+  FROM outbox_before_questionnaires;
+DROP TABLE outbox_before_questionnaires;
+`
+
 export const padSchema: PadSchema = {
-  version: 12,
+  version: 13,
   firstTables: firstPadTables,
   migrations: [
     { version: 2, sql: improvementsTable },
@@ -381,6 +441,7 @@ export const padSchema: PadSchema = {
     { version: 10, sql: decisionsInOutbox },
     { version: 11, sql: agentWaitTable },
     { version: 12, sql: threadReadsTable, fill: markEveryThreadRead },
+    { version: 13, sql: questionnairesAndOutbox },
   ],
 }
 

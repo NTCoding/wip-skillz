@@ -18,6 +18,7 @@ import {
 } from '../item-links/item-links'
 import { trackerItems, type ProgressTracker } from '../progress-tracker/progress-tracker'
 import { currentTaskLine, trackerProblemTexts } from '../progress-tracker/progress-tracker-text'
+import { type QuestionnaireAnswer } from '../questionnaire-pages/questionnaire-answer'
 import { type Thread } from '../threads/thread'
 
 interface StatusOfScratchPad {
@@ -27,21 +28,29 @@ interface StatusOfScratchPad {
   readonly threads: readonly Thread[]
   readonly decisions: readonly DecisionAnswer[]
   readonly reviews: readonly DecisionReview[]
+  readonly questionnaires?: readonly QuestionnaireAnswer[] | undefined
   readonly events: readonly ScratchPadEvent[]
   readonly lastPrinted: LastPrintedEvents
   readonly nickInbox: {
     readonly threads: readonly Thread[]
     readonly decisions: readonly unknown[]
+    readonly questionnaires?: readonly unknown[] | undefined
   }
 }
 
 export function statusText(status: StatusOfScratchPad): string {
   // A task that Nick has done waits for the agent until inbox or wait has printed the task
   const forAgent = countsByType([
-    ...itemsWaitingForAgent(status.threads, status.decisions, status.reviews),
+    ...itemsWaitingForAgent(
+      status.threads,
+      status.decisions,
+      status.reviews,
+      status.questionnaires ?? [],
+    ),
     ...tasksDoneByNick(status),
   ])
   const decisions = status.nickInbox.decisions.length
+  const questionnaires = status.nickInbox.questionnaires?.length ?? 0
   const replies = status.nickInbox.threads.length
   // The tasks and the subtasks that are assigned to Nick and aren't done yet
   const tasks = trackerItems(status.tracker).filter(
@@ -49,6 +58,7 @@ export function statusText(status: StatusOfScratchPad): string {
   ).length
   const forNick = [
     ...(decisions === 0 ? [] : [countedNoun(decisions, 'decision')]),
+    ...(questionnaires === 0 ? [] : [countedNoun(questionnaires, 'questionnaire')]),
     ...(replies === 0 ? [] : [countedNoun(replies, 'reply', 'replies')]),
     ...(tasks === 0 ? [] : [countedNoun(tasks, 'task')]),
   ]

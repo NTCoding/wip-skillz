@@ -6,6 +6,7 @@ import { type ItemLinks } from '../item-links/item-links'
 import { type PadDbWatch } from '../scratch-pad-folder/pad-db-watch'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { brokenDecisionPageLines } from './decision-page-commands'
+import { brokenQuestionnairePageLines } from './questionnaire-page-commands'
 import { printedInboxText, recordAsPrinted, selectFromPadDb } from './inbox-commands'
 
 export interface WaitRequest {
@@ -102,7 +103,7 @@ function printOnceNickIsQuiet(
 }
 
 function brokenPagesText(folder: ScratchPadFolder): string {
-  return brokenDecisionPageLines(folder).join('\n')
+  return [...brokenDecisionPageLines(folder), ...brokenQuestionnairePageLines(folder)].join('\n')
 }
 
 // The problems of the decision pages that the agent already knows about. The agent is told again

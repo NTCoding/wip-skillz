@@ -1,4 +1,10 @@
-import { type Answer, type PageThread, type QueuedItem, type Thread } from './api-responses'
+import {
+  type Answer,
+  type PageThread,
+  type QuestionResponse,
+  type QueuedItem,
+  type Thread,
+} from './api-responses'
 import { type NewThread } from './scratch-pad-connection'
 
 export const queuedComment: Extract<QueuedItem, { kind: 'comment' }> = {
@@ -80,6 +86,27 @@ function fakeOutboxActions(outbox: QueuedItem[], sentThread: PageThread) {
         question: 'Decision',
         answer,
         chosenOption: undefined,
+        time: '2026-11-20T21:16:00.000Z',
+      })
+      return Promise.resolve()
+    },
+    queueQuestionnaire: (id: string, page: string, answers: readonly QuestionResponse[]) => {
+      const existing = outbox.findIndex(
+        (item) => item.kind === 'questionnaire' && item.questionnaire === id,
+      )
+      if (existing !== -1) {
+        outbox.splice(existing, 1)
+      }
+      outbox.push({
+        kind: 'questionnaire',
+        number: nextNumber(),
+        questionnaire: id,
+        page,
+        title: 'Questionnaire',
+        answers: answers.map((each) => ({
+          ...each,
+          answer: typeof each.answer === 'string' ? each.answer : [...each.answer],
+        })),
         time: '2026-11-20T21:16:00.000Z',
       })
       return Promise.resolve()

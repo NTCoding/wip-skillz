@@ -173,4 +173,21 @@ describe('the :::decision block', () => {
       },
     ])
   })
+
+  it('reports when the heading above the decision is not phrased as a question', () => {
+    const page = renderedInvoicePage([
+      '### The decision',
+      '',
+      ':::decision d-3',
+      ...completeLines,
+      ':::',
+    ])
+
+    expect(page.problems).toStrictEqual([
+      {
+        line: 1,
+        text: 'the heading "The decision" above decision d-3 isn\'t phrased as a question. Write the heading directly above the decision as the question it needs to answer, ending with "?"',
+      },
+    ])
+  })
 })

@@ -87,7 +87,7 @@ describe('renderPage', () => {
 
   it('returns the parts of the result without any problems when every block of the page is valid', () => {
     const page = renderedInvoicePage([
-      '## Tax number',
+      '## Show the tax number?',
       '',
       'See [the export job](export-job.md).',
       '',
@@ -98,7 +98,7 @@ describe('renderPage', () => {
       ':::',
     ])
 
-    expect(page.headings.map((heading) => heading.id)).toStrictEqual(['tax-number'])
+    expect(page.headings.map((heading) => heading.id)).toStrictEqual(['show-the-tax-number'])
     expect(page.links.map((link) => link.href)).toStrictEqual(['export-job.md'])
     expect(page.decisions.map((decision) => decision.id)).toStrictEqual(['d-1'])
     expect(page.problems).toStrictEqual([])

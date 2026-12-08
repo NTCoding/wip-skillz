@@ -58,6 +58,30 @@ export function isDecision(token: Token): boolean {
   return token.type === namedBlockType && firstWordOf(token.info) === 'decision'
 }
 
+function headingProblems(
+  block: NamedBlock,
+  name: string,
+  heading: Heading | undefined,
+): PageProblem[] {
+  if (heading === undefined) {
+    return [
+      {
+        line: block.lines.firstLine,
+        text: `${name} doesn't have a heading above it (write the question as a heading)`,
+      },
+    ]
+  }
+  if (!heading.text.trim().endsWith('?')) {
+    return [
+      {
+        line: heading.line,
+        text: `the heading "${heading.text}" above ${name} isn't phrased as a question. Write the heading directly above the decision as the question it needs to answer, ending with "?"`,
+      },
+    ]
+  }
+  return []
+}
+
 export function decisionBlockContent(
   block: NamedBlock,
   heading: Heading | undefined,
@@ -74,14 +98,7 @@ export function decisionBlockContent(
   }
   const problems = [
     ...idProblems(block),
-    ...(heading === undefined
-      ? [
-          {
-            line: block.lines.firstLine,
-            text: `${name} doesn't have a heading above it (write the question as a heading)`,
-          },
-        ]
-      : []),
+    ...headingProblems(block, name, heading),
     ...scan.problems,
     ...requiredFields
       .filter((field) => fields[field] === undefined)

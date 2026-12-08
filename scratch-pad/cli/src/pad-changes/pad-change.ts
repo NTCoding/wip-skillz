@@ -4,6 +4,7 @@ export type PadChange =
   | { readonly kind: 'page'; readonly page: string }
   | { readonly kind: 'thread'; readonly id: string }
   | { readonly kind: 'decision'; readonly id: string }
+  | { readonly kind: 'questionnaire'; readonly id: string }
   | { readonly kind: 'decision-log' }
   | { readonly kind: 'improvements' }
   | { readonly kind: 'outbox' }
@@ -25,6 +26,10 @@ function decisionChange(item: string | undefined): readonly PadChange[] {
   return item === undefined ? [log] : [{ kind: 'decision', id: item }, log]
 }
 
+function questionnaireChange(item: string | undefined): readonly PadChange[] {
+  return item === undefined ? [] : [{ kind: 'questionnaire', id: item }]
+}
+
 const changesOfKind: Readonly<
   Record<EventKind, (item: string | undefined) => readonly PadChange[]>
 > = {
@@ -43,6 +48,10 @@ const changesOfKind: Readonly<
   'decision-ready': decisionChange,
   'decision-reopened': decisionChange,
   'decision-logged': () => [{ kind: 'decision-log' }],
+  'questionnaire-ready': questionnaireChange,
+  'questionnaire-asked': () => [],
+  'questionnaire-answered': questionnaireChange,
+  'questionnaire-followed': () => [],
   'improvement-logged': () => [{ kind: 'improvements' }],
   'improvement-edited': () => [{ kind: 'improvements' }],
   'improvement-deleted': () => [{ kind: 'improvements' }],

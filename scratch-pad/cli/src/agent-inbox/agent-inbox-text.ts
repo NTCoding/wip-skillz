@@ -5,6 +5,7 @@ import { linkLines, missingLinksLine, taskLink, type ItemLinks } from '../item-l
 import { type PageLines } from '../pages/page-files'
 import { type TrackerItem } from '../progress-tracker/progress-tracker'
 import { taskLine } from '../progress-tracker/progress-tracker-text'
+import { questionnaireInboxLines } from '../questionnaire-pages/questionnaire-text'
 import { taskThreadInboxLines, threadInboxLines } from '../threads/thread-text'
 import { type AgentInboxItem, type AgentInboxSelection, type ItemCount } from './agent-inbox'
 
@@ -37,7 +38,9 @@ export function agentInboxText(
 }
 
 export function itemCountText(entry: ItemCount): string {
-  return countedNoun(entry.count, entry.type === 'task' ? 'task' : itemTypeNoun(entry.type))
+  const noun =
+    entry.type === 'task' || entry.type === 'questionnaire' ? entry.type : itemTypeNoun(entry.type)
+  return countedNoun(entry.count, noun)
 }
 
 function headerLine(selection: AgentInboxSelection, context: AgentInboxTextContext): string {
@@ -66,6 +69,13 @@ function itemLines(item: AgentInboxItem, context: AgentInboxTextContext): string
     const page = context.readPage(item.decision.page)
     return decisionInboxLines(item.decision, page.file, context.links, page.lines)
   }
+  if (item.kind === 'questionnaire') {
+    return questionnaireInboxLines(
+      item.questionnaire,
+      context.readPage(item.questionnaire.page).file,
+      context.links,
+    )
+  }
   return item.kind === 'decision-review'
     ? decisionReviewInboxLines(item.review, context.readPage(item.review.page).file, context.links)
     : doneTaskLines(item.task, item.started, context.links)
@@ -93,7 +103,11 @@ function sideNotesText(sideNotes: readonly ItemCount[]): string {
 // A task that Nick has done is printed with the decisions. That's why --type decision prints the task.
 function otherItemsText(otherItems: readonly ItemCount[], padName: string): string {
   const types = [
-    ...new Set(otherItems.map((entry) => (entry.type === 'task' ? 'decision' : entry.type))),
+    ...new Set(
+      otherItems.map((entry) =>
+        entry.type === 'task' || entry.type === 'questionnaire' ? 'decision' : entry.type,
+      ),
+    ),
   ].join(',')
   return `${countsText(otherItems)} ${waitVerb(totalOf(otherItems))} for the agent (scratch-pad inbox --pad ${padName} --type ${types})`
 }

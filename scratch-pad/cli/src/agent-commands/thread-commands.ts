@@ -6,7 +6,7 @@ import {
   decisionReviewShowLines,
   decisionShowLines,
 } from '../decisions/decision-text'
-import { itemTypeOf } from '../items/item-id'
+import { isQuestionnaireId, itemTypeOf } from '../items/item-id'
 import {
   pageLink,
   taskLink,
@@ -15,6 +15,8 @@ import {
   type ItemLinks,
 } from '../item-links/item-links'
 import { itemWithId, type ProgressTracker } from '../progress-tracker/progress-tracker'
+import { followQuestionnaire } from '../questionnaire-pages/questionnaire-answer'
+import { questionnaireShowLines } from '../questionnaire-pages/questionnaire-text'
 import { brokenPageLinesOf } from './decision-page-commands'
 import { type PadDb } from '../scratch-pad-folder/pad-db'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
@@ -37,6 +39,14 @@ export class ReopenNotDecisionError extends ScratchPadError {
   }
 }
 
+export class QuestionnaireReplyError extends ScratchPadError {
+  constructor(id: string) {
+    super(
+      `${id} is a questionnaire, which can't be replied to. Apply Nick's answers and mark ${id} as done with the done command.`,
+    )
+  }
+}
+
 // The agent has to answer every message of Nick, so a reply that would answer only an older one is
 // refused. Reading the thread with show records the messages as read, so that a second reply works.
 export class UnreadMessagesError extends ScratchPadError {
@@ -48,6 +58,11 @@ export class UnreadMessagesError extends ScratchPadError {
 }
 
 export function showItem(folder: ScratchPadFolder, id: string, links: ItemLinks): string {
+  if (isQuestionnaireId(id)) {
+    const questionnaire = folder.read((pad) => pad.readQuestionnaireAnswer(id))
+    const page = folder.readPage(questionnaire.page)
+    return withLinksNote(links, questionnaireShowLines(questionnaire, page.file, links).join('\n'))
+  }
   if (itemTypeOf(id) === 'decision') {
     return withLinksNote(links, decisionLinesOf(folder, id, links).join('\n'))
   }
@@ -127,6 +142,12 @@ export function finishItem(
 ): string {
   const time = new Date().toISOString()
   const page = folder.change((pad) => {
+    if (isQuestionnaireId(id)) {
+      const questionnaire = followQuestionnaire(pad.readQuestionnaireAnswer(id), outcome)
+      pad.writeQuestionnaireAnswer(questionnaire)
+      pad.appendEvent({ time, kind: 'questionnaire-followed', by: 'agent', item: id })
+      return questionnaire.page
+    }
     if (itemTypeOf(id) === 'decision') {
       if (isSentBack(pad.readDecisionRounds(id))) {
         throw new DecisionDoneError(id)
@@ -150,7 +171,7 @@ export function reopenItem(
   outcome: string,
   links: ItemLinks,
 ): string {
-  if (itemTypeOf(id) !== 'decision') {
+  if (isQuestionnaireId(id) || itemTypeOf(id) !== 'decision') {
     throw new ReopenNotDecisionError(id)
   }
   const time = new Date().toISOString()
@@ -167,6 +188,9 @@ export function reopenItem(
 }
 
 function readThreadToChange(pad: PadDb, id: string): Thread {
+  if (isQuestionnaireId(id)) {
+    throw new QuestionnaireReplyError(id)
+  }
   if (itemTypeOf(id) === 'decision') {
     throw new DecisionReplyError(id)
   }

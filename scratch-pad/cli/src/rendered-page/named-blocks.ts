@@ -1,5 +1,9 @@
 import { type Token } from 'markdown-it'
 import { decisionPageBlockName, type DecisionPage } from '../decision-pages/decision-page'
+import {
+  questionnairePageBlockName,
+  type QuestionnairePage,
+} from '../questionnaire-pages/questionnaire-page'
 import { agentNoteBlockContent, agentNoteBlockName } from './agent-note-block'
 import { decisionBlockContent, type DecisionBlock } from './decision-block'
 import { htmlBlockContent, type CustomFileReader } from './html-block'
@@ -15,7 +19,14 @@ import {
 import { type PageProblem } from './page-problem'
 import { linesAttribute, sourceLinesOf } from './source-lines'
 
-const blockNames = ['decision', decisionPageBlockName, 'html', agentNoteBlockName, textBlockName]
+const blockNames = [
+  'decision',
+  decisionPageBlockName,
+  questionnairePageBlockName,
+  'html',
+  agentNoteBlockName,
+  textBlockName,
+]
 const blockList = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 interface NamedBlockContext {
@@ -23,6 +34,8 @@ interface NamedBlockContext {
   readonly readCustomFile: CustomFileReader
   // The decision page that the marker block belongs to, or undefined on any other page
   readonly decisionPage: DecisionPage | undefined
+  // The questionnaire page that the marker block belongs to, or undefined on any other page
+  readonly questionnairePage: QuestionnairePage | undefined
 }
 
 export interface HtmlBlockSource {
@@ -109,6 +122,17 @@ function namedBlockContent(block: NamedBlock, context: NamedBlockContext): Named
       attributes: [],
       html: '',
       problems: decisionPage?.markerLine === block.lines.firstLine ? decisionPage.problems : [],
+      decision: undefined,
+    }
+  }
+  if (block.name === questionnairePageBlockName) {
+    const { questionnairePage } = context
+    return {
+      className: 'questionnaire-page-marker',
+      attributes: [],
+      html: '',
+      problems:
+        questionnairePage?.markerLine === block.lines.firstLine ? questionnairePage.problems : [],
       decision: undefined,
     }
   }

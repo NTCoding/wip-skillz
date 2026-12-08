@@ -195,7 +195,7 @@ describe('createPage', () => {
 
     expect(() => createPage(folderWithPages(), request, servedLinks)).toThrow(UnknownPageTypeError)
     expect(() => createPage(folderWithPages(), request, servedLinks)).toThrow(
-      '"survey" isn\'t a type of page. The types are decision.',
+      '"survey" isn\'t a type of page. The types are decision and questionnaire.',
     )
   })
 })

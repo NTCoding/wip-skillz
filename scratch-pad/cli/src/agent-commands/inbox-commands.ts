@@ -9,6 +9,7 @@ import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { statusText } from '../status/status-text'
 import { type Thread } from '../threads/thread'
 import { brokenDecisionPageLines } from './decision-page-commands'
+import { brokenQuestionnairePageLines } from './questionnaire-page-commands'
 
 interface InboxRequest {
   readonly types: readonly ItemType[]
@@ -33,6 +34,7 @@ export function selectFromPadDb(pad: PadDb, request: InboxRequest): AgentInboxSe
     threads: pad.readThreads(),
     decisions: pad.readDecisionAnswers(),
     reviews: pad.readDecisionReviews(),
+    questionnaires: pad.readQuestionnaireAnswers(),
     tracker: pad.readProgressTracker(),
     events: pad.readEvents(),
     lastPrinted: pad.readLastPrintedEvents(),
@@ -68,6 +70,7 @@ export function printedInboxText(
         ),
     }),
     ...brokenDecisionPageLines(folder),
+    ...brokenQuestionnairePageLines(folder),
   ].join('\n')
 }
 
@@ -81,6 +84,7 @@ export function scratchPadStatus(folder: ScratchPadFolder, links: ItemLinks): st
       threads: pad.readThreads(),
       decisions: pad.readDecisionAnswers(),
       reviews: pad.readDecisionReviews(),
+      questionnaires: pad.readQuestionnaireAnswers(),
       events: pad.readEvents(),
       lastPrinted: pad.readLastPrintedEvents(),
       nickInbox,

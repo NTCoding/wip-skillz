@@ -3,29 +3,24 @@ import { createPortal } from 'react-dom'
 import {
   type Answer,
   type PageReadMark,
+  type QuestionResponse,
   type QueuedItem,
   type Thread,
   type ViewedPage,
 } from './api-responses'
 import {
   MarginLane,
-  MarginMarker,
   ReadingColumn,
   SelectionTools,
-  ThreadCard,
-  ThreadDraft,
-  threadKindLabels,
   type ImprovementEdit,
   type MarginItem,
   type ThreadKindName,
 } from './design-system/design-system'
-import { shownTime } from './message-time'
 import {
   queuedCommentItems,
   queuedCommentsOnPage,
   queuedDecisionsOnPage,
-  queuedItemMessage,
-  queuedRepliesTo,
+  queuedQuestionnaireOnPage,
   type QueuedItemActions,
 } from './queued-items'
 import { anchorLinesOf, decisionMarginItems } from './answered-decision-items'
@@ -47,15 +42,21 @@ import {
 import { useCollapsedSections, type PageSectionState } from './page-section-state'
 import { type PageAddress } from './current-section'
 import { type NewThread } from './scratch-pad-connection'
-import { type BlockSelection } from './selected-block'
+import { type BlockSelection, type SelectedBlockText } from './selected-block'
 import { useSelectionTools } from './selection-tools-state'
 import { nextThreadAfter } from './next-thread'
 import { useShortcutAction } from './shortcuts-context'
 import { highlightedTexts, highlightsOf, type SearchMatchOnPage } from './text-highlights'
 import { type ResolvedThreads } from './resolved-threads'
 import { withTaskChips } from './task-references'
-import { placeThreads } from './thread-anchors'
-import { isResolved, threadStates } from './thread-state'
+import { placeThreads, type PlacedThread } from './thread-anchors'
+import {
+  draftMarginItems,
+  placedThreadItem,
+  type ThreadCardActions,
+  type ThreadDraftState,
+} from './thread-margin-items'
+import { isResolved } from './thread-state'
 
 export interface PageActions extends QueuedItemActions, ReadMarkActions, DecisionChangeRequests {
   readonly startThread: (thread: NewThread) => Promise<Thread>
@@ -63,12 +64,22 @@ export interface PageActions extends QueuedItemActions, ReadMarkActions, Decisio
   readonly replyToThread: (id: string, message: string) => Promise<Thread>
   readonly resolveThread: (id: string) => Promise<Thread>
   readonly answerDecision: (id: string, page: string, answer: Answer) => Promise<void>
+  readonly answerQuestionnaire: (
+    id: string,
+    page: string,
+    answers: readonly QuestionResponse[],
+  ) => Promise<void>
   readonly markTaskDone: (id: string) => Promise<void>
   readonly editImprovement: (number: number, edit: ImprovementEdit) => Promise<void>
   readonly deleteImprovement: (number: number) => Promise<void>
   readonly queueComment: (thread: NewThread) => Promise<void>
   readonly queueReply: (id: string, message: string) => Promise<void>
   readonly queueDecision: (id: string, page: string, answer: Answer) => Promise<void>
+  readonly queueQuestionnaire: (
+    id: string,
+    page: string,
+    answers: readonly QuestionResponse[],
+  ) => Promise<void>
   readonly sendOutbox: () => Promise<void>
 }
 
@@ -95,10 +106,7 @@ interface PageWithThreadsProps {
   readonly draftMode: boolean
 }
 
-interface Draft {
-  readonly kind: ThreadKindName
-  readonly selection: BlockSelection
-}
+type Draft = ThreadDraftState
 
 function isBehind(loaded: Thread, posted: Thread): boolean {
   const resolvedByNick = isResolved(posted) && !isResolved(loaded)
@@ -120,12 +128,6 @@ export function withPostedThreads(
     (thread) => !loaded.some((each) => each.id === thread.id),
   )
   return [...shown, ...added]
-}
-
-interface ThreadCardActions {
-  readonly onReply: (text: string) => Promise<void>
-  readonly replySubmitLabel?: string | undefined
-  readonly onResolve: () => Promise<void>
 }
 
 export function threadCardActions(
@@ -166,42 +168,80 @@ function useActiveThread(
   return [active, setActive]
 }
 
-function draftMarginItems(
-  draft: Draft | undefined,
+function PageWithThreadsBody(
+  elementContext: ReturnType<typeof elementContextOf>,
+  body: ReturnType<typeof parsedPageBody>,
+  highlighted: ReturnType<typeof highlightedTexts>,
+  taskMarks: ReturnType<typeof withTaskChips>,
+  answeredDecisionIds: ReadonlySet<string>,
+  sectionState: PageSectionState,
+) {
+  return pageElements(
+    elementContext,
+    body,
+    highlighted,
+    taskMarks,
+    answeredDecisionIds,
+    sectionState,
+  )
+}
+
+function nextThreadNavigator(
+  context: PageContext,
+  file: string,
+  placed: readonly PlacedThread[],
+  active: string | undefined,
+): (() => void) | undefined {
+  const nextThread = nextThreadAfter(
+    placed.map(({ thread }) => thread),
+    active,
+  )
+  return nextThread === undefined
+    ? undefined
+    : () => context.onNavigate(context.addresses.pageHref(file, nextThread.id))
+}
+
+function selectionToolsPortal(
+  selected: SelectedBlockText | undefined,
   actions: PageActions | undefined,
+  toolsHolder: { current: HTMLDivElement | null },
+  onPick: (kind: ThreadKindName, selection: BlockSelection) => void,
+  onLeave: () => void,
+) {
+  if (selected === undefined || actions === undefined) {
+    return undefined
+  }
+  return createPortal(
+    <div ref={toolsHolder}>
+      <SelectionTools
+        top={selected.top}
+        centre={selected.centre}
+        onPick={(kind) => onPick(kind, selected)}
+        onLeave={onLeave}
+      />
+    </div>,
+    document.body,
+  )
+}
+
+function draftItemsOf(
+  actions: PageActions | undefined,
+  draft: Draft | undefined,
   draftMode: boolean,
   handlers: {
-    readonly onSend: (writing: PageActions, draft: Draft, message: string) => Promise<void>
-    readonly onQueue: (writing: PageActions, draft: Draft, message: string) => Promise<void>
+    readonly onSend: (actions: PageActions, currentDraft: Draft, message: string) => Promise<void>
+    readonly onQueue: (actions: PageActions, currentDraft: Draft, message: string) => Promise<void>
     readonly onCancel: () => void
   },
-): MarginItem[] {
-  if (draft === undefined || actions === undefined) {
+) {
+  if (actions === undefined) {
     return []
   }
-  const queue = draftMode && draft.kind === 'comment'
-  return [
-    {
-      key: 'draft',
-      anchorLines: draft.selection.lines,
-      content: (
-        <ThreadDraft
-          key={`${draft.kind} ${draft.selection.lines} ${draft.selection.selectedText}`}
-          kind={draft.kind}
-          selectedText={draft.selection.selectedText}
-          submitLabel={queue ? 'Outbox' : undefined}
-          onSend={(message) =>
-            queue
-              ? handlers.onQueue(actions, draft, message)
-              : handlers.onSend(actions, draft, message)
-          }
-          onCancel={handlers.onCancel}
-        />
-      ),
-      marker: undefined,
-      popup: true,
-    },
-  ]
+  return draftMarginItems(draft, draftMode, {
+    onSend: (currentDraft, message) => handlers.onSend(actions, currentDraft, message),
+    onQueue: (currentDraft, message) => handlers.onQueue(actions, currentDraft, message),
+    onCancel: handlers.onCancel,
+  })
 }
 
 export function PageWithThreads(props: PageWithThreadsProps) {
@@ -213,6 +253,9 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   const [active, setActive] = useActiveThread(props.address)
   const [posted, setPosted] = useState<ReadonlyMap<string, Thread>>(new Map())
   const [choices, setChoices] = useState<ReadonlyMap<string, Answer>>(new Map())
+  const [questionnaireAnswers, setQuestionnaireAnswers] = useState<
+    ReadonlyMap<string, readonly QuestionResponse[]>
+  >(new Map())
   const file = fileOfPage(page.page)
   const readMarks = usePageMarks(props.readMark, actions, file, setActive)
   const body = useMemo(() => parsedPageBody(page.html), [page.html])
@@ -231,16 +274,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   const placed = useMemo(() => placeThreads(body, shownThreads), [body, shownThreads])
   // The key goes to the next thread that isn't resolved, which is the address that the Inbox links
   // to as well, so the card of the thread opens and the page scrolls to it.
-  const nextThread = nextThreadAfter(
-    placed.map(({ thread }) => thread),
-    active,
-  )
-  useShortcutAction(
-    'next-thread',
-    nextThread === undefined
-      ? undefined
-      : () => context.onNavigate(context.addresses.pageHref(file, nextThread.id)),
-  )
+  useShortcutAction('next-thread', nextThreadNavigator(context, file, placed, active))
   const placedQueued = useMemo(
     () => placeThreads(body, queuedCommentsOnPage(props.outbox, page.page)),
     [body, props.outbox, page.page],
@@ -283,6 +317,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
   }
   const { draftMode } = props
   const queuedDecisions = queuedDecisionsOnPage(props.outbox, page.page, choices)
+  const queuedQuestionnaire = queuedQuestionnaireOnPage(props.outbox, page.page)
   const elementContext = elementContextOf(
     context,
     page,
@@ -297,9 +332,20 @@ export function PageWithThreads(props: PageWithThreadsProps) {
         }
         setActive(id)
       },
+      answeredQuestionnaire: (id, answers) => {
+        if (!draftMode) {
+          setQuestionnaireAnswers((current) => new Map([...current, [id, answers]]))
+        }
+      },
     },
     queuedDecisions.numbers,
     actions?.removeQueuedItem,
+    {
+      answers: questionnaireAnswers,
+      answerQuestionnaire: draftMode ? actions?.queueQuestionnaire : actions?.answerQuestionnaire,
+      queuedQuestionnaire,
+      draftMode,
+    },
   )
   const decisions = answeredDecisions(elementContext, body)
   const toggle = (key: string): void => {
@@ -313,60 +359,29 @@ export function PageWithThreads(props: PageWithThreadsProps) {
     toggle,
     actions?.removeQueuedItem,
   )
-  const items: MarginItem[] = placed.map(({ thread, blockLines, textChanged }) => ({
-    key: thread.id,
-    anchorLines: anchorLinesOf(blockLines, decisions),
-    content: (
-      <ThreadCard
-        id={thread.id}
-        kind={thread.type}
-        quote={thread.anchor}
-        messages={thread.messages.map((message) => ({
-          ...message,
-          shownTime: shownTime(message.time),
-        }))}
-        state={threadStates[thread.waitsFor]}
-        outcome={thread.outcome}
-        textChanged={textChanged}
-        active={thread.id === active}
-        onActivate={() => setActive(thread.id)}
-        {...(actions === undefined
-          ? {}
-          : threadCardActions(
-              actions,
-              thread.id,
-              remember,
-              draftMode && thread.type === 'comment',
-            ))}
-        onHide={() => hide(thread)}
-        outbox={
-          actions === undefined
-            ? undefined
-            : queuedRepliesTo(props.outbox, thread.id).map((item) =>
-                queuedItemMessage(actions, item, 'Reply'),
-              )
-        }
-      />
-    ),
-    marker: (
-      <MarginMarker
-        label={`${threadKindLabels[thread.type]} ${thread.id}`}
-        kind={thread.type}
-        messages={thread.messages.length}
-        open={draft === undefined && thread.id === active}
-        onClick={() => toggle(thread.id)}
-      />
-    ),
-    popup: draft === undefined && thread.id === active,
-    behindMarker: props.resolvedThreads.behindMarker(thread),
-  }))
+  const items: MarginItem[] = placed.map((placedThread) =>
+    placedThreadItem(placedThread, decisions, {
+      active,
+      hasDraft: draft !== undefined,
+      outbox: props.outbox,
+      actions,
+      cardActionsFor: (thread) =>
+        actions === undefined
+          ? undefined
+          : threadCardActions(actions, thread.id, remember, draftMode && thread.type === 'comment'),
+      resolvedThreads: props.resolvedThreads,
+      hide,
+      setActive,
+      toggle,
+    }),
+  )
   const queuedItems = queuedCommentItems(
     placedQueued,
     actions,
     (blockLines) => anchorLinesOf(blockLines, decisions),
     { active, hasDraft: draft !== undefined, setActive, toggle },
   )
-  const draftItems = draftMarginItems(draft, actions, draftMode, {
+  const draftItems = draftItemsOf(actions, draft, draftMode, {
     onSend: sendDraft,
     onQueue: queueDraft,
     onCancel: () => setDraft(undefined),
@@ -396,7 +411,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
           />
         }
       >
-        {pageElements(
+        {PageWithThreadsBody(
           elementContext,
           body,
           highlighted,
@@ -405,19 +420,9 @@ export function PageWithThreads(props: PageWithThreadsProps) {
           sectionState,
         )}
       </ReadingColumn>
-      {selected !== undefined &&
-        actions !== undefined &&
-        createPortal(
-          <div ref={toolsHolder}>
-            <SelectionTools
-              top={selected.top}
-              centre={selected.centre}
-              onPick={(kind) => startDraft(kind, selected)}
-              onLeave={() => setSelected(undefined)}
-            />
-          </div>,
-          document.body,
-        )}
+      {selectionToolsPortal(selected, actions, toolsHolder, startDraft, () =>
+        setSelected(undefined),
+      )}
     </>
   )
 }

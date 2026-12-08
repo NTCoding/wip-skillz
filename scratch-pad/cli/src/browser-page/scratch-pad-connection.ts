@@ -13,6 +13,7 @@ import {
   padChange,
   pagesResponse,
   progressTrackerResponse,
+  questionnaireAnswerResponse,
   readMarksResponse,
   scratchPadsResponse,
   searchResponse,
@@ -31,6 +32,7 @@ import {
   type PadSummary,
   type PageSummary,
   type ProgressTracker,
+  type QuestionResponse,
   type ReadMarks,
   type SearchResult,
   type SectionHash,
@@ -80,6 +82,11 @@ export interface ScratchPadWriting {
   readonly replyToThread: (id: string, message: string) => Promise<Thread>
   readonly resolveThread: (id: string) => Promise<Thread>
   readonly answerDecision: (id: string, page: string, answer: Answer) => Promise<void>
+  readonly answerQuestionnaire: (
+    id: string,
+    page: string,
+    answers: readonly QuestionResponse[],
+  ) => Promise<void>
   // Nick asks the agent to change the page of a decision. He has to write a reason.
   readonly requestDecisionChanges: (id: string, page: string, reason: string) => Promise<void>
   // Nick marks a task or a subtask that is assigned to him as done.
@@ -89,6 +96,11 @@ export interface ScratchPadWriting {
   readonly queueComment: (thread: NewThread) => Promise<void>
   readonly queueReply: (id: string, message: string) => Promise<void>
   readonly queueDecision: (id: string, page: string, answer: Answer) => Promise<void>
+  readonly queueQuestionnaire: (
+    id: string,
+    page: string,
+    answers: readonly QuestionResponse[],
+  ) => Promise<void>
   readonly editQueuedItem: (number: number, message: string) => Promise<void>
   readonly removeQueuedItem: (number: number) => Promise<void>
   readonly sendOutbox: () => Promise<Thread[]>
@@ -228,6 +240,14 @@ export function scratchPadConnection(pad: string, network: BrowserNetwork): Scra
         postOf({ page, ...answer }),
       )
     },
+    answerQuestionnaire: async (id, page, answers) => {
+      await readJson(
+        network,
+        `${api}/questionnaires/${encodeURIComponent(id)}`,
+        questionnaireAnswerResponse,
+        postOf({ page, answers }),
+      )
+    },
     requestDecisionChanges: async (id, page, reason) => {
       await readJson(
         network,
@@ -277,6 +297,14 @@ export function scratchPadConnection(pad: string, network: BrowserNetwork): Scra
         `${api}/outbox/decisions/${encodeURIComponent(id)}`,
         outboxResponse,
         postOf({ page, ...answer }),
+      )
+    },
+    queueQuestionnaire: async (id, page, answers) => {
+      await readJson(
+        network,
+        `${api}/outbox/questionnaires/${encodeURIComponent(id)}`,
+        outboxResponse,
+        postOf({ page, answers }),
       )
     },
     editQueuedItem: async (number, message) => {

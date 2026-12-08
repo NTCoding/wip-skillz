@@ -28,8 +28,12 @@
   color: var(--button-primary-fg);
 }
 
-.button--primary:hover {
+.button--primary:hover:not(:disabled) {
   background: var(--button-primary-hover);
+}
+
+.button--primary:disabled {
+  background: var(--text-2);
 }
 
 /* A small button is shown inside an item of a list, like the button that marks a task as done in

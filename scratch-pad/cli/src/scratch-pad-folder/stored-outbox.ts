@@ -6,6 +6,7 @@ import {
   type QueuedReply,
 } from '../outbox/outbox'
 import { readSavedValues, type SavedValues } from './saved-values'
+import { parseQuestionResponses } from './stored-questionnaire-answers'
 
 export class StoredOutbox {
   constructor(
@@ -28,8 +29,9 @@ export class StoredOutbox {
         `INSERT INTO outbox
            (time, text, thread_id, page, first_line, last_line, selected_text, prefix, suffix,
             copies_on_page, decision_id, decision_line, decision_question, decision_choice,
-            decision_written, decision_option)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            decision_written, decision_option, questionnaire_id, questionnaire_title,
+            questionnaire_answers_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(item.time, ...itemColumns(item))
     return { number: Number(lastInsertRowid), ...item }
@@ -44,12 +46,16 @@ export class StoredOutbox {
   }
 }
 
-// A reply has its thread, a comment has its page and anchor, and a decision has its decision fields.
+// A reply has its thread, a comment has its page and anchor, a decision has its decision fields,
+// and a questionnaire has its questionnaire fields.
 function itemColumns(item: NewQueuedItem): SQLInputValue[] {
   if (item.kind === 'reply') {
     return [
       item.text,
       item.thread,
+      null,
+      null,
+      null,
       null,
       null,
       null,
@@ -84,6 +90,31 @@ function itemColumns(item: NewQueuedItem): SQLInputValue[] {
       choice,
       written,
       item.chosenOption ?? null,
+      null,
+      null,
+      null,
+    ]
+  }
+  if (item.kind === 'questionnaire') {
+    return [
+      null,
+      null,
+      item.page,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      item.questionnaire,
+      item.title,
+      JSON.stringify(item.answers),
     ]
   }
   const { anchor } = item
@@ -103,12 +134,27 @@ function itemColumns(item: NewQueuedItem): SQLInputValue[] {
     null,
     null,
     null,
+    null,
+    null,
+    null,
   ]
 }
 
 function queuedItemFrom(item: SavedValues): QueuedItem {
   const number = item.wholeNumber('number')
   const time = item.text('time')
+  const questionnaire = item.optionalText('questionnaire_id')
+  if (questionnaire !== undefined) {
+    return {
+      kind: 'questionnaire',
+      number,
+      questionnaire,
+      page: item.text('page'),
+      title: item.text('questionnaire_title'),
+      answers: parseQuestionResponses(item.text('questionnaire_answers_json')),
+      time,
+    }
+  }
   const decision = item.optionalText('decision_id')
   if (decision !== undefined) {
     const choice = item.optionalText('decision_choice')
