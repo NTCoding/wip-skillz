@@ -199,6 +199,13 @@
   --highlight-improvement-line: rgb(181 84 11 / 80%);
   --grammar-ink: #7d55b5;
   --improvement-ink: #b5540b;
+
+  /* Glossary */
+  --glossary-ink: #2b5ca8;
+  --highlight-glossary: #edf3fb;
+  --highlight-glossary-hover: #dde9f8;
+  --highlight-glossary-line: #8ab0e3;
+  --glossary-icon-size: 0.72em;
   --avatar-nick-bg: #242424;
   --avatar-nick-fg: #fff;
   --avatar-agent-bg: #b5532e;

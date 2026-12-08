@@ -15,6 +15,7 @@ import {
   nickSendsOutbox,
 } from '../nick-actions/nick-actions'
 import { nickFinishesTask } from '../nick-actions/task-nick-actions'
+import { glossaryOf } from '../nick-views/glossary-of'
 import { improvementsOf } from '../nick-views/improvements-of'
 import {
   decisionLogOf,
@@ -181,6 +182,7 @@ const routes: readonly Route[] = [
   padRoute('GET', '/decision-log', (folder) => json({ decisions: decisionLogOf(folder) })),
   padRoute('GET', '/decisions', (folder) => json(decisionsOfPad(folder))),
   padRoute('GET', '/improvements', (folder) => json(improvementsOf(folder))),
+  padRoute('GET', '/glossary', (folder) => json(glossaryOf(folder))),
   padRoute('GET', '/outbox', (folder) => json(outboxOf(folder))),
   padRoute('GET', '/read-marks', (folder) => json(readMarksOf(folder))),
   padRoute('GET', '/threads', (folder) => json({ threads: threadsOfPad(folder) })),

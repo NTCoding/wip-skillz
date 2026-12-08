@@ -83,4 +83,19 @@ describe('visibleTextOf', () => {
       selectionsAround,
     )
   })
+
+  it('excludes tooltip elements from visible block text', () => {
+    const { container } = render(
+      <p>
+        Each invoice shows the{' '}
+        <span>
+          <a href="/pad/glossary#tax-number">tax number</a>
+          <span role="tooltip">VAT registration number</span>
+        </span>
+        .
+      </p>,
+    )
+    const block = container.querySelector('p') ?? container
+    expect(wholeBlockText(block)).toBe('Each invoice shows the tax number.')
+  })
 })

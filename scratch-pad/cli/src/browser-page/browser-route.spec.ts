@@ -3,6 +3,7 @@ import {
   decisionLogHref,
   exportedAddresses,
   fileOfPage,
+  glossaryHref,
   improvementAnchor,
   improvementsHref,
   pageHref,
@@ -73,6 +74,19 @@ describe('routeOf', () => {
     })
   })
 
+  it('returns the glossary and the term in the hash when the address ends in glossary', () => {
+    expect(routeOf({ pathname: '/pad/glossary', hash: '#tax-number' })).toStrictEqual({
+      kind: 'glossary',
+      pad: 'pad',
+      section: 'tax-number',
+    })
+    expect(routeOf({ pathname: '/pad/glossary', hash: '' })).toStrictEqual({
+      kind: 'glossary',
+      pad: 'pad',
+      section: undefined,
+    })
+  })
+
   it('keeps a part as it is when the part isn’t valid percent encoding', () => {
     expect(routeOf({ pathname: '/pad/retry%E0.md', hash: '#%E0' })).toStrictEqual({
       kind: 'page',
@@ -116,6 +130,11 @@ describe('the addresses of the browser page', () => {
     expect(progressTrackerHref('pad')).toBe('/pad/progress-tracker')
     expect(decisionLogHref('pad')).toBe('/pad/decisions')
     expect(improvementsHref('pad')).toBe('/pad/improvements')
+    expect(glossaryHref('pad')).toBe('/pad/glossary')
+  })
+
+  it('returns the address of a glossary term when a slug is given', () => {
+    expect(glossaryHref('pad', 'tax-number')).toBe('/pad/glossary#tax-number')
   })
 
   it('returns the address of an improvement on the improvements when it is asked for', () => {
@@ -137,7 +156,10 @@ describe('servedAddresses', () => {
       addresses.progressTrackerHref('t-2'),
       addresses.decisionLogHref,
     ]).toStrictEqual(['/pad/progress-tracker', '/pad/progress-tracker#t-2', '/pad/decisions'])
-    expect(addresses.improvementsHref('improvement-1')).toBe('/pad/improvements#improvement-1')
+    expect([
+      addresses.improvementsHref('improvement-1'),
+      addresses.glossaryHref('tax-number'),
+    ]).toStrictEqual(['/pad/improvements#improvement-1', '/pad/glossary#tax-number'])
     expect(addresses.htmlBlockFrame).toBe('server')
   })
 
@@ -174,7 +196,14 @@ describe('exportedAddresses', () => {
     expect([
       addresses.improvementsHref(),
       addresses.improvementsHref('improvement-1'),
-    ]).toStrictEqual(['#/improvements', '#/improvements/improvement-1'])
+      addresses.glossaryHref(),
+      addresses.glossaryHref('tax-number'),
+    ]).toStrictEqual([
+      '#/improvements',
+      '#/improvements/improvement-1',
+      '#/glossary',
+      '#/glossary/tax-number',
+    ])
   })
 
   it('puts the frame of an html block in the page when the scratch pad is exported', () => {
@@ -223,6 +252,16 @@ describe('exportedAddresses', () => {
       kind: 'improvements',
       pad: 'pad',
       section: 'improvement-1',
+    })
+  })
+
+  it('returns the glossary and the term when the hash names them', () => {
+    expect(
+      addresses.routeOf({ pathname: exportPath, hash: '#/glossary/tax-number' }),
+    ).toStrictEqual({
+      kind: 'glossary',
+      pad: 'pad',
+      section: 'tax-number',
     })
   })
 })

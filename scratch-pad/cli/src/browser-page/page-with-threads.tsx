@@ -2,7 +2,9 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   type Answer,
+  type GlossaryTerm,
   type PageReadMark,
+  type PageSummary,
   type QuestionResponse,
   type QueuedItem,
   type Thread,
@@ -31,6 +33,7 @@ import {
 } from './page-element-context'
 import { fileOfPage } from './browser-route'
 import { changedSectionItems, usePageMarks, type ReadMarkActions } from './changed-section-items'
+import { usePageGlossary } from './page-glossary-section'
 import { pageElements } from './page-block-elements'
 import { answeredDecisions, parsedPageBody } from './page-elements'
 import {
@@ -103,6 +106,8 @@ interface PageWithThreadsProps {
   readonly taskChips?: ReactNode
   // The match that Nick has opened from the search, which is highlighted on the page
   readonly searchMatch?: SearchMatchOnPage | undefined
+  readonly glossary: readonly GlossaryTerm[]
+  readonly pages: readonly PageSummary[]
   readonly draftMode: boolean
 }
 
@@ -166,24 +171,6 @@ function useActiveThread(
     setActive(address.section)
   }
   return [active, setActive]
-}
-
-function PageWithThreadsBody(
-  elementContext: ReturnType<typeof elementContextOf>,
-  body: ReturnType<typeof parsedPageBody>,
-  highlighted: ReturnType<typeof highlightedTexts>,
-  taskMarks: ReturnType<typeof withTaskChips>,
-  answeredDecisionIds: ReadonlySet<string>,
-  sectionState: PageSectionState,
-) {
-  return pageElements(
-    elementContext,
-    body,
-    highlighted,
-    taskMarks,
-    answeredDecisionIds,
-    sectionState,
-  )
 }
 
 function nextThreadNavigator(
@@ -393,12 +380,13 @@ export function PageWithThreads(props: PageWithThreadsProps) {
     problems: readMarks.problems,
   })
   const highlights = highlightsOf(placed, placedQueued, active, draft)
-  const highlighted = highlightedTexts(body, highlights, props.searchMatch)
+  const pageGlossary = usePageGlossary(body, props.glossary, page.page, props.pages, context)
+  const highlighted = highlightedTexts(body, highlights, props.searchMatch, pageGlossary.highlights)
   return (
     <>
       <ReadingColumn
         textRef={pageText}
-        end={props.end}
+        end={pageGlossary.withDrawer(props.end)}
         margin={
           <MarginLane
             label="Comments and notes"
@@ -411,7 +399,7 @@ export function PageWithThreads(props: PageWithThreadsProps) {
           />
         }
       >
-        {PageWithThreadsBody(
+        {pageElements(
           elementContext,
           body,
           highlighted,

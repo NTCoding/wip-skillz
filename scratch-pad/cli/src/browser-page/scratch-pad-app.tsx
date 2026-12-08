@@ -1,54 +1,28 @@
 import { useCallback, useEffect } from 'react'
-import {
-  type DecisionLogEntry,
-  type DecisionsOfPad,
-  type Improvements,
-  type NickInbox,
-  type Outbox as LoadedOutbox,
-  type PageReadMark,
-  type PageSummary,
-  type ProgressTracker,
-  type ReadMarks,
-  type Thread,
-  type ThreadOfPad,
-  type ViewedPage,
-} from './api-responses'
+import { type NickInbox, type Outbox as LoadedOutbox, type ReadMarks } from './api-responses'
 import { tabTitleOf, useBlinkingTabTitle } from './blinking-tab-title'
 import { breadcrumbOf } from './breadcrumb'
 import { scrollTargetOf, useBrowserNavigation, useScrollOnNavigation } from './browser-navigation'
-import { fileOfPage, type BrowserRoute, type PadAddresses } from './browser-route'
+import { fileOfPage, type PadAddresses } from './browser-route'
 import { useCurrentSection } from './current-section'
-import {
-  AppFrame,
-  FullTree,
-  NavigationProvider,
-  Notice,
-  PageList,
-  ReadingColumn,
-  TopBar,
-  type InboxEntry,
-  type Navigate,
-  type PreviewContent,
-} from './design-system/design-system'
+import { AppFrame, NavigationProvider, TopBar } from './design-system/design-system'
 import { type DesktopNotifications } from './desktop-notifications'
 import { useInboxNotifications } from './inbox-notifications'
-import { InboxOutboxView } from './inbox-outbox-view'
-import { useLoadedValue, type LoadedValue } from './loaded-value'
-import { MissingPageView } from './missing-page-view'
+import { loadedOr, useLoadedValue } from './loaded-value'
 import { nickInboxEntries } from './nick-inbox-entries'
 import { outboxEntries } from './outbox-entries'
 import { usePageActions } from './page-actions'
 import { PadSidebar, sectionsOf } from './pad-sidebar'
-import { searchMatchOn, useSearchMatch, type SearchMatch } from './pad-search'
+import { useSearchMatch } from './pad-search'
 import { PageOutline } from './page-outline'
-import { fullTreeNodes, pageListEntries, pageOfFileName } from './page-tree'
+import { pageOfFileName } from './page-tree'
 import { pageRevisionOf, usePadRevisions } from './pad-revisions'
 import { pagePreview } from './page-preview'
 import { useDraftMode, type SavedSettings } from './saved-settings'
-import { PageWithThreads, type PageActions } from './page-with-threads'
 import { useOutboxEdits } from './queued-items'
 import { readMarkOf } from './read-marks'
-import { useResolvedThreads, type ResolvedThreads } from './resolved-threads'
+import { useResolvedThreads } from './resolved-threads'
+import { cardsShownOn, RouteView } from './route-view'
 import {
   type ScratchPadReading,
   type ScratchPadSearch,
@@ -58,10 +32,8 @@ import { useSidebarState, type NarrowWindow } from './sidebar-state'
 import { PageShortcuts } from './page-shortcuts'
 import { ShortcutsProvider } from './shortcuts-context'
 import { useThreadsOfPad } from './threads-of-pad'
-import { taskChipsOn, taskFinder, type FindTask } from './task-references'
+import { taskFinder } from './task-references'
 import { pageActionOf, TopBarActions } from './top-bar-actions'
-import { DecisionsRoute } from './decisions-view'
-import { ImprovementsView, LoadingView, ProgressTrackerView } from './pad-views'
 
 interface ScratchPadAppProps {
   readonly pad: string
@@ -78,171 +50,6 @@ interface ScratchPadAppProps {
 const emptyNickInbox: NickInbox = { threads: [], decisions: [] }
 const emptyOutbox: LoadedOutbox = { items: [] }
 const noReadMarks: ReadMarks = { pages: [] }
-
-function loadedOr<T>(loaded: LoadedValue<T>, fallback: T): T {
-  return loaded.status === 'loaded' ? loaded.value : fallback
-}
-
-interface PageContext {
-  readonly addresses: PadAddresses
-  readonly onNavigate: Navigate
-  readonly loadPreview: (
-    file: string,
-    section: string | undefined,
-  ) => Promise<PreviewContent | undefined>
-  readonly findTask: FindTask
-}
-
-interface RouteViewProps {
-  readonly route: BrowserRoute
-  readonly tracker: LoadedValue<ProgressTracker>
-  readonly log: LoadedValue<DecisionLogEntry[]>
-  readonly decisions: LoadedValue<DecisionsOfPad>
-  readonly improvements: LoadedValue<Improvements>
-  readonly page: LoadedValue<ViewedPage>
-  readonly pages: LoadedValue<PageSummary[]>
-  readonly threads: readonly Thread[]
-  readonly outbox: LoadedOutbox
-  readonly inboxThreads: readonly Thread[]
-  readonly inboxEntries: readonly InboxEntry[]
-  readonly threadsOfPad: readonly ThreadOfPad[]
-  readonly readMark: PageReadMark | undefined
-  readonly pageContext: PageContext
-  readonly actions: PageActions | undefined
-  readonly navigations: number
-  readonly resolvedThreads: ResolvedThreads
-  readonly searchMatch: SearchMatch | undefined
-  readonly draftMode: boolean
-}
-
-function isMissing(pages: LoadedValue<PageSummary[]>, file: string): boolean {
-  return (
-    pages.status === 'loaded' && !pages.value.some((summary) => summary.page === `pages/${file}`)
-  )
-}
-
-// Returns the page whose cards a link can point to. It also returns whether every list of those
-// cards is loaded. MissingPageView shows the cards of a deleted page, which include the threads from the Inbox.
-// That's why a deleted page waits for the Inbox too.
-function cardsShownOn(
-  route: BrowserRoute,
-  page: LoadedValue<ViewedPage>,
-  pages: LoadedValue<PageSummary[]>,
-  cardLists: {
-    readonly onPage: readonly LoadedValue<unknown>[]
-    readonly inbox: LoadedValue<NickInbox>
-  },
-): { readonly page: string | undefined; readonly cardsRead: boolean } {
-  const deleted = route.kind === 'page' && page.status === 'failed' && isMissing(pages, route.file)
-  const lists = deleted ? [...cardLists.onPage, cardLists.inbox] : cardLists.onPage
-  return {
-    page: deleted ? `pages/${route.file}` : loadedOr(page, undefined)?.page,
-    cardsRead: lists.every((list) => list.status !== 'loading'),
-  }
-}
-
-function RouteView(props: RouteViewProps) {
-  const { route, tracker, log, page, threads, pageContext, actions } = props
-  if (route.kind === 'progress-tracker') {
-    return tracker.status === 'loaded' ? (
-      <ProgressTrackerView
-        tracker={tracker.value}
-        context={pageContext}
-        openSection={route.section}
-        navigations={props.navigations}
-        threads={props.threadsOfPad}
-        actions={actions}
-      />
-    ) : (
-      <LoadingView loaded={tracker} />
-    )
-  }
-  if (route.kind === 'decision-log') {
-    return (
-      <DecisionsRoute
-        addresses={pageContext.addresses}
-        pages={loadedOr(props.pages, [])}
-        log={log}
-        decisions={props.decisions}
-        onNavigate={pageContext.onNavigate}
-      />
-    )
-  }
-  if (route.kind === 'improvements') {
-    const { improvements } = props
-    return improvements.status === 'loaded' ? (
-      <ImprovementsView
-        improvements={improvements.value}
-        openEntry={route.section}
-        context={pageContext}
-        actions={actions}
-      />
-    ) : (
-      <LoadingView loaded={improvements} />
-    )
-  }
-  if (route.kind === 'inbox-outbox') {
-    return actions === undefined ? (
-      <ReadingColumn>
-        <Notice tone="info">The export doesn’t include the Inbox and the Outbox.</Notice>
-      </ReadingColumn>
-    ) : (
-      <InboxOutboxView
-        addresses={pageContext.addresses}
-        pages={loadedOr(props.pages, [])}
-        inboxEntries={props.inboxEntries}
-        threads={props.threadsOfPad}
-        outbox={props.outbox.items}
-        onNavigate={pageContext.onNavigate}
-      />
-    )
-  }
-  if (page.status === 'failed' && isMissing(props.pages, route.file)) {
-    return (
-      <MissingPageView
-        file={route.file}
-        threads={props.inboxThreads.filter((thread) => thread.page === `pages/${route.file}`)}
-        pageThreads={threads}
-        outbox={props.outbox.items}
-        actions={actions}
-      />
-    )
-  }
-  return page.status === 'loaded' ? (
-    <PageWithThreads
-      key={page.value.page}
-      page={page.value}
-      threads={threads}
-      outbox={props.outbox.items}
-      context={pageContext}
-      actions={actions}
-      address={{ section: route.section, navigations: props.navigations }}
-      readMark={props.readMark}
-      resolvedThreads={props.resolvedThreads}
-      taskChips={taskChipsOn(props.tracker, props.pages, page.value.page, pageContext)}
-      searchMatch={searchMatchOn(props.searchMatch, page.value.page)}
-      draftMode={props.draftMode}
-      end={
-        route.file === 'index.md' ? (
-          <>
-            <PageList
-              label="Pages"
-              entries={pageListEntries(pageContext.addresses, loadedOr(props.pages, []))}
-              onNavigate={pageContext.onNavigate}
-            />
-            <FullTree
-              label="Full tree"
-              nodes={fullTreeNodes(pageContext.addresses, loadedOr(props.pages, []))}
-              onNavigate={pageContext.onNavigate}
-            />
-          </>
-        ) : undefined
-      }
-    />
-  ) : (
-    <LoadingView loaded={page} />
-  )
-}
 
 export function ScratchPadApp(props: ScratchPadAppProps) {
   const { pad, addresses, connection, writing, settings, narrowWindow } = props
@@ -261,6 +68,7 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
     connection.decisions,
   )
   const improvements = useLoadedValue(pad, revisions.improvements, connection.improvements)
+  const glossary = useLoadedValue(pad, revisions.glossary, connection.glossary)
   const inbox = useLoadedValue(pad, revisions.nickInbox, connection.nickInbox)
   const loadedOutbox = useLoadedValue(pad, revisions.outbox, connection.outbox)
   const outbox = loadedOr(loadedOutbox, emptyOutbox)
@@ -289,7 +97,9 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
       route,
       cards.page,
       cards.cardsRead,
-      [tracker, improvements, loadedThreadsOfPad].every((loaded) => loaded.status !== 'loading'),
+      [tracker, improvements, glossary, loadedThreadsOfPad].every(
+        (loaded) => loaded.status !== 'loading',
+      ),
     ),
     navigations,
   )
@@ -383,6 +193,7 @@ export function ScratchPadApp(props: ScratchPadAppProps) {
             log={log}
             decisions={decisions}
             improvements={improvements}
+            glossary={glossary}
             page={page}
             pages={pages}
             threads={loadedOr(threads, [])}

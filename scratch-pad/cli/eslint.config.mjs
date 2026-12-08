@@ -44,6 +44,7 @@ const domainFiles = [
   'src/agent-inbox/**/*.ts',
   'src/decisions/**/*.ts',
   'src/events/**/*.ts',
+  'src/glossary/**/*.ts',
   'src/items/**/*.ts',
   'src/nick-inbox/**/*.ts',
   'src/pad-changes/**/*.ts',

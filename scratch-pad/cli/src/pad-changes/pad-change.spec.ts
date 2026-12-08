@@ -61,6 +61,16 @@ describe('changesOfEvents', () => {
     ).toStrictEqual([{ kind: 'improvements' }])
   })
 
+  it('returns the glossary when a glossary term is added, edited or deleted', () => {
+    expect(
+      changesOfEvents([
+        event(1, 'glossary-term-added', 'csv'),
+        event(2, 'glossary-term-edited', 'csv'),
+        event(3, 'glossary-term-deleted', 'csv'),
+      ]),
+    ).toStrictEqual([{ kind: 'glossary' }])
+  })
+
   it('returns one outbox change when Nick queues, edits, removes or sends items of the outbox', () => {
     expect(
       changesOfEvents([

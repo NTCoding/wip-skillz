@@ -21,6 +21,9 @@ export const optionNames = [
   'do',
   'why',
   'alt',
+  'definition',
+  'aliases',
+  'page',
 ] as const
 export type OptionName = (typeof optionNames)[number]
 
@@ -41,6 +44,9 @@ const parserOptions = {
   do: { type: 'string' },
   why: { type: 'string' },
   alt: { type: 'string' },
+  definition: { type: 'string' },
+  aliases: { type: 'string' },
+  page: { type: 'string' },
   help: { type: 'boolean' },
 } as const
 
@@ -63,6 +69,9 @@ export interface CommandOptions {
   readonly do: string | undefined
   readonly why: string | undefined
   readonly alt: string | undefined
+  readonly definition: string | undefined
+  readonly aliases: string | undefined
+  readonly page: string | undefined
 }
 
 export interface CommandWords {
@@ -221,6 +230,9 @@ export function parseCommandWords(argv: readonly string[], startsText: StartsTex
       do: textOption(values, 'do'),
       why: textOption(values, 'why'),
       alt: textOption(values, 'alt'),
+      definition: textOption(values, 'definition'),
+      aliases: textOption(values, 'aliases'),
+      page: textOption(values, 'page'),
     },
     givenOptions: optionNames.filter((name) => values[name] !== undefined),
     help: flagOption(values, 'help'),

@@ -14,6 +14,10 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+export function loadedOr<T>(loaded: LoadedValue<T>, fallback: T): T {
+  return loaded.status === 'loaded' ? loaded.value : fallback
+}
+
 export function useLoadedValue<T>(
   subject: string,
   revision: number,

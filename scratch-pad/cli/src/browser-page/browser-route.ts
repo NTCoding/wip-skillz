@@ -2,6 +2,8 @@ import { type HtmlBlockFrameSource } from './design-system/design-system'
 import {
   decisionLogHref,
   decisionLogPath,
+  glossaryHref,
+  glossaryPath,
   improvementsHref,
   improvementsPath,
   inboxOutboxHref,
@@ -15,6 +17,7 @@ import {
 export {
   decisionLogHref,
   fileOfPage,
+  glossaryHref,
   improvementAnchor,
   improvementsHref,
   pageHref,
@@ -36,6 +39,7 @@ export type BrowserRoute =
   | { readonly kind: 'decision-log'; readonly pad: string }
   | { readonly kind: 'inbox-outbox'; readonly pad: string }
   | { readonly kind: 'improvements'; readonly pad: string; readonly section: string | undefined }
+  | { readonly kind: 'glossary'; readonly pad: string; readonly section: string | undefined }
 
 interface BrowserLocation {
   readonly pathname: string
@@ -64,6 +68,9 @@ function routeFrom(pad: string, file: string, section: string): BrowserRoute {
   if (file === improvementsPath) {
     return { kind: 'improvements', pad, section: sectionOrNone }
   }
+  if (file === glossaryPath) {
+    return { kind: 'glossary', pad, section: sectionOrNone }
+  }
   return { kind: 'page', pad, file: file === '' ? indexFile : file, section: sectionOrNone }
 }
 
@@ -82,6 +89,7 @@ export interface PadAddresses {
   readonly progressTrackerHref: (section?: string) => string
   readonly decisionLogHref: string
   readonly improvementsHref: (section?: string) => string
+  readonly glossaryHref: (term?: string) => string
   readonly inboxOutboxHref: string
   readonly htmlBlockFrame: HtmlBlockFrameSource
 }
@@ -93,6 +101,7 @@ export function servedAddresses(pad: string): PadAddresses {
     progressTrackerHref: (section) => progressTrackerHref(pad, section),
     decisionLogHref: decisionLogHref(pad),
     improvementsHref: (section) => improvementsHref(pad, section),
+    glossaryHref: (term) => glossaryHref(pad, term),
     inboxOutboxHref: inboxOutboxHref(pad),
     htmlBlockFrame: 'server',
   }
@@ -107,6 +116,7 @@ export function exportedAddresses(pad: string): PadAddresses {
     progressTrackerHref: (section) => exportedHref(progressTrackerPath, section),
     decisionLogHref: `#/${decisionLogPath}`,
     improvementsHref: (section) => exportedHref(improvementsPath, section),
+    glossaryHref: (term) => exportedHref(glossaryPath, term),
     inboxOutboxHref: `#/${inboxOutboxPath}`,
     htmlBlockFrame: 'inline',
   }

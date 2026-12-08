@@ -130,6 +130,13 @@ export function PadSidebar(props: PadSidebarProps) {
               onNavigate={onNavigate}
             />
           )}
+          <SidebarLink
+            href={addresses.glossaryHref()}
+            icon="glossary"
+            title="Glossary"
+            current={props.view === 'glossary'}
+            onNavigate={onNavigate}
+          />
         </>
       }
       heading="Pages"

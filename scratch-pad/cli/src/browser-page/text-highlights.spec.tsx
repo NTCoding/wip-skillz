@@ -184,3 +184,104 @@ describe('highlightedTexts for a search match', () => {
     ])
   })
 })
+
+describe('highlightedTexts with glossary terms', () => {
+  const time = '2026-03-14T09:30:00.000Z'
+  const terms = [
+    {
+      slug: 'csv',
+      term: 'CSV',
+      scope: undefined,
+      aliases: [],
+      definition: 'Comma-separated values.',
+      html: '<p>Comma-separated values.</p>',
+      links: [],
+      time,
+    },
+    {
+      slug: 'tax-number',
+      term: 'Tax number',
+      scope: undefined,
+      aliases: [],
+      definition: 'VAT number.',
+      html: '<p>VAT number.</p>',
+      links: [],
+      time,
+    },
+  ]
+
+  it('wraps glossary occurrences in GlossaryTerm links and preserves overlapping thread highlights', () => {
+    const body = parsedPageBody(
+      '<p data-lines="1-1">CSV includes the tax number of each shop and CSV</p>',
+    )
+    const texts = highlightedTexts(
+      body,
+      [
+        {
+          thread: 'c-1',
+          kind: 'comment',
+          active: false,
+          blockLines: '1-1',
+          selectedText: 'tax number of',
+          occurrence: 0,
+        },
+      ],
+      undefined,
+      {
+        terms,
+        scopeLabelOf: () => 'Pad-wide',
+        glossaryHref: (slug) => `/pad/glossary#${slug}`,
+        onSelect: () => undefined,
+      },
+    )
+    const paragraph = body.firstElementChild
+    const { container } = render(
+      <p>
+        {[...(paragraph?.childNodes ?? [])].map((node) => texts.get(node) ?? node.textContent)}
+      </p>,
+    )
+    const links = [...container.querySelectorAll('a')].map((anchor) => [
+      anchor.textContent,
+      anchor.getAttribute('href'),
+    ])
+    const mark = container.querySelector('mark')
+    expect(links).toStrictEqual([
+      ['CSV', '/pad/glossary#csv'],
+      ['tax number', '/pad/glossary#tax-number'],
+      ['CSV', '/pad/glossary#csv'],
+    ])
+    expect(mark?.getAttribute('data-highlight')).toBe('c-1')
+  })
+
+  it('leaves non-glossary text nodes unchanged when glossary terms are provided', () => {
+    const body = parsedPageBody('<p data-lines="1-1">No matching words here.</p>')
+    const texts = highlightedTexts(
+      body,
+      [
+        {
+          thread: 'c-1',
+          kind: 'comment',
+          active: false,
+          blockLines: '1-1',
+          selectedText: 'matching words',
+          occurrence: 0,
+        },
+      ],
+      undefined,
+      {
+        terms,
+        scopeLabelOf: () => 'Pad-wide',
+        glossaryHref: (slug) => `/pad/glossary#${slug}`,
+        onSelect: () => undefined,
+      },
+    )
+    const paragraph = body.firstElementChild
+    const { container } = render(
+      <p>
+        {[...(paragraph?.childNodes ?? [])].map((node) => texts.get(node) ?? node.textContent)}
+      </p>,
+    )
+    expect(container.querySelectorAll('a')).toHaveLength(0)
+    expect(container.querySelector('mark')?.textContent).toBe('matching words')
+  })
+})

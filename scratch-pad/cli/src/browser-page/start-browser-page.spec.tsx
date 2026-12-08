@@ -32,6 +32,7 @@ const responses: Readonly<Record<string, unknown>> = {
   [`/api/scratch-pads/${exportPad}/progress-tracker`]: progressTracker,
   [`/api/scratch-pads/${exportPad}/decision-log`]: { decisions: [] },
   [`/api/scratch-pads/${exportPad}/improvements`]: { improvements: [], notes: [] },
+  [`/api/scratch-pads/${exportPad}/glossary`]: { terms: [] },
 }
 
 class FakeEventSource {

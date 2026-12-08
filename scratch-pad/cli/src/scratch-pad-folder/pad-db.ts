@@ -4,6 +4,7 @@ import { type DecisionAnswer } from '../decisions/decision-answer'
 import { type DecisionLogEntry } from '../decisions/decision-log'
 import { type DecisionReview } from '../decisions/decision-review'
 import { type NewEvent, type ScratchPadEvent } from '../events/scratch-pad-event'
+import { type GlossaryTerm } from '../glossary/glossary'
 import { type Improvement, type NewImprovement } from '../improvements/improvements'
 import {
   type NewQueuedItem,
@@ -22,6 +23,7 @@ import { StoredDecisionAnswers } from './stored-decision-answers'
 import { StoredDecisionLog } from './stored-decision-log'
 import { StoredDecisionReviews } from './stored-decision-reviews'
 import { StoredEvents } from './stored-events'
+import { StoredGlossary } from './stored-glossary'
 import { StoredImprovements } from './stored-improvements'
 import { StoredOutbox } from './stored-outbox'
 import { StoredProgressTracker } from './stored-progress-tracker'
@@ -37,6 +39,7 @@ export class PadDb {
   private readonly decisionLog: StoredDecisionLog
   private readonly decisionReviews: StoredDecisionReviews
   private readonly improvements: StoredImprovements
+  private readonly glossary: StoredGlossary
   private readonly outbox: StoredOutbox
   private readonly events: StoredEvents
   private readonly agentInbox: StoredAgentInbox
@@ -52,6 +55,7 @@ export class PadDb {
     this.decisionLog = new StoredDecisionLog(db, padName)
     this.decisionReviews = new StoredDecisionReviews(db, padName)
     this.improvements = new StoredImprovements(db, padName)
+    this.glossary = new StoredGlossary(db, padName)
     this.outbox = new StoredOutbox(db, padName)
     this.events = new StoredEvents(db, padName)
     this.agentInbox = new StoredAgentInbox(db, padName)
@@ -155,6 +159,22 @@ export class PadDb {
 
   deleteImprovement(number: number): void {
     this.improvements.delete(number)
+  }
+
+  readGlossaryTerms(): GlossaryTerm[] {
+    return this.glossary.read()
+  }
+
+  saveGlossaryTerm(term: GlossaryTerm): void {
+    this.glossary.save(term)
+  }
+
+  updateGlossaryTerm(term: GlossaryTerm): void {
+    this.glossary.update(term)
+  }
+
+  deleteGlossaryTerm(slug: string): void {
+    this.glossary.delete(slug)
   }
 
   readOutbox(): QueuedItem[] {

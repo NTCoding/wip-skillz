@@ -1,6 +1,7 @@
 import {
   decisionLogHref,
   fileOfPage,
+  glossaryHref,
   improvementAnchor,
   improvementsHref,
   indexFile,
@@ -50,6 +51,10 @@ export function improvementLink(links: ItemLinks, number: number): string | unde
 
 export function improvementsLink(links: ItemLinks): string | undefined {
   return linkTo(links, improvementsHref(links.pad))
+}
+
+export function glossaryLink(links: ItemLinks, slug?: string): string | undefined {
+  return linkTo(links, glossaryHref(links.pad, slug))
 }
 
 export function linkLines(link: string | undefined, indent = ''): string[] {

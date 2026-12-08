@@ -21,6 +21,13 @@ export { DraftToggle } from './components/draft-toggle/draft-toggle'
 export { FilterPills, type FilterPill } from './components/filter-pills/filter-pills'
 export { FullSizeView } from './components/full-size-view/full-size-view'
 export { FullTree, type FullTreeNode } from './components/full-tree/full-tree'
+export {
+  GlossaryList,
+  type GlossaryGroup,
+  type GlossaryRow,
+} from './components/glossary-list/glossary-list'
+export { GlossaryTerm } from './components/glossary-term/glossary-term'
+export { PageGlossary, type PageGlossaryRow } from './components/page-glossary/page-glossary'
 export { Highlight } from './components/highlight/highlight'
 export { HtmlBlock, type HtmlBlockFrameSource } from './components/html-block/html-block'
 export { Icon } from './components/icon/icon'

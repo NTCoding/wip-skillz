@@ -42,14 +42,14 @@ export function LoadingView({ loaded }: { readonly loaded: LoadedValue<unknown> 
   )
 }
 
-type MarkdownContext = Pick<
+export type MarkdownContext = Pick<
   PageElementContext,
   'addresses' | 'onNavigate' | 'loadPreview' | 'findTask'
 >
 
 // Shows Markdown that isn't on a page, like the details of an improvement or the description of a
 // task. The server resolves its links as if it were on the index page.
-function markdownElements(
+export function markdownElements(
   html: string,
   links: ViewedPage['links'],
   context: MarkdownContext,

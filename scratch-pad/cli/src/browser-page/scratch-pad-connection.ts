@@ -4,6 +4,7 @@ import {
   decisionLogResponse,
   decisionsResponse,
   errorResponse,
+  glossaryResponse,
   improvementDeleteResponse,
   improvementEditResponse,
   improvementsResponse,
@@ -25,6 +26,7 @@ import {
   type Answer,
   type DecisionLogEntry,
   type DecisionsOfPad,
+  type Glossary,
   type Improvements,
   type NickInbox,
   type Outbox,
@@ -69,6 +71,7 @@ export interface ScratchPadReading {
   readonly decisionLog: () => Promise<DecisionLogEntry[]>
   readonly decisions: () => Promise<DecisionsOfPad>
   readonly improvements: () => Promise<Improvements>
+  readonly glossary: () => Promise<Glossary>
   readonly outbox: () => Promise<Outbox>
   readonly readMarks: () => Promise<ReadMarks>
   readonly threadsOfPad: () => Promise<ThreadOfPad[]>
@@ -209,6 +212,7 @@ export function scratchPadConnection(pad: string, network: BrowserNetwork): Scra
       (await readJson(network, `${api}/decision-log`, decisionLogResponse)).decisions,
     decisions: () => readJson(network, `${api}/decisions`, decisionsResponse),
     improvements: () => readJson(network, `${api}/improvements`, improvementsResponse),
+    glossary: () => readJson(network, `${api}/glossary`, glossaryResponse),
     outbox: () => readJson(network, `${api}/outbox`, outboxResponse),
     readMarks: () => readJson(network, `${api}/read-marks`, readMarksResponse),
     threadsOfPad: async () =>
