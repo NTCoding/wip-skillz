@@ -32,6 +32,19 @@ System-prompt expectations map to the scratch pad too:
 - Finished the work? Assign a subtask asking Nick to review it.
 - Asked for a status update or summary? Write it on a page.
 
+### Prefer diagrams over walls of text
+
+When explaining architecture, boundaries, or flows, reach for a diagram first rather than writing long prose or bullet lists. Copy a template from `examples/` into `custom/<name>.html`, edit its data, and embed it with `:::html file=custom/<name>.html`. Each canvas template supports pan/zoom, full-size mode, and full HTML/CSS/JS customisation:
+
+- **System boundaries & neighbours:** [C4 System Context](examples/c4-context-diagram.html)
+- **Deployable apps, services & data stores:** [C4 Container](examples/c4-container-diagram.html)
+- **Cross-context commands, queries & events:** [Message flow](examples/message-flow-diagram.html)
+- **Processes, swimlanes & decision branches:** [Process flow](examples/process-flow-diagram.html)
+- **Lifecycles, states & transitions:** [State machine](examples/state-machine-diagram.html)
+- **Step-by-step lifelines & calls:** [Sequence diagram](examples/sequence-diagrams.html)
+
+See [Diagrams](reference.md#diagrams) for the schema and customisation rules before editing a template.
+
 ### Link to everything that you mention in the chat
 
 Nick opens pages from chat via links, so write every mentioned page, heading, decision, questionnaire, thread, task, progress tracker, decision log, improvement, or glossary term as a Markdown link copied from tool output (see [The links](reference.md#the-links)). If the server isn't running, run `scratch-pad start --pad <folder>` first and read links from non-mutating commands (`status`, `show`, `pages`, `outline`, `tasks`, `glossary`). Never re-run `decide`, `improve`, `reply`, or `done` just to get a link.
@@ -72,7 +85,7 @@ Read the relevant section of [reference.md](reference.md) before using a feature
 - **Grammar & improvement notes:** Delegate Nick's text-fix notes to a subagent using the ready-made prompt. See [Grammar and improvement notes](reference.md#grammar-and-improvement-notes).
 - **Collapsible sections:** Hide secondary details under `{collapsed}` level 2–4 headings. See [The sections of a page](reference.md#the-sections-of-a-page).
 - **Agent notes:** Call out caveats or unverified points using `:::agent-note` boxes. See [The agent-note block](reference.md#the-agent-note-block).
-- **Custom HTML & sequence diagrams:** Embed sandboxed visualisations or custom files with `:::html` and design tokens. See [The html block](reference.md#the-html-block) and [Sequence diagrams](reference.md#sequence-diagrams).
+- **Diagrams & custom HTML:** Embed interactive canvas diagrams or custom files with `:::html` and design tokens. See [Diagrams](reference.md#diagrams) and [The html block](reference.md#the-html-block).
 - **Screenshots:** Add image files or extract inline base64 images via `image add` / `image extract`. See [Screenshots](reference.md#screenshots).
 - **Decisions log & improvements:** Record chat decisions (`decide`) and log/edit tool or harness improvements (`improve`). See [Decisions and improvements](reference.md#decisions-and-improvements).
 - **Glossary:** When you are writing and mention terms that the reader might not understand, add them to the glossary: either the scratchpad-wide or page-scoped glossary. See [The glossary](reference.md#the-glossary).
