@@ -4,6 +4,7 @@ import { type AddressInfo } from 'node:net'
 import { inspect } from 'node:util'
 import { UnknownImprovementError } from '../improvements/improvements'
 import { UnknownImageError } from '../pad-images/pad-images'
+import { largestUploadedImageBytes } from '../pad-images/uploaded-image'
 import { UnknownPageError } from '../pages/page-markdown'
 import { ScratchPadError } from '../scratch-pad-error'
 import {
@@ -53,6 +54,15 @@ class RequestBodyTooLargeError extends ScratchPadError {
 }
 
 const largestBodyBytes = 1_000_000
+
+// An image is sent as base64 text, which is a third longer than the bytes of the image.
+const largestImageBodyBytes = Math.ceil((largestUploadedImageBytes * 4) / 3) + 1_000
+
+function largestBodyFor(path: string): number {
+  return new URL(path, 'http://localhost').pathname.endsWith('/images')
+    ? largestImageBodyBytes
+    : largestBodyBytes
+}
 
 const notFoundErrors = [
   UnknownRouteError,
@@ -117,7 +127,8 @@ async function respond(
       send(response, { kind: 'json', status: 403, body: { error: refusal } }, context)
       return
     }
-    const body = method === 'POST' ? await bodyText(request, largestBodyBytes) : ''
+    const body =
+      method === 'POST' ? await bodyText(request, largestBodyFor(String(request.url))) : ''
     send(
       response,
       respondToApiRequest({ home: context.options.home, method, path: String(request.url), body }),

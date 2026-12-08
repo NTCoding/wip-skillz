@@ -123,6 +123,15 @@ export function commentRequestFrom(body: RequestBody): CommentRequest {
   }
 }
 
+interface ImageUploadRequest {
+  readonly contentType: string
+  readonly base64: string
+}
+
+export function imageUploadFrom(body: RequestBody): ImageUploadRequest {
+  return { contentType: body.text('contentType'), base64: body.text('base64') }
+}
+
 export function answerRequestFrom(body: RequestBody): AnswerRequest {
   const choice = body.optionalText('choice')
   const written = body.optionalText('written')

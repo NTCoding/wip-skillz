@@ -5,6 +5,7 @@ import {
   decisionsResponse,
   errorResponse,
   glossaryResponse,
+  imageUploadResponse,
   improvementDeleteResponse,
   improvementEditResponse,
   improvementsResponse,
@@ -83,6 +84,9 @@ export interface ScratchPadWriting {
   // Nick starts the thread of a task or a subtask that is assigned to him, like t-4.
   readonly startTaskThread: (task: string, message: string) => Promise<Thread>
   readonly replyToThread: (id: string, message: string) => Promise<Thread>
+  // Nick adds an image to a comment. The server saves the image in the images folder of the scratch
+  // pad and the promise gives the reference that the comment shows it with, like images/comment-4f2a9c1b.png.
+  readonly uploadImage: (image: Blob) => Promise<string>
   readonly resolveThread: (id: string) => Promise<Thread>
   readonly answerDecision: (id: string, page: string, answer: Answer) => Promise<void>
   readonly answerQuestionnaire: (
@@ -189,6 +193,18 @@ function postOf(body: unknown): PostRequest {
   }
 }
 
+// The bytes of the image as base64 text, which the JSON body of a request can hold. The text is
+// built in pieces, because one call with every byte of a screenshot would overflow the stack.
+async function base64Of(image: Blob): Promise<string> {
+  const bytes = new Uint8Array(await image.arrayBuffer())
+  const pieceLength = 0x8000
+  return btoa(
+    Array.from({ length: Math.ceil(bytes.length / pieceLength) }, (_, piece) =>
+      String.fromCharCode(...bytes.subarray(piece * pieceLength, (piece + 1) * pieceLength)),
+    ).join(''),
+  )
+}
+
 // The home page lists the scratch pads in the home of the server, so it reads this one list
 // without a connection to a scratch pad.
 export async function scratchPadsInHome(network: BrowserNetwork): Promise<PadSummary[]> {
@@ -231,6 +247,15 @@ export function scratchPadConnection(pad: string, network: BrowserNetwork): Scra
           postOf({ message }),
         )
       ).thread,
+    uploadImage: async (image) =>
+      (
+        await readJson(
+          network,
+          `${api}/images`,
+          imageUploadResponse,
+          postOf({ contentType: image.type, base64: await base64Of(image) }),
+        )
+      ).reference,
     replyToThread: async (id, message) =>
       (await readJson(network, `${threadUrl(id)}/replies`, threadResponse, postOf({ message })))
         .thread,

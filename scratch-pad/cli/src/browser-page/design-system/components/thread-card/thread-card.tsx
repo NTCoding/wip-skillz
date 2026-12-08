@@ -93,6 +93,7 @@ function ReplyBox({ resolved, submitLabel, onReply, onAddToOutbox }: ReplyBoxPro
       secondSubmit={
         onAddToOutbox === undefined ? undefined : { ...addToOutbox, onSubmit: onAddToOutbox }
       }
+      images
     />
   )
 }

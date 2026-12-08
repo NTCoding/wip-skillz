@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '../button/button'
 import { type IconName } from '../icon/icon'
+import { useImageAttachments } from './image-attachments'
 import './message-box.css'
 
 // The second submit is a quiet button before the main one, such as "Outbox" before "Send". The
@@ -29,10 +30,62 @@ interface MessageBoxProps {
   readonly onCancel?: () => void
   readonly focusOnMount?: boolean
   readonly initialText?: string
+  // Nick can add an image to the message by choosing a file, by dragging it onto the box or by
+  // pasting a screenshot. The message then shows the image below its text.
+  readonly images?: boolean
 }
 
 export function problemOf(error: unknown): string {
   return error instanceof Error ? error.message : 'The server didn’t accept the message.'
+}
+
+interface MessageBoxActionsProps {
+  readonly submitLabel: string
+  readonly secondSubmit: SecondSubmit | undefined
+  readonly onCancel: (() => void) | undefined
+  readonly pictureButton: ReactNode
+  readonly showButtons: boolean
+  readonly disabled: boolean
+  readonly submit: (send?: (text: string) => Promise<void>) => Promise<void>
+}
+
+function MessageBoxActions(props: MessageBoxActionsProps) {
+  const { submitLabel, secondSubmit, onCancel, showButtons, disabled, submit } = props
+  return (
+    <div className="message-box__actions">
+      {props.pictureButton}
+      {showButtons && onCancel !== undefined && <Button onClick={onCancel}>Cancel</Button>}
+      {showButtons && secondSubmit !== undefined && (
+        <Button
+          label={secondSubmit.label}
+          icon={secondSubmit.icon}
+          onClick={() => {
+            void submit(secondSubmit.onSubmit)
+          }}
+          disabled={disabled}
+        >
+          {secondSubmit.buttonText}
+        </Button>
+      )}
+      {showButtons && (
+        <Button
+          variant="primary"
+          icon={submitLabel === 'Outbox' ? 'plus' : undefined}
+          onClick={() => {
+            void submit()
+          }}
+          disabled={disabled}
+        >
+          {submitLabel}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+// The text that is sent: what Nick wrote, then a line for each image
+function sentText(message: string, imageLines: readonly string[]): string {
+  return [message, ...imageLines].filter((part) => part !== '').join('\n\n')
 }
 
 export function MessageBox({
@@ -43,11 +96,13 @@ export function MessageBox({
   onCancel,
   focusOnMount = false,
   initialText = '',
+  images = false,
 }: MessageBoxProps) {
   const field = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState(initialText)
   const [pending, setPending] = useState(false)
   const [problem, setProblem] = useState<string | undefined>(undefined)
+  const pictures = useImageAttachments(images, setProblem, problemOf)
   useEffect(() => {
     if (focusOnMount) {
       field.current?.focus({ preventScroll: true })
@@ -55,15 +110,21 @@ export function MessageBox({
     }
   }, [focusOnMount, initialText])
   const message = text.trim()
+  const hasContent = message !== '' || pictures.lines.length > 0
+  const disabled = !hasContent || pictures.uploading || pending
+  // A box that isn't empty or that can be cancelled has buttons to send the message. A box that
+  // takes images has the button for an image besides.
+  const showButtons = hasContent || onCancel !== undefined
   const submit = async (send = onSubmit): Promise<void> => {
-    if (message === '' || pending) {
+    if (disabled) {
       return
     }
     setPending(true)
     setProblem(undefined)
     try {
-      await send(message)
+      await send(sentText(message, pictures.lines))
       setText('')
+      pictures.clear()
     } catch (error: unknown) {
       setProblem(problemOf(error))
     } finally {
@@ -81,7 +142,11 @@ export function MessageBox({
     }
   }
   return (
-    <div className="message-box">
+    <div
+      className="message-box"
+      data-dragging={pictures.dragging ? 'true' : undefined}
+      {...pictures.dropTarget}
+    >
       <textarea
         ref={field}
         className="message-box__field"
@@ -91,38 +156,25 @@ export function MessageBox({
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={handleKey}
+        onPaste={pictures.onPaste}
       />
+      {pictures.previews}
+      {pictures.status}
       {problem !== undefined && (
         <p className="message-box__problem" role="alert">
           {problem}
         </p>
       )}
-      {(message !== '' || onCancel !== undefined) && (
-        <div className="message-box__actions">
-          {onCancel !== undefined && <Button onClick={onCancel}>Cancel</Button>}
-          {secondSubmit !== undefined && (
-            <Button
-              label={secondSubmit.label}
-              icon={secondSubmit.icon}
-              onClick={() => {
-                void submit(secondSubmit.onSubmit)
-              }}
-              disabled={message === '' || pending}
-            >
-              {secondSubmit.buttonText}
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            icon={submitLabel === 'Outbox' ? 'plus' : undefined}
-            onClick={() => {
-              void submit()
-            }}
-            disabled={message === '' || pending}
-          >
-            {submitLabel}
-          </Button>
-        </div>
+      {(showButtons || pictures.offersImages) && (
+        <MessageBoxActions
+          submitLabel={submitLabel}
+          secondSubmit={secondSubmit}
+          onCancel={onCancel}
+          pictureButton={pictures.pictureButton}
+          showButtons={showButtons}
+          disabled={disabled}
+          submit={submit}
+        />
       )}
     </div>
   )

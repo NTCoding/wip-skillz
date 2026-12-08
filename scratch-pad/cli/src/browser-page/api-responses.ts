@@ -254,6 +254,8 @@ export const threadsResponse = z.object({ threads: z.array(thread) })
 
 export const threadResponse = z.object({ thread })
 
+export const imageUploadResponse = z.object({ reference: z.string() })
+
 const resolvedTime = { resolvedTime: optionalText }
 
 const threadOfPad = z.union([pageThread.extend(resolvedTime), taskThread.extend(resolvedTime)])

@@ -333,9 +333,23 @@ The browser fills in the status from the answer and the rounds of the decision. 
 | `src/agent-commands/decision-page-commands.ts` | Creates the file of a page with `page --type=decision` and lists the broken pages   |
 | `decision-page-elements.tsx`                   | Renders the status and the Decision section of a decision page                      |
 
+## How an image is added to a comment
+
+Nick adds an image to a comment or to a reply in one of 3 ways: he chooses a file with the picture button below the box, he drops a file on the box, or he pastes a screenshot into the field. `MessageBox` takes images when a feature passes `images` and the page has a server. `ThreadDraft` and the reply box of `ThreadCard` pass it. A decision's reason and a queued item that Nick edits don't take images.
+
+These are the steps:
+
+1. `MessageBox` gives the file to `uploadImage` of the connection, which posts the type and the bytes (as base64 text) to `/api/scratch-pads/<pad>/images`. `useImageUploads` in `image-uploads-context.tsx` gives `MessageBox` that function, and `ScratchPadApp` supplies it only when it has `writing`. So an export doesn't offer the picture button.
+2. The server checks the type and the first bytes of the file. It saves the file in the `images` folder of the scratch pad under a new name, like `comment-4f2a9c1b.png`, and answers with the reference `images/comment-4f2a9c1b.png`. A file can be 10 MB at most, which is why that route is the only one that takes a body larger than 1 MB. `pad-images/uploaded-image.ts` has the rules.
+3. `MessageBox` shows a small preview of the image with a button that removes it from the message. Sending is disabled while an image is being saved. The removed image stays in the folder, because the folder is cheap and an agent might still refer to it.
+4. When Nick sends the message, the text of the message gets one `![name](images/comment-4f2a9c1b.png)` line for each image. The message is still only text, so the outbox, the Inbox and the agent's commands keep working without a change.
+5. `MessageText` turns that line into an `ImageAttachment` below the text, which opens at full size when Nick presses it. A reference that isn't a file in the images folder, and every reference in an export, is shown as the text that was written.
+
+The agent reads the line in the text of the message and opens the file in the `images` folder of the scratch pad.
+
 ## How a link in a comment works
 
-`Message` shows the text of a comment as plain text. A link is the exception. `MessageText` finds each `[text](address)` and each bare address with `markdown-it`. Only the rules for links are switched on in `markdown-it`. A Markdown character outside a link, like `*`, stays `*` on the page.
+`Message` shows the text of a comment as plain text. A link and an image are the exceptions. `MessageText` finds each `[text](address)` and each bare address with `markdown-it`, and each `![text](images/name.png)` as well. Only the rules for links and images are switched on in `markdown-it`. A Markdown character outside a link or an image, like `*`, stays `*` on the page. [How an image is added to a comment](#how-an-image-is-added-to-a-comment) describes the images.
 
 An address in the scratch pad is opened in the browser page through the function that `NavigationProvider` supplies. An `http:`, `https:` or `mailto:` address on another site is opened in a new tab. Any other address is shown as text.
 

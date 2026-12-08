@@ -87,6 +87,7 @@ Read the relevant section of [reference.md](reference.md) before using a feature
 - **Agent notes:** Call out caveats or unverified points using `:::agent-note` boxes. See [The agent-note block](reference.md#the-agent-note-block).
 - **Diagrams & custom HTML:** Embed interactive canvas diagrams or custom files with `:::html` and design tokens. See [Diagrams](reference.md#diagrams) and [The html block](reference.md#the-html-block).
 - **Screenshots:** Add image files or extract inline base64 images via `image add` / `image extract`. See [Screenshots](reference.md#screenshots).
+- **Images in comments:** Nick can add a screenshot to a comment. The message then has a line like `![name](images/comment-4f2a9c1b.png)`: read that file in the `images` folder of the scratch pad. See [A screenshot that Nick adds to a comment](reference.md#a-screenshot-that-nick-adds-to-a-comment).
 - **Decisions log & improvements:** Record chat decisions (`decide`) and log/edit tool or harness improvements (`improve`). See [Decisions and improvements](reference.md#decisions-and-improvements).
 - **Glossary:** When you are writing and mention terms that the reader might not understand, add them to the glossary: either the scratchpad-wide or page-scoped glossary. See [The glossary](reference.md#the-glossary).
 - **Sharing & standalone export:** Export a self-contained read-only `export.html` with `export`. See [The export](reference.md#the-export).

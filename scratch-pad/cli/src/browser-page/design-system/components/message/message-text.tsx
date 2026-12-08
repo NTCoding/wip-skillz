@@ -1,11 +1,14 @@
 import MarkdownIt from 'markdown-it'
 import { Fragment } from 'react'
+import { useImageUploads, type ImageUploads } from '../../image-uploads-context'
 import { navigationClick } from '../../navigation-click'
 import { useNavigate } from '../../navigation-context'
+import { ImageAttachment } from '../image-attachment/image-attachment'
 
-// A comment is plain text apart from its links. Both [text](address) and a bare address are links,
-// whereas every other Markdown character is shown as it was written.
-const linkParser = new MarkdownIt('zero', { linkify: true }).enable(['link', 'linkify'])
+// A comment is plain text apart from its links and its images. Both [text](address) and a bare
+// address are links, and ![text](images/board.png) is an image. Every other Markdown character is
+// shown as it was written.
+const linkParser = new MarkdownIt('zero', { linkify: true }).enable(['link', 'linkify', 'image'])
 // A bare file name like SKILL.md isn't a link. Only an address that starts with a scheme is.
 linkParser.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false })
 
@@ -17,12 +20,26 @@ interface Piece {
   readonly text: string
 }
 
+interface Picture {
+  readonly address: string
+  readonly alt: string
+}
+
 interface Scan {
   readonly href: string | null
   readonly pieces: readonly Piece[]
+  readonly pictures: readonly Picture[]
 }
 
-function piecesOf(text: string): readonly Piece[] {
+interface Content {
+  readonly pieces: readonly Piece[]
+  readonly pictures: readonly Picture[]
+}
+
+// The text of the message and the images in it. An image that the browser can't load, because the
+// reference isn't a file of the scratch pad or because there isn't a server, stays in the text as it
+// was written.
+function contentOf(text: string, uploads: ImageUploads | undefined): Content {
   const children = linkParser
     .parseInline(text, {})
     .map((inline) => inline.children)
@@ -36,10 +53,20 @@ function piecesOf(text: string): readonly Piece[] {
       if (token.type === 'link_close') {
         return { ...scan, href: null }
       }
+      if (token.type === 'image') {
+        const reference = String(token.attrGet('src'))
+        const address = uploads?.addressOf(reference)
+        return address === undefined
+          ? {
+              ...scan,
+              pieces: [...scan.pieces, { href: null, text: `![${token.content}](${reference})` }],
+            }
+          : { ...scan, pictures: [...scan.pictures, { address, alt: token.content }] }
+      }
       return { ...scan, pieces: [...scan.pieces, { href: scan.href, text: token.content }] }
     },
-    { href: null, pieces: [] },
-  ).pieces
+    { href: null, pieces: [], pictures: [] },
+  )
 }
 
 type Destination =
@@ -84,15 +111,30 @@ function Link(props: { readonly href: string; readonly text: string }) {
 }
 
 export function MessageText({ text }: { readonly text: string }) {
+  const uploads = useImageUploads()
+  const { pieces, pictures } = contentOf(text, uploads)
   return (
-    <p className="message__text">
-      {piecesOf(text).map((piece, index) =>
-        piece.href === null ? (
-          <Fragment key={index}>{piece.text}</Fragment>
-        ) : (
-          <Link key={index} href={piece.href} text={piece.text} />
-        ),
+    <>
+      {(pieces.length > 0 || pictures.length === 0) && (
+        <p className="message__text">
+          {pieces.map((piece, index) =>
+            piece.href === null ? (
+              <Fragment key={index}>{piece.text}</Fragment>
+            ) : (
+              <Link key={index} href={piece.href} text={piece.text} />
+            ),
+          )}
+        </p>
       )}
-    </p>
+      {pictures.length > 0 && (
+        <ul className="message__images">
+          {pictures.map((picture, index) => (
+            <li key={index}>
+              <ImageAttachment src={picture.address} alt={picture.alt} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }

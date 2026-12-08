@@ -336,6 +336,8 @@
   --subtree-w: 380px;
   --field-min-h: 34px;
   --field-max-h: 160px;
+  --attachment-h: 160px;
+  --attachment-chip-size: 72px;
   --field-details-min-h: 120px;
   --field-details-max-h: 480px;
   --outline-top: 120px;

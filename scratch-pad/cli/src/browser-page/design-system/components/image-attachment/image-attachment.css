@@ -1,0 +1,23 @@
+.image-attachment {
+  display: block;
+  max-width: 100%;
+  padding: var(--space-0);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface-soft);
+  cursor: zoom-in;
+}
+
+.image-attachment__thumbnail {
+  display: block;
+  max-width: 100%;
+  max-height: var(--attachment-h);
+}
+
+.image-attachment__full {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-0) auto;
+}

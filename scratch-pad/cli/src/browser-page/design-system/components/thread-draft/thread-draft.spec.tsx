@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ImageUploadsProvider } from '../../image-uploads-context'
 import { ThreadDraft } from './thread-draft'
 
 describe('ThreadDraft', () => {
@@ -19,6 +20,22 @@ describe('ThreadDraft', () => {
     )
     await userEvent.keyboard('Add an example.{Enter}')
     expect(onSend).toHaveBeenCalledWith('Add an example.')
+  })
+
+  it('lets Nick add an image to the comment when the page can save images', () => {
+    render(
+      <ImageUploadsProvider
+        uploads={{ upload: () => Promise.resolve('images/a.png'), addressOf: () => 'a.png' }}
+      >
+        <ThreadDraft
+          kind="comment"
+          selectedText="5"
+          onSend={() => Promise.resolve()}
+          onCancel={() => undefined}
+        />
+      </ImageUploadsProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Add an image' })).toBeDefined()
   })
 
   it('calls onCancel when Nick presses Cancel', async () => {

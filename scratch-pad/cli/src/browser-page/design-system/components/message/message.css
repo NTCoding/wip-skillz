@@ -53,3 +53,12 @@
   text-decoration-thickness: var(--hairline);
   text-underline-offset: var(--underline-offset-link);
 }
+
+.message__images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: var(--space-md) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}

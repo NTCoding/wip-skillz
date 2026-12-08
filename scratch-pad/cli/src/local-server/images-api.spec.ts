@@ -10,7 +10,8 @@ import {
   writeFileInPad,
 } from '../scratch-pad-folder/scratch-pad-folder-fixtures'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
-import { getFrom, startedServer } from './local-server-fixtures'
+import { getFrom, postTo, startedServer } from './local-server-fixtures'
+import { jsonObjectFrom } from './request-body'
 import { respondToApiRequest, type ApiResponse } from './scratch-pad-api'
 
 const padApi = `/api/scratch-pads/${exportJobPadName}`
@@ -89,6 +90,81 @@ describe('the server for the images', () => {
 
     await expect(getFrom(server, `${padApi}/images/missing.png`)).resolves.toMatchObject({
       status: 404,
+    })
+  })
+})
+
+const uploadedPng = Buffer.concat([
+  Buffer.from('89504e470d0a1a0a', 'hex'),
+  Buffer.from('a screenshot'),
+])
+
+function referenceIn(body: string): string {
+  return String(jsonObjectFrom(JSON.parse(body))?.['reference'])
+}
+
+function uploadBody(contentType: string, bytes: Buffer): string {
+  return JSON.stringify({ contentType, base64: bytes.toString('base64') })
+}
+
+describe('the server for an image that Nick adds to a comment', () => {
+  it('saves the image in the images folder and answers with its reference', async () => {
+    const folder = padWithImage()
+    const server = await startedServer(dirname(folder.path))
+
+    const response = await postTo(server, `${padApi}/images`, uploadBody('image/png', uploadedPng))
+
+    const reference = referenceIn(response.body)
+    expect(response.status).toBe(201)
+    expect(reference).toMatch(/^images\/comment-[0-9a-f]{8}\.png$/u)
+    expect(folder.readImageFile(reference)).toStrictEqual(uploadedPng)
+  })
+
+  it('then sends the image that it saved, which the comment shows', async () => {
+    const server = await startedServer(dirname(padWithImage().path))
+    const response = await postTo(server, `${padApi}/images`, uploadBody('image/png', uploadedPng))
+    const reference = referenceIn(response.body)
+
+    await expect(getFrom(server, `${padApi}/${reference}`)).resolves.toMatchObject({
+      status: 200,
+      contentType: 'image/png',
+    })
+  })
+
+  it('takes an image of 5 MB, which is more than the 1 MB of any other write', async () => {
+    const server = await startedServer(dirname(padWithImage().path))
+    const largeImage = Buffer.concat([uploadedPng, Buffer.alloc(5_000_000)])
+
+    await expect(
+      postTo(server, `${padApi}/images`, uploadBody('image/png', largeImage)),
+    ).resolves.toMatchObject({ status: 201 })
+  })
+
+  it('returns 413 for a body that is larger than an image of 10 MB can be', async () => {
+    const server = await startedServer(dirname(padWithImage().path))
+
+    await expect(postTo(server, `${padApi}/images`, 'a'.repeat(13_400_000))).resolves.toMatchObject(
+      { status: 413 },
+    )
+  })
+
+  it('returns 400 when the file isn’t an image of the type that the browser said', async () => {
+    const server = await startedServer(dirname(padWithImage().path))
+
+    await expect(
+      postTo(server, `${padApi}/images`, uploadBody('image/png', Buffer.from('not an image'))),
+    ).resolves.toMatchObject({
+      status: 400,
+      body: `{"error":"The image can't be added: the file isn't image/png."}`,
+    })
+  })
+
+  it('returns 400 when the request has no image', async () => {
+    const server = await startedServer(dirname(padWithImage().path))
+
+    await expect(postTo(server, `${padApi}/images`, '{}')).resolves.toMatchObject({
+      status: 400,
+      body: `{"error":"The body of the request is invalid: \\"contentType\\" is missing."}`,
     })
   })
 })
