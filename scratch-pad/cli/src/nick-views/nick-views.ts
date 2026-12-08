@@ -4,11 +4,19 @@ import { type DecisionLogEntry } from '../decisions/decision-log'
 import { isSentBack, type DecisionReview } from '../decisions/decision-review'
 import { nickInbox } from '../nick-inbox/nick-inbox'
 import { imageAddress, type ImageFile } from '../pad-images/pad-images'
-import { type QueuedComment, type QueuedDecision, type QueuedReply } from '../outbox/outbox'
+import {
+  type QueuedComment,
+  type QueuedDecision,
+  type QueuedQuestionnaire,
+  type QueuedReply,
+} from '../outbox/outbox'
 import { isUnderNumber, pageFileOf, parentNumberOf, type PageFile } from '../pages/page-files'
 import { existingPage, findPage, pageTitle } from '../pages/page-markdown'
 import { searchResultsOf, type SearchResult } from '../pages/page-search'
 import { type PageSummary, type WaitingForNick } from '../pages/page-text'
+import { type QuestionnaireAnswer } from '../questionnaire-pages/questionnaire-answer'
+import { questionnairePageBlockName } from '../questionnaire-pages/questionnaire-page'
+import { readyQuestionnairePages } from '../questionnaire-pages/ready-questionnaire-pages'
 import {
   pageReadState,
   sectionTexts,
@@ -23,7 +31,6 @@ import { type Heading } from '../rendered-page/page-headings'
 import { type PageLink } from '../rendered-page/page-links'
 import { pageHeadings, renderPage, type RenderedPage } from '../rendered-page/rendered-page'
 import { type PadDb } from '../scratch-pad-folder/pad-db'
-import { renderedDetails } from './progress-tracker-of'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { type Thread } from '../threads/thread'
 import {
@@ -32,20 +39,17 @@ import {
   type PositionedThread,
   type ThreadPosition,
 } from '../threads/thread-position'
+import {
+  openQuestionnaireEntries,
+  viewedQuestionnaireOf,
+  type OpenQuestionnaire,
+  type ViewedQuestionnaire,
+} from './questionnaire-views'
 
 interface DecisionOnPage extends DecisionBlock {
   readonly answer: Answer | undefined
   // The rounds of changes that Nick has requested on the decision, oldest first
   readonly reviews: readonly DecisionReview[]
-}
-
-interface ViewedPage {
-  readonly page: string
-  readonly title: string | undefined
-  readonly html: string
-  readonly headings: readonly Heading[]
-  readonly links: readonly PageLink[]
-  readonly decisions: readonly DecisionOnPage[]
 }
 
 interface UnansweredDecision {
@@ -62,36 +66,27 @@ type OpenDecision = Omit<UnansweredDecision, 'time' | 'context'> & {
   readonly context: string | undefined
 }
 
-interface ImprovementOnTab {
-  readonly number: number
-  readonly time: string
-  readonly title: string
-  readonly details: string | undefined
-  readonly html: string | undefined
-  readonly links: readonly PageLink[]
-}
-
-interface NoteOnTab {
-  readonly id: string
-  readonly type: 'grammar' | 'improvement'
+interface ViewedPage {
   readonly page: string
-  readonly text: string
-  readonly time: string
-  readonly outcome: string | undefined
-}
-
-interface ImprovementsTab {
-  readonly improvements: readonly ImprovementOnTab[]
-  readonly notes: readonly NoteOnTab[]
+  readonly title: string | undefined
+  readonly html: string
+  readonly headings: readonly Heading[]
+  readonly links: readonly PageLink[]
+  readonly decisions: readonly DecisionOnPage[]
+  readonly questionnaire: ViewedQuestionnaire | undefined
 }
 
 interface NickInboxItems {
   readonly threads: readonly PositionedThread[]
   readonly decisions: readonly UnansweredDecision[]
+  readonly questionnaires: readonly OpenQuestionnaire[]
 }
 
 type QueuedItemOnPage =
-  (QueuedComment & { readonly position: ThreadPosition }) | QueuedReply | QueuedDecision
+  | (QueuedComment & { readonly position: ThreadPosition })
+  | QueuedReply
+  | QueuedDecision
+  | QueuedQuestionnaire
 
 interface Outbox {
   readonly items: readonly QueuedItemOnPage[]
@@ -109,18 +104,35 @@ interface PageReadMark {
 
 type ThreadOfPad = PositionedThread & { readonly resolvedTime: string | undefined }
 
+const draftQuestionnaireMarker = new RegExp(
+  `^:::${questionnairePageBlockName}[ \\t]+(q-[1-9]\\d*)`,
+  'mu',
+)
+
+function isDraftQuestionnaireLines(
+  lines: readonly string[],
+  readyQuestionnaires: ReadonlySet<string>,
+): boolean {
+  const id = draftQuestionnaireMarker.exec(lines.join('\n'))?.[1]
+  return id !== undefined && !readyQuestionnaires.has(id)
+}
+
 export function pageSummaries(folder: ScratchPadFolder): PageSummary[] {
   const openThreads = folder
     .read((pad) => pad.readThreads())
     .filter((thread) => thread.waitsFor !== 'nobody')
   const inbox = nickInboxItems(folder)
+  const readyQuestionnaires = readyQuestionnairePages(folder)
   const files = pageFilesOnce(folder.pageFiles())
   const waitingOn = (pages: readonly string[]): WaitingForNick => ({
-    decisions: inbox.decisions.filter((decision) => pages.includes(decision.page)).length,
+    decisions:
+      inbox.decisions.filter((decision) => pages.includes(decision.page)).length +
+      inbox.questionnaires.filter((questionnaire) => pages.includes(questionnaire.page)).length,
     replies: inbox.threads.filter((thread) => pages.some((page) => page === thread.page)).length,
   })
   return files.map((file) => {
     const lines = folder.readPageLines(file.page)
+    const draftQuestionnaire = isDraftQuestionnaireLines(lines, readyQuestionnaires)
     const pagesUnder = files.filter((other) => isUnderNumber(other.number, file.number))
     return {
       page: file.page,
@@ -128,8 +140,8 @@ export function pageSummaries(folder: ScratchPadFolder): PageSummary[] {
       number: file.number,
       parent: parentOf(file, files),
       title: pageTitle(lines),
-      description: pageDescription(lines.join('\n')),
-      headings: shownHeadings(file.page, pageHeadings(lines.join('\n'))),
+      description: draftQuestionnaire ? undefined : pageDescription(lines.join('\n')),
+      headings: draftQuestionnaire ? [] : shownHeadings(file.page, pageHeadings(lines.join('\n'))),
       openThreads: openThreads.filter((thread) => thread.page === file.page).length,
       waitingForNick: waitingOn([file.page]),
       waitingForNickWithSubPages: waitingOn([file, ...pagesUnder].map((each) => each.page)),
@@ -157,16 +169,20 @@ type PageImageAddress = (file: ImageFile) => string
 // once, because a read of pad.db for each page is what made the Inbox slow.
 interface PadData {
   readonly ready: ReadonlySet<string>
+  readonly readyQuestionnaires: ReadonlySet<string>
   readonly answers: readonly DecisionAnswer[]
   readonly reviews: readonly DecisionReview[]
+  readonly questionnaireAnswers: readonly QuestionnaireAnswer[]
 }
 
 function padData(folder: ScratchPadFolder): PadData {
   return {
     ready: readyDecisionPages(folder),
+    readyQuestionnaires: readyQuestionnairePages(folder),
     ...folder.read((pad) => ({
       answers: pad.readDecisionAnswers(),
       reviews: pad.readDecisionReviews(),
+      questionnaireAnswers: pad.readQuestionnaireAnswers(),
     })),
   }
 }
@@ -196,7 +212,7 @@ function pageView(
   data: PadData,
   imageAddressOf?: PageImageAddress,
 ): ViewedPage {
-  const rendered = renderedPage(folder, page, data.ready, imageAddressOf)
+  const rendered = renderedPage(folder, page, data.ready, data.readyQuestionnaires, imageAddressOf)
   return {
     page,
     title: pageTitle(folder.readPageLines(page)),
@@ -208,6 +224,7 @@ function pageView(
       answer: data.answers.find((answer) => answer.id === decision.id)?.answer,
       reviews: data.reviews.filter((review) => review.id === decision.id),
     })),
+    questionnaire: viewedQuestionnaireOf(rendered, data.questionnaireAnswers),
   }
 }
 
@@ -239,8 +256,9 @@ export function withPositions(
 
 export function nickInboxItems(folder: ScratchPadFolder): NickInboxItems {
   const data = padData(folder)
-  const decisions = folder.pages().flatMap((page) =>
-    pageView(folder, page, data).decisions.flatMap((decision): OpenDecision[] =>
+  const views = folder.pages().map((page) => ({ page, view: pageView(folder, page, data) }))
+  const decisions = views.flatMap(({ page, view }) =>
+    view.decisions.flatMap((decision): OpenDecision[] =>
       decision.answer === undefined &&
       !isSentBack(decision.reviews) &&
       decision.question !== undefined
@@ -256,62 +274,68 @@ export function nickInboxItems(folder: ScratchPadFolder): NickInboxItems {
         : [],
     ),
   )
+  const questionnaires = openQuestionnaireEntries(views)
   return {
     threads: withPositions(folder, nickInbox(folder.read((pad) => pad.readThreads()))),
-    decisions: askedDecisions(folder, decisions).map((decision) => ({
+    decisions: askedItems(folder, decisions, 'decision-asked', (pad) =>
+      pad.readDecisionAnswers().map((answer) => answer.id),
+    ).map((decision) => ({
       ...decision,
       context:
         decision.context === undefined
           ? undefined
           : contextSummary(decision.context, decision.page),
     })),
+    questionnaires: askedItems(folder, questionnaires, 'questionnaire-asked', (pad) =>
+      pad.readQuestionnaireAnswers().map((answer) => answer.id),
+    ),
   }
 }
 
-function askedDecisionIds(pad: PadDb): Set<string | undefined> {
+function askedItemIds(
+  pad: PadDb,
+  kind: 'decision-asked' | 'questionnaire-asked',
+  answeredIds: (pad: PadDb) => readonly string[],
+): Set<string | undefined> {
   return new Set([
     ...pad
       .readEvents()
-      .filter((event) => event.kind === 'decision-asked')
+      .filter((event) => event.kind === kind)
       .map((event) => event.item),
-    ...pad.readDecisionAnswers().map((answer) => answer.id),
+    ...answeredIds(pad),
   ])
 }
 
-// The time of a decision is the time of its decision-asked event. The server records that event the
-// first time that it finds the decision on a saved page. The time of the event is the time that
-// the page's file was last written, because the server might not read the page before the browser
-// asks for the Inbox. That can be long after the agent wrote the page. A decision on an older
-// scratch pad is recorded in the same way the first time that this version of the server finds the
-// decision.
-function askedDecisions(
+// The time of a decision or questionnaire is the time of its *-asked event. The server records that
+// event the first time that it finds the item on a saved page.
+function askedItems<T extends { readonly id: string; readonly page: string }>(
   folder: ScratchPadFolder,
-  decisions: readonly OpenDecision[],
-): (OpenDecision & { readonly time: string })[] {
+  items: readonly T[],
+  kind: 'decision-asked' | 'questionnaire-asked',
+  answeredIds: (pad: PadDb) => readonly string[],
+): (T & { readonly time: string })[] {
   const asked = new Map(
     folder
       .read((pad) => pad.readEvents())
-      .filter((event) => event.kind === 'decision-asked')
+      .filter((event) => event.kind === kind)
       .map((event) => [event.item, event.time]),
   )
-  const timed = decisions.map((decision) => ({
-    ...decision,
-    time: asked.get(decision.id) ?? folder.pageChangedTime(decision.page),
+  const timed = items.map((item) => ({
+    ...item,
+    time: asked.get(item.id) ?? folder.pageChangedTime(item.page),
   }))
-  const missing = timed.filter((decision) => !asked.has(decision.id))
+  const missing = timed.filter((item) => !asked.has(item.id))
   if (missing.length > 0) {
-    // Another process can record the decision or Nick can answer it in the meantime. That's why
-    // the ids are read again in the same transaction as the new events.
     folder.change((pad) => {
-      const known = askedDecisionIds(pad)
+      const known = askedItemIds(pad, kind, answeredIds)
       missing
-        .filter((decision) => !known.has(decision.id))
-        .forEach((decision) =>
+        .filter((item) => !known.has(item.id))
+        .forEach((item) =>
           pad.appendEvent({
-            time: decision.time,
-            kind: 'decision-asked',
+            time: item.time,
+            kind,
             by: 'agent',
-            item: decision.id,
+            item: item.id,
           }),
         )
     })
@@ -385,52 +409,21 @@ export function decisionsOfPad(folder: ScratchPadFolder): {
   return { open: nickInboxItems(folder).decisions, reviews: decisionReviewsOf(folder) }
 }
 
-export function improvementsOf(folder: ScratchPadFolder): ImprovementsTab {
-  const { improvements, threads } = folder.read((pad) => ({
-    improvements: pad.readImprovements(),
-    threads: pad.readThreads(),
-  }))
-  return {
-    improvements: improvements.map((improvement) => {
-      const details = renderedDetails(folder, improvement.details)
-      return {
-        number: improvement.number,
-        time: improvement.time,
-        title: improvement.title,
-        details: improvement.details,
-        html: details?.html,
-        links: details?.links ?? [],
-      }
-    }),
-    notes: threads.flatMap((thread) =>
-      thread.type === 'comment'
-        ? []
-        : [
-            {
-              id: thread.id,
-              type: thread.type,
-              page: thread.page,
-              text: thread.messages[0].text,
-              time: thread.messages[0].time,
-              outcome: thread.outcome,
-            },
-          ],
-    ),
-  }
-}
-
 // The results are in the order of the pages in the sidebar, and in the order of the lines in each
 // page.
 export function searchPages(folder: ScratchPadFolder, query: string): SearchResult[] {
   const ready = readyDecisionPages(folder)
+  const readyQuestionnaires = readyQuestionnairePages(folder)
   return searchResultsOf(
     folder.pages().map((page) => {
       const lines = folder.readPageLines(page)
+      const rendered = renderedPage(folder, page, ready, readyQuestionnaires)
+      const draftQuestionnaire = rendered.draft && rendered.questionnairePage !== undefined
       return {
         page,
         title: pageTitle(lines),
-        markdown: lines.join('\n'),
-        headings: renderedPage(folder, page, ready).headings,
+        markdown: draftQuestionnaire ? '' : lines.join('\n'),
+        headings: rendered.headings,
       }
     }),
     query,
@@ -441,6 +434,7 @@ function renderedPage(
   folder: ScratchPadFolder,
   page: string,
   ready: ReadonlySet<string>,
+  readyQuestionnaires: ReadonlySet<string>,
   imageAddressOf?: PageImageAddress,
 ): RenderedPage {
   return renderPage({
@@ -449,5 +443,6 @@ function renderedPage(
     readCustomFile: (file) => folder.readCustomFile(file),
     imageAddress: imageAddressOf,
     readyDecisionPages: ready,
+    readyQuestionnairePages: readyQuestionnaires,
   })
 }

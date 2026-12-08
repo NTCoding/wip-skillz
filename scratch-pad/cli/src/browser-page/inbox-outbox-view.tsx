@@ -37,6 +37,7 @@ const entryLinks: Readonly<Record<InboxEntry['kind'], string>> = {
   section: 'Open the page',
   reply: 'Open the thread',
   decision: 'Open the decision',
+  questionnaire: 'Open the questionnaire',
   task: 'Open the task',
 }
 
@@ -45,6 +46,7 @@ const entryQuotes: Readonly<Record<InboxEntry['kind'], ItemRow['quoteKind']>> = 
   section: 'text',
   reply: 'text',
   decision: 'decision',
+  questionnaire: 'decision',
   task: 'description',
 }
 
@@ -119,23 +121,34 @@ function threadRow(thread: ThreadOfPad, context: ThreadRowContext): ItemRow[] {
   ]
 }
 
+function queuedLinkLabel(item: QueuedItem): string {
+  if (item.kind === 'decision') {
+    return 'Open the decision'
+  }
+  if (item.kind === 'questionnaire') {
+    return 'Open the questionnaire'
+  }
+  return 'Open the thread'
+}
+
 function queuedRow(item: QueuedItem, props: InboxOutboxViewProps): ItemRow[] {
   const place = queuedItemPlace(props.pages, props.threads, item)
   if (place === undefined) {
     return []
   }
+  const linkLabel = queuedLinkLabel(item)
   return [
     {
       key: queuedKey(item),
       kind: 'In the outbox',
       where: place.where,
       quote: place.quote,
-      quoteKind: item.kind === 'decision' ? 'decision' : 'text',
+      quoteKind: item.kind === 'decision' || item.kind === 'questionnaire' ? 'decision' : 'text',
       last: `Nick: ${queuedItemText(item)}`,
       time: item.time,
       shownTime: 'Not sent yet',
       late: false,
-      linkLabel: item.kind === 'decision' ? 'Open the decision' : 'Open the thread',
+      linkLabel,
       href: cardHref(props.addresses, place.page, place.card),
     },
   ]

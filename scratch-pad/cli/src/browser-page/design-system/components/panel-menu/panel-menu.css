@@ -27,7 +27,8 @@
   background: var(--accent);
 }
 
-.panel-menu__dot[data-kind='decision'] {
+.panel-menu__dot[data-kind='decision'],
+.panel-menu__dot[data-kind='questionnaire'] {
   background: var(--inbox-decision-line);
 }
 
@@ -107,7 +108,8 @@
   font-style: italic;
 }
 
-.panel-menu__quote[data-kind='decision'] {
+.panel-menu__quote[data-kind='decision'],
+.panel-menu__quote[data-kind='questionnaire'] {
   border-left-color: var(--inbox-decision-line);
   color: var(--text);
   font-family: var(--font-ui);

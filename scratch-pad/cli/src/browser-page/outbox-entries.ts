@@ -6,6 +6,9 @@ import { shownTime } from './message-time'
 import { queuedKey } from './queued-items'
 
 export function queuedItemText(item: QueuedItem): string {
+  if (item.kind === 'questionnaire') {
+    return `${item.answers.length} ${item.answers.length === 1 ? 'answer' : 'answers'}`
+  }
   if (item.kind !== 'decision') {
     return item.text
   }

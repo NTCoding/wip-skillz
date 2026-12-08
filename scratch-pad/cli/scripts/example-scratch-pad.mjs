@@ -846,6 +846,60 @@ Option 1, because the invoice is the legal document.
     // doesn't change anything.
     add: () => undefined,
   },
+  {
+    feature:
+      'A questionnaire page, which the agent creates with page --type=questionnaire and fills in. The page "Export requirements" is a sub page of the retry limit. The agent filled in the page and ran ready q-1, so the page is open. It is in the Inbox as q-1 and the row links to the page. The page shows numbered radio, checkbox, text and textarea questions and keeps the submit button disabled until required questions are answered.',
+    add: async (demo) => {
+      demo.agent('page', '2-retry-limit.md', 'export-requirements.md', '--type=questionnaire')
+      demo.changePage(
+        '2.5-export-requirements.md',
+        (template) => `${template.split('\n').slice(0, 2).join('\n')}
+
+# Export requirements
+
+Confirm these constraints before designing the nightly export job.
+
+## 1. Preferred export format {required}
+type: radio
+hint: Choose the primary nightly file format.
+- CSV (one row per line item)
+- Parquet (columnar archive)
+- JSONL (newline-delimited)
+- other: Specify another format
+
+## 2. Included invoice statuses {required}
+type: checkbox
+hint: Select every status that downstreams expect.
+- Paid
+- Voided
+- Refunded
+
+## 3. Nightly schedule window (UTC) {required}
+type: text
+placeholder: e.g. 02:00 UTC
+
+## 4. Rollback notes
+type: textarea
+hint: Anything else the engineering team should keep in mind.
+placeholder: Optional context or constraints
+`,
+      )
+      demo.changePage(
+        '2-retry-limit.md',
+        (markdown) => `${markdown}
+Complete [Export requirements](export-requirements.md) before the retry window changes.
+`,
+      )
+      demo.agent('ready', 'q-1')
+    },
+  },
+  {
+    feature:
+      'A draft questionnaire page. The agent created the page with page --type=questionnaire and has not run ready q-2. Nick can open the page. It shows only the title and the Draft notice without questions or form controls, and q-2 is not in the Inbox.',
+    add: async (demo) => {
+      demo.agent('page', '2-retry-limit.md', 'access-review.md', '--type=questionnaire')
+    },
+  },
 ]
 
 // Adds every example of `featureExamples` to the scratch pad `pad` while its server is running at

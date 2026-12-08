@@ -275,6 +275,7 @@ const fakeActions = {
   resolveThread: (id: string) =>
     Promise.resolve<Thread>({ ...retryQuestion, id, waitsFor: 'nobody' }),
   answerDecision: () => Promise.resolve(),
+  answerQuestionnaire: () => Promise.resolve(),
   requestDecisionChanges: vi.fn(() => Promise.resolve()),
   editImprovement: () => Promise.resolve(),
   deleteImprovement: () => Promise.resolve(),

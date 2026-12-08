@@ -67,7 +67,7 @@ describe('the page command', () => {
     expect(
       await output(['page', 'index', '--type', 'decision'], environmentWithScratchPad()),
     ).toContain(
-      "The command doesn't take any content. Usage: scratch-pad page <parent> <file-name> [--type=decision].",
+      "The command doesn't take any content. Usage: scratch-pad page <parent> <file-name> [--type=decision|questionnaire].",
     )
   })
 
@@ -82,7 +82,7 @@ describe('the page command', () => {
   it('lists the valid types when the type is unknown', async () => {
     expect(
       await output(['page', 'index', 'retry-wait', '--type=survey'], environmentWithScratchPad()),
-    ).toBe('"survey" isn\'t a type of page. The types are decision.\n')
+    ).toBe('"survey" isn\'t a type of page. The types are decision and questionnaire.\n')
   })
 
   it('makes a finished draft ready when the agent runs ready', async () => {
@@ -110,7 +110,9 @@ describe('the page command', () => {
   })
 
   it('lists the command in the help text', async () => {
-    expect(await output(['help'], {})).toContain('page <parent> <file-name> [--type=decision]')
+    expect(await output(['help'], {})).toContain(
+      'page <parent> <file-name> [--type=decision|questionnaire]',
+    )
   })
 
   it('prints the problems of a page that is still the template when the agent runs check', async () => {

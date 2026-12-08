@@ -12,6 +12,7 @@ import {
   type QueuedReply,
 } from '../outbox/outbox'
 import { type ProgressTracker } from '../progress-tracker/progress-tracker'
+import { type QuestionnaireAnswer } from '../questionnaire-pages/questionnaire-answer'
 import { type ReadMarks, type SectionHash } from '../read-marks/read-marks'
 import { type Thread } from '../threads/thread'
 import { type ThreadReads } from '../threads/thread-reads'
@@ -24,6 +25,7 @@ import { StoredEvents } from './stored-events'
 import { StoredImprovements } from './stored-improvements'
 import { StoredOutbox } from './stored-outbox'
 import { StoredProgressTracker } from './stored-progress-tracker'
+import { StoredQuestionnaireAnswers } from './stored-questionnaire-answers'
 import { StoredReadMarks } from './stored-read-marks'
 import { StoredThreadReads } from './stored-thread-reads'
 import { StoredThreads } from './stored-threads'
@@ -41,6 +43,7 @@ export class PadDb {
   private readonly agentWait: StoredAgentWait
   private readonly readMarks: StoredReadMarks
   private readonly threadReads: StoredThreadReads
+  private readonly questionnaireAnswers: StoredQuestionnaireAnswers
 
   constructor(db: DatabaseSync, padName: string) {
     this.progressTracker = new StoredProgressTracker(db, padName)
@@ -55,6 +58,7 @@ export class PadDb {
     this.agentWait = new StoredAgentWait(db, padName)
     this.readMarks = new StoredReadMarks(db, padName)
     this.threadReads = new StoredThreadReads(db, padName)
+    this.questionnaireAnswers = new StoredQuestionnaireAnswers(db, padName)
   }
 
   readProgressTracker(): ProgressTracker {
@@ -95,6 +99,18 @@ export class PadDb {
 
   writeDecisionAnswer(decision: DecisionAnswer): void {
     this.decisionAnswers.write(decision)
+  }
+
+  readQuestionnaireAnswers(): QuestionnaireAnswer[] {
+    return this.questionnaireAnswers.readAll()
+  }
+
+  readQuestionnaireAnswer(id: string): QuestionnaireAnswer {
+    return this.questionnaireAnswers.read(id)
+  }
+
+  writeQuestionnaireAnswer(questionnaire: QuestionnaireAnswer): void {
+    this.questionnaireAnswers.write(questionnaire)
   }
 
   readDecisionReviews(): DecisionReview[] {

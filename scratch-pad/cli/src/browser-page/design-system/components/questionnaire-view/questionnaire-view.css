@@ -1,0 +1,335 @@
+.questionnaire-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6xl);
+}
+
+.questionnaire-view__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin: var(--space-0);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+
+.questionnaire-view__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-lg);
+  border-radius: var(--r-pill);
+  background: var(--decision-accent);
+  color: var(--decision-state-fg);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-strong);
+}
+
+.questionnaire-view__badge[data-state='draft'] {
+  background: var(--tint);
+  color: var(--text-2);
+}
+
+.questionnaire-view__badge[data-state='outbox'] {
+  background: var(--decision-bg);
+  box-shadow: inset 0 0 0 var(--hairline) var(--decision-line);
+  color: var(--decision-ink);
+}
+
+.questionnaire-view__badge[data-state='answered'] {
+  background: var(--accent-pale);
+  color: var(--decision-done-ink);
+}
+
+.questionnaire-view__intro {
+  margin: var(--space-0);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.questionnaire-view__divider {
+  height: var(--hairline);
+  border: 0;
+  margin: var(--space-0);
+  background: var(--line);
+}
+
+.questionnaire-view__outbox-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xl);
+  padding: var(--space-3xl) var(--space-5xl);
+  border-radius: var(--r-lg);
+  background: var(--decision-bg);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--decision-line),
+    inset var(--line-w-decision) 0 0 var(--decision-accent);
+}
+
+.questionnaire-view__outbox-text {
+  margin: var(--space-0);
+  color: var(--decision-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--fw-medium);
+}
+
+.questionnaire-view__outbox-actions {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.questionnaire-view__questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7xl);
+}
+
+.questionnaire-view__question {
+  padding-bottom: var(--space-7xl);
+  border-bottom: var(--hairline) solid var(--line-soft);
+}
+
+.questionnaire-view__question:last-child {
+  padding-bottom: var(--space-0);
+  border-bottom: 0;
+}
+
+.questionnaire-view__question-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xl);
+  margin-bottom: var(--space-sm);
+}
+
+.questionnaire-view__question-title {
+  margin: var(--space-0);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-h3);
+}
+
+.questionnaire-view__question-number {
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+
+.questionnaire-view__tag {
+  flex-shrink: 0;
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: var(--fw-medium);
+}
+
+.questionnaire-view__tag[data-required='true'] {
+  padding: var(--space-2xs) var(--space-md);
+  border-radius: var(--r-pill);
+  background: var(--decision-bg);
+  box-shadow: inset 0 0 0 var(--hairline) var(--decision-line);
+  color: var(--decision-ink);
+}
+
+.questionnaire-view__hint {
+  margin: var(--space-0) var(--space-0) var(--space-3xl);
+  color: var(--text-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+}
+
+.questionnaire-view__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  margin-top: var(--space-2xl);
+}
+
+.questionnaire-view__option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xl);
+  padding: var(--space-xl) var(--space-2xl);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.questionnaire-view__option:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-soft);
+}
+
+.questionnaire-view__option[data-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+
+.questionnaire-view__control {
+  flex-shrink: 0;
+  width: var(--space-4xl);
+  height: var(--space-4xl);
+  margin: var(--space-2xs) var(--space-0) var(--space-0);
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.questionnaire-view__option-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  flex: 1;
+  min-width: 0;
+}
+
+.questionnaire-view__option-label {
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-preview);
+  line-height: var(--lh-preview);
+  font-weight: var(--fw-medium);
+}
+
+.questionnaire-view__field {
+  display: block;
+  width: 100%;
+  min-height: var(--field-min-h);
+  padding: var(--space-md) var(--space-2xl);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--r-md);
+  outline: 0;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-preview);
+  line-height: var(--lh-preview);
+}
+
+.questionnaire-view__field::placeholder {
+  color: var(--text-2);
+}
+
+.questionnaire-view__field:focus {
+  border-color: var(--field-focus);
+  box-shadow: 0 0 0 var(--line-w-thick) var(--field-focus-ring);
+}
+
+textarea.questionnaire-view__field {
+  min-height: var(--field-details-min-h);
+  resize: vertical;
+}
+
+.questionnaire-view__submit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3xl);
+  padding: var(--space-5xl) var(--space-6xl);
+  border-radius: var(--r-lg);
+  background: var(--decision-bg);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--decision-line),
+    inset var(--line-w-decision) 0 0 var(--decision-accent);
+}
+
+.questionnaire-view__submit-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.questionnaire-view__submit-title {
+  color: var(--decision-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--fw-strong);
+}
+
+.questionnaire-view__submit-sub {
+  color: var(--decision-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.questionnaire-view__submit-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.questionnaire-view__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5xl);
+}
+
+.questionnaire-view__summary-card {
+  padding: var(--space-4xl) var(--space-5xl);
+  border-radius: var(--r-lg);
+  background: var(--decision-done-bg);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--decision-done-line),
+    inset var(--line-w-decision) 0 0 var(--accent);
+}
+
+.questionnaire-view__summary-question {
+  margin: var(--space-0) var(--space-0) var(--space-md);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--fw-strong);
+}
+
+.questionnaire-view__summary-answer {
+  margin: var(--space-0);
+  color: var(--decision-done-ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-decision);
+  line-height: var(--lh-decision);
+}
+
+.questionnaire-view__summary-empty {
+  margin: var(--space-0);
+  color: var(--text-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-decision);
+  line-height: var(--lh-decision);
+  font-style: italic;
+}
+
+.questionnaire-view__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.questionnaire-view__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-xl);
+  border-radius: var(--r-pill);
+  background: var(--accent-pale);
+  color: var(--decision-done-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-medium);
+}

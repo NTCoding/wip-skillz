@@ -385,13 +385,21 @@ describe('readyDecisionPageIds', () => {
 describe('a decision page that only has a title and a description', () => {
   it('reports the 3 sections that are missing', () => {
     expect(
-      problemsOf(':::decision-page d-4\n:::\n\n# A title\nA description.\n').map((text) =>
+      problemsOf(':::decision-page d-4\n:::\n\n# A title?\nA description.\n').map((text) =>
         text.slice(0, text.indexOf('.')),
       ),
     ).toStrictEqual([
       '4: the "Context" section is missing',
       '4: the "Options" section is missing',
       '4: the "Agent recommendation" section is missing',
+    ])
+  })
+
+  it('reports when a decision page title is not phrased as a question', () => {
+    expect(
+      problemsOf(changed(page, '# How long should a retry wait?', '# After: solution B')),
+    ).toStrictEqual([
+      '4: "After: solution B" isn\'t phrased as a question. Write the title as the question the decision needs to answer, ending with "?"',
     ])
   })
 })

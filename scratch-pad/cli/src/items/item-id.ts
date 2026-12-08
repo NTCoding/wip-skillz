@@ -12,6 +12,7 @@ const itemPrefixes: Readonly<Record<ItemType, string>> = {
 
 const itemIdPattern = /^([cdgi])-[1-9]\d*$/
 const decisionIdPattern = /^d-[1-9]\d*$/
+const questionnaireIdPattern = /^q-[1-9]\d*$/
 
 export class InvalidItemIdError extends ScratchPadError {
   constructor(id: string) {
@@ -25,16 +26,33 @@ export class InvalidDecisionIdError extends ScratchPadError {
   }
 }
 
+export class InvalidQuestionnaireIdError extends ScratchPadError {
+  constructor(id: string) {
+    super(`"${id}" isn't the id of a questionnaire. A questionnaire id looks like q-1.`)
+  }
+}
+
 export function isDecisionId(id: string): boolean {
   return decisionIdPattern.test(id)
 }
 
-export function nextItemId(type: ItemType, existingIds: readonly string[]): string {
-  const prefix = `${itemPrefixes[type]}-`
+export function isQuestionnaireId(id: string): boolean {
+  return questionnaireIdPattern.test(id)
+}
+
+function nextPrefixedId(prefix: string, existingIds: readonly string[]): string {
   const numbers = existingIds
     .filter((id) => id.startsWith(prefix))
     .map((id) => Number(id.slice(prefix.length)))
   return `${prefix}${Math.max(0, ...numbers) + 1}`
+}
+
+export function nextItemId(type: ItemType, existingIds: readonly string[]): string {
+  return nextPrefixedId(`${itemPrefixes[type]}-`, existingIds)
+}
+
+export function nextQuestionnaireIdFrom(existingIds: readonly string[]): string {
+  return nextPrefixedId('q-', existingIds)
 }
 
 export function itemTypeOf(id: string): ItemType {

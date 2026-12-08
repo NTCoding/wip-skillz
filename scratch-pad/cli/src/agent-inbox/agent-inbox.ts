@@ -1,5 +1,6 @@
 import { type DecisionAnswer } from '../decisions/decision-answer'
 import { roundsWaitingForAgent, type DecisionReview } from '../decisions/decision-review'
+import { type QuestionnaireAnswer } from '../questionnaire-pages/questionnaire-answer'
 import {
   lastEventNumberPerItem,
   latestEventNumber,
@@ -27,6 +28,7 @@ export type AgentInboxItem =
   | { readonly kind: 'thread'; readonly thread: Thread }
   | { readonly kind: 'decision'; readonly decision: DecisionAnswer }
   | { readonly kind: 'decision-review'; readonly review: DecisionReview }
+  | { readonly kind: 'questionnaire'; readonly questionnaire: QuestionnaireAnswer }
   | {
       readonly kind: 'task'
       readonly task: TrackerItem
@@ -35,10 +37,10 @@ export type AgentInboxItem =
 
 export type LastPrintedEvents = Readonly<Record<ItemType, number>>
 
-// A task that Nick has done is counted on its own, like "1 decision, 1 task", but it's printed with
-// the decisions.
+// A task that Nick has done or a submitted questionnaire is counted on its own, like "1 decision, 1 questionnaire",
+// and printed with the decisions.
 export interface ItemCount {
-  readonly type: ItemType | 'task'
+  readonly type: ItemType | 'task' | 'questionnaire'
   readonly count: number
 }
 
@@ -46,6 +48,7 @@ export interface AgentInboxRequest {
   readonly threads: readonly Thread[]
   readonly decisions: readonly DecisionAnswer[]
   readonly reviews: readonly DecisionReview[]
+  readonly questionnaires?: readonly QuestionnaireAnswer[] | undefined
   readonly tracker: ProgressTracker
   readonly events: readonly ScratchPadEvent[]
   readonly lastPrinted: LastPrintedEvents
@@ -65,6 +68,7 @@ export const mainAgentTypes: readonly ItemType[] = ['comment', 'decision']
 const countedTypes: ReadonlyArray<ItemCount['type']> = [
   'comment',
   'decision',
+  'questionnaire',
   'task',
   'grammar',
   'improvement',
@@ -91,6 +95,9 @@ export function itemId(item: AgentInboxItem): string {
   if (item.kind === 'decision') {
     return item.decision.id
   }
+  if (item.kind === 'questionnaire') {
+    return item.questionnaire.id
+  }
   return item.kind === 'decision-review' ? item.review.id : item.task.id
 }
 
@@ -98,6 +105,7 @@ export function itemsWaitingForAgent(
   threads: readonly Thread[],
   decisions: readonly DecisionAnswer[],
   reviews: readonly DecisionReview[],
+  questionnaires: readonly QuestionnaireAnswer[] = [],
 ): AgentInboxItem[] {
   return [
     ...threads
@@ -110,6 +118,9 @@ export function itemsWaitingForAgent(
       kind: 'decision-review',
       review,
     })),
+    ...questionnaires
+      .filter((questionnaire) => questionnaire.outcome === undefined)
+      .map((questionnaire): AgentInboxItem => ({ kind: 'questionnaire', questionnaire })),
   ]
 }
 
@@ -120,7 +131,10 @@ export function countsByType(items: readonly AgentInboxItem[]): ItemCount[] {
 }
 
 function countedType(item: AgentInboxItem): ItemCount['type'] {
-  return item.kind === 'task' ? 'task' : itemType(item)
+  if (item.kind === 'task') {
+    return 'task'
+  }
+  return item.kind === 'questionnaire' ? 'questionnaire' : itemType(item)
 }
 
 // The tasks and the subtasks that Nick has marked as done since the decisions were last printed. Each
@@ -164,7 +178,12 @@ export function selectAgentInbox(request: AgentInboxRequest): AgentInboxSelectio
   const latest = latestEventNumber(request.events)
   const lastEventOf = (item: AgentInboxItem): number =>
     lastEvents.get(itemId(item)) ?? Number.MAX_SAFE_INTEGER
-  const waiting = itemsWaitingForAgent(request.threads, request.decisions, request.reviews)
+  const waiting = itemsWaitingForAgent(
+    request.threads,
+    request.decisions,
+    request.reviews,
+    request.questionnaires ?? [],
+  )
   const doneByNick = tasksDoneByNick(request)
   const ofRequestedTypes = waiting.filter((item) => request.types.includes(itemType(item)))
   const printedItems = request.includeSeen

@@ -13,7 +13,7 @@ import {
   writeFileInPad,
 } from '../scratch-pad-folder/scratch-pad-folder-fixtures'
 import { retryAnchor } from '../threads/thread-fixtures'
-import { improvementsOf } from './nick-views'
+import { improvementsOf } from './improvements-of'
 
 const time = '2026-03-14T09:30:00.000Z'
 

@@ -86,7 +86,15 @@ describe('the threads on tasks', () => {
     expect(
       folder
         .read((pad) => pad.readOutbox())
-        .map((item) => (item.kind === 'decision' ? item.decision : item.text)),
+        .map((item) => {
+          if (item.kind === 'decision') {
+            return item.decision
+          }
+          if (item.kind === 'questionnaire') {
+            return item.questionnaire
+          }
+          return item.text
+        }),
     ).toStrictEqual(['And on a fast one?'])
   })
 

@@ -242,6 +242,7 @@ describe('viewPage', () => {
       ],
       links: [],
       decisions: [],
+      questionnaire: undefined,
     })
   })
 

@@ -1,5 +1,10 @@
 import { createElement, Fragment, type Key, type ReactNode } from 'react'
-import { type Answer, type ViewedPage } from './api-responses'
+import {
+  type Answer,
+  type QuestionResponse,
+  type QueuedItem,
+  type ViewedPage,
+} from './api-responses'
 import { fileOfPage, type PadAddresses } from './browser-route'
 import { type PageSection } from './page-sections'
 import { type PageSectionState } from './page-section-state'
@@ -22,6 +27,7 @@ import {
 import { DecisionForm } from './decision-form'
 import { canBeAnswered, decisionPageElement } from './decision-page-elements'
 import { opensAnotherSite } from './other-site-link'
+import { questionnairePageElement } from './questionnaire-page-elements'
 import { queuedDecisionField, removeQueuedDecision } from './page-element-context'
 import { taskLabel, taskReferenceScheme, type FindTask } from './task-references'
 
@@ -35,9 +41,14 @@ export interface PageElementContext {
   ) => Promise<PreviewContent | undefined>
   readonly onAnswerDecision: ((id: string, answer: DecisionAnswer) => Promise<void>) | undefined
   readonly onRequestDecisionChanges: ((id: string, reason: string) => Promise<void>) | undefined
+  readonly onAnswerQuestionnaire?:
+    ((id: string, responses: readonly QuestionResponse[]) => Promise<void>) | undefined
   readonly onCommentOnBlock: ((lines: string) => void) | undefined
   readonly answersOnThisPage: ReadonlyMap<string, Answer>
+  readonly questionnaireAnswers?: ReadonlyMap<string, readonly QuestionResponse[]> | undefined
   readonly queuedDecisions?: ReadonlyMap<string, number> | undefined
+  readonly queuedQuestionnaire?: QueuedItem | undefined
+  readonly draftMode?: boolean | undefined
   readonly onRemoveQueuedItem?: ((number: number) => Promise<void>) | undefined
   readonly findTask: FindTask
 }
@@ -321,6 +332,10 @@ export function nodeElement(node: ChildNode, key: Key, context: ConversionContex
   const decisionPart = decisionPageElement(node, key, context)
   if (decisionPart !== undefined) {
     return decisionPart
+  }
+  const questionnairePart = questionnairePageElement(node, key, context)
+  if (questionnairePart !== undefined) {
+    return questionnairePart
   }
   if (node.classList.contains('decision')) {
     return decisionElement(node, key, context)

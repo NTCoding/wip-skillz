@@ -1,4 +1,10 @@
 import { answerDecision, type Answer, type NewDecisionAnswer } from '../decisions/decision-answer'
+import {
+  answerQuestionnaire,
+  type NewQuestionnaireAnswer,
+  type QuestionResponse,
+} from '../questionnaire-pages/questionnaire-answer'
+import { type QuestionnaireQuestion } from '../questionnaire-pages/questionnaire-page'
 import { ScratchPadError } from '../scratch-pad-error'
 import {
   checkMessageText,
@@ -40,10 +46,23 @@ export interface QueuedDecision {
   readonly time: string
 }
 
-export type QueuedItem = QueuedComment | QueuedReply | QueuedDecision
+export interface QueuedQuestionnaire {
+  readonly kind: 'questionnaire'
+  readonly number: number
+  readonly questionnaire: string
+  readonly page: string
+  readonly title: string
+  readonly answers: readonly QuestionResponse[]
+  readonly time: string
+}
+
+export type QueuedItem = QueuedComment | QueuedReply | QueuedDecision | QueuedQuestionnaire
 
 export type NewQueuedItem =
-  Omit<QueuedComment, 'number'> | Omit<QueuedReply, 'number'> | Omit<QueuedDecision, 'number'>
+  | Omit<QueuedComment, 'number'>
+  | Omit<QueuedReply, 'number'>
+  | Omit<QueuedDecision, 'number'>
+  | Omit<QueuedQuestionnaire, 'number'>
 
 interface NewQueuedComment {
   readonly type: ThreadType
@@ -107,6 +126,22 @@ export function queueDecision(
   }
 }
 
+export function queueQuestionnaire(
+  input: NewQuestionnaireAnswer,
+  questions: readonly QuestionnaireQuestion[],
+  time: string,
+): NewQueuedItem {
+  const checked = answerQuestionnaire(input, questions, time)
+  return {
+    kind: 'questionnaire',
+    questionnaire: checked.id,
+    page: checked.page,
+    title: checked.title,
+    answers: checked.answers,
+    time,
+  }
+}
+
 export function findQueuedItem(items: readonly QueuedItem[], number: number): QueuedItem {
   const item = items.find((each) => each.number === number)
   if (item === undefined) {
@@ -121,8 +156,12 @@ export function editQueuedItem(
   text: string,
 ): QueuedComment | QueuedReply {
   const item = findQueuedItem(items, number)
-  if (item.kind === 'decision') {
-    throw new NotQueueableError(`editing decision ${item.decision}`)
+  if (item.kind === 'decision' || item.kind === 'questionnaire') {
+    throw new NotQueueableError(
+      item.kind === 'decision'
+        ? `editing decision ${item.decision}`
+        : `editing questionnaire ${item.questionnaire}`,
+    )
   }
   return { ...item, text: checkMessageText(text) }
 }

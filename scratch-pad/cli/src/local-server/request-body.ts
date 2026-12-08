@@ -1,5 +1,6 @@
 import { type Answer } from '../decisions/decision-answer'
 import { type ImprovementEdit } from '../improvements/improvements'
+import { type QuestionResponse } from '../questionnaire-pages/questionnaire-answer'
 import { type SectionHash } from '../read-marks/read-marks'
 import { ScratchPadError } from '../scratch-pad-error'
 import { threadTypes, type Anchor, type ThreadType } from '../threads/thread'
@@ -27,6 +28,11 @@ export interface AnswerRequest {
 export interface ReviewRequest {
   readonly page: string
   readonly reason: string
+}
+
+export interface QuestionnaireRequest {
+  readonly page: string
+  readonly answers: readonly QuestionResponse[]
 }
 
 // A decision page has a numbered option for each option on the page, like option-2. The server
@@ -178,4 +184,39 @@ function sectionHashFrom(value: unknown): SectionHash {
 
 export function sectionHashesFrom(body: RequestBody): SectionHash[] {
   return body.list('sections').map(sectionHashFrom)
+}
+
+function validAnswerFrom(answer: unknown): { readonly value: string | string[] } | undefined {
+  if (typeof answer === 'string') {
+    return { value: withinMessageLimit('answer', answer) }
+  }
+  if (Array.isArray(answer) && answer.every((item) => typeof item === 'string')) {
+    return { value: answer.map((item) => withinMessageLimit('answer', item)) }
+  }
+  return undefined
+}
+
+function questionResponseFrom(value: unknown): QuestionResponse {
+  const entry = jsonObjectFrom(value)
+  const number = entry?.['number']
+  const question = entry?.['question']
+  const validAnswer = validAnswerFrom(entry?.['answer'])
+  if (
+    typeof number !== 'number' ||
+    !Number.isInteger(number) ||
+    typeof question !== 'string' ||
+    validAnswer === undefined
+  ) {
+    throw new InvalidRequestBodyError(
+      'each item of "answers" must have a whole number "number", text "question" and text or list "answer"',
+    )
+  }
+  return { number, question, answer: validAnswer.value }
+}
+
+export function questionnaireRequestFrom(body: RequestBody): QuestionnaireRequest {
+  return {
+    page: body.text('page'),
+    answers: body.list('answers').map(questionResponseFrom),
+  }
 }

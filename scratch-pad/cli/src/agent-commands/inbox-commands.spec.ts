@@ -12,7 +12,7 @@ import {
   servedLinks,
   unservedLinks,
 } from '../item-links/item-links-fixtures'
-import { nickFinishesTask } from '../nick-actions/nick-actions'
+import { nickFinishesTask } from '../nick-actions/task-nick-actions'
 import { trackerWithSubtasks } from '../progress-tracker/progress-tracker-fixtures'
 import { assignSubtask } from '../progress-tracker/task-assignments'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'

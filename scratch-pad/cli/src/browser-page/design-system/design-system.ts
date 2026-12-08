@@ -61,6 +61,11 @@ export { PageLink } from './components/page-link/page-link'
 export { PageList, type PageListEntry } from './components/page-list/page-list'
 export { PageSectionToggle } from './components/page-section-toggle/page-section-toggle'
 export { PanelMenu, type TextPart } from './components/panel-menu/panel-menu'
+export {
+  QuestionnaireView,
+  type QuestionnaireQuestionItem,
+  type QuestionnaireResponseItem,
+} from './components/questionnaire-view/questionnaire-view'
 export { ReadingColumn } from './components/reading-column/reading-column'
 export { SectionChange } from './components/section-change/section-change'
 export { SelectionTools } from './components/selection-tools/selection-tools'

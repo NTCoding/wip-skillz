@@ -125,6 +125,20 @@ export function nickInboxEntries(
             })),
           },
   }))
+  const questionnaires = (inbox.questionnaires ?? []).map(
+    (questionnaire): InboxEntry & { readonly time: string } => ({
+      key: questionnaire.id,
+      href: addresses.pageHref(fileOfPage(questionnaire.page), questionnaire.id),
+      kind: 'questionnaire',
+      heading: 'A questionnaire to fill in',
+      where: placeOf(pages, questionnaire.page, undefined),
+      quote: `${questionnaire.title} (${questionnaire.questionCount} ${questionnaire.questionCount === 1 ? 'question' : 'questions'})`,
+      last: undefined,
+      time: questionnaire.time,
+      shownTime: shownTime(questionnaire.time),
+      context: undefined,
+    }),
+  )
   const replies = inbox.threads.flatMap((thread): (InboxEntry & { readonly time: string })[] => {
     const [first] = thread.messages
     const last = thread.messages.at(-1)
@@ -146,7 +160,9 @@ export function nickInboxEntries(
         ]
   })
   return [
-    ...[...decisions, ...replies].toSorted((one, other) => other.time.localeCompare(one.time)),
+    ...[...decisions, ...questionnaires, ...replies].toSorted((one, other) =>
+      other.time.localeCompare(one.time),
+    ),
     ...assignedTaskEntries(addresses, tracker),
     ...readMarkEntries(addresses, readMarks, pages),
   ]

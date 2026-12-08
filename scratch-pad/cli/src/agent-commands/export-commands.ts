@@ -4,10 +4,10 @@ import { countedNoun } from '../counted-noun'
 import { imageDataAddress, type ImageFile } from '../pad-images/pad-images'
 import { exportedBrowserPageHtml } from '../local-server/browser-page'
 import { type BrowserPageBundle } from '../local-server/browser-page-bundle'
+import { improvementsOf } from '../nick-views/improvements-of'
 import {
   decisionLogOf,
   decisionsOfPad,
-  improvementsOf,
   pageSummaries,
   threadsOfPage,
   viewPages,

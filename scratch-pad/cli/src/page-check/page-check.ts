@@ -41,7 +41,7 @@ export function pageCheckProblems(
   taskIds: readonly string[],
   proseProblems: ProseProblems,
 ): ScratchPadProblem[] {
-  const duplicates = duplicateDecisions(pages)
+  const duplicates = [...duplicateDecisions(pages), ...duplicateQuestionnaires(pages)]
   return pages
     .filter((page) => checkedPages.includes(page.page))
     .flatMap((checked) => [
@@ -67,18 +67,20 @@ export function pageCheckProblems(
     ])
 }
 
-// The agent links to a decision page from the page above it. Without the link, Nick can't find the
-// decision page from the page that it belongs to. The page above a top level page is the index page.
+// The agent links to a decision page or a questionnaire page from the page above it. Without the
+// link, Nick can't find the page from the page that it belongs to. The page above a top level page
+// is the index page.
 function parentLinkProblems(
   checked: CheckedPage,
   pages: readonly CheckedPage[],
   files: readonly PageFile[],
 ): PageProblem[] {
-  const { decisionPage } = checked.rendered
+  const pageBlock = checked.rendered.decisionPage ?? checked.rendered.questionnairePage
   const file = files.find((each) => each.page === checked.page)
-  if (decisionPage === undefined || file === undefined) {
+  if (pageBlock === undefined || file === undefined) {
     return []
   }
+  const label = checked.rendered.decisionPage === undefined ? 'questionnaire' : 'decision'
   const parentNumber = parentNumberOf(file.number)
   const parent =
     parentNumber === undefined
@@ -92,8 +94,8 @@ function parentLinkProblems(
     ? []
     : [
         {
-          line: decisionPage.markerLine,
-          text: `the decision page isn't linked from its parent page ${parentPage.file}. Add a link to ${fileOfPage(checked.page)} on the parent page`,
+          line: pageBlock.markerLine,
+          text: `the ${label} page isn't linked from its parent page ${parentPage.file}. Add a link to ${fileOfPage(checked.page)} on the parent page`,
         },
       ]
 }
@@ -223,6 +225,20 @@ function rawColourProblems(block: HtmlBlockSource): PageProblem[] {
       ]
 }
 
+function duplicateIds(
+  places: readonly DecisionPlace[],
+  noun: string,
+): (PageProblem & { page: string })[] {
+  return places.flatMap((place, index) => {
+    const first = places.slice(0, index).find((earlier) => earlier.id === place.id)
+    if (first === undefined) {
+      return []
+    }
+    const where = first.page === place.page ? `line ${first.line}` : `${first.page}:${first.line}`
+    return [{ ...place, text: `${noun} ${place.id} is used twice (first on ${where})` }]
+  })
+}
+
 function duplicateDecisions(pages: readonly CheckedPage[]): (PageProblem & { page: string })[] {
   const places: DecisionPlace[] = pages.flatMap((page) =>
     page.rendered.decisions.map((decision) => ({
@@ -231,14 +247,19 @@ function duplicateDecisions(pages: readonly CheckedPage[]): (PageProblem & { pag
       line: decision.firstLine,
     })),
   )
-  return places.flatMap((place, index) => {
-    const first = places.slice(0, index).find((earlier) => earlier.id === place.id)
-    if (first === undefined) {
-      return []
-    }
-    const where = first.page === place.page ? `line ${first.line}` : `${first.page}:${first.line}`
-    return [{ ...place, text: `decision ${place.id} is used twice (first on ${where})` }]
+  return duplicateIds(places, 'decision')
+}
+
+function duplicateQuestionnaires(
+  pages: readonly CheckedPage[],
+): (PageProblem & { page: string })[] {
+  const places: DecisionPlace[] = pages.flatMap((page) => {
+    const questionnaire = page.rendered.questionnairePage
+    return questionnaire?.id === undefined
+      ? []
+      : [{ id: questionnaire.id, page: page.file, line: questionnaire.markerLine }]
   })
+  return duplicateIds(places, 'questionnaire')
 }
 
 // The description of a task or a subtask on the progress tracker, like the description of subtask

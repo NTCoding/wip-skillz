@@ -93,6 +93,21 @@ describe('changesOfEvents', () => {
     ).toStrictEqual([{ kind: 'progress-tracker' }])
   })
 
+  it('returns questionnaire changes for ready and answered events and empty for asked/followed or undefined', () => {
+    expect(
+      changesOfEvents([
+        event(1, 'questionnaire-ready', 'q-1'),
+        event(2, 'questionnaire-ready'),
+        event(3, 'questionnaire-answered', 'q-2'),
+        event(4, 'questionnaire-asked', 'q-1'),
+        event(5, 'questionnaire-followed', 'q-2'),
+      ]),
+    ).toStrictEqual([
+      { kind: 'questionnaire', id: 'q-1' },
+      { kind: 'questionnaire', id: 'q-2' },
+    ])
+  })
+
   it('returns nothing when the event creates the scratch pad or opens a thread without an id', () => {
     expect(
       changesOfEvents([event(1, 'scratch-pad-created'), event(2, 'thread-opened')]),

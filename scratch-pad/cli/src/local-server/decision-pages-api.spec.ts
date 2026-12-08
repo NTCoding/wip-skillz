@@ -12,7 +12,8 @@ import {
   temporaryHome,
   writeFileInPad,
 } from '../scratch-pad-folder/scratch-pad-folder-fixtures'
-import { respondToApiRequest, UnknownChoiceError, type ApiResponse } from './scratch-pad-api'
+import { UnknownChoiceError } from './decision-api-actions'
+import { respondToApiRequest, type ApiResponse } from './scratch-pad-api'
 
 const time = '2026-03-14T09:30:00.000Z'
 const padApi = `/api/scratch-pads/${exportJobPadName}`

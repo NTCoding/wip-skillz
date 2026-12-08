@@ -14,12 +14,12 @@ Every command prints a few short lines. If a command fails, it will exit with a 
 | `serve [--port <port>]`                            | Runs the server in the foreground. `start` runs this command in the background.                                                                                                                                                                                                                    |
 | `status`                                           | Prints the current task and what's waiting for the agent and for Nick. It will also print the scratch pad's address if the server is running.                                                                                                                                                      |
 | `inbox [--type <types>]`                           | Prints the new items that are waiting for the agent. `--all` also prints the items that were printed before.                                                                                                                                                                                       |
-| `wait --until <id> [--follow]`                     | Waits until Nick has been quiet for 2 minutes and then prints the new items in the same way as `inbox`. `--until` is the id of the subtask or the decision that Nick has. It is required. `--follow` keeps running and prints each new batch                                                       |
-| `show <id>`                                        | Prints one whole thread or decision                                                                                                                                                                                                                                                                |
+| `wait --until <id> [--follow]`                     | Waits until Nick has been quiet for 2 minutes and then prints the new items in the same way as `inbox`. `--until` is the id of the subtask, decision or questionnaire that Nick has. It is required. `--follow` keeps running and prints each new batch.                                           |
+| `show <id>`                                        | Prints one whole thread, decision or questionnaire                                                                                                                                                                                                                                                 |
 | `reply <id> <text>`                                | Adds your reply to a thread, which then waits for Nick. It refuses the reply while the thread has a message of Nick that you haven't read, so run `show` first.                                                                                                                                    |
-| `done <id> <outcome>`                              | Closes a note or a decision with one line about what you changed                                                                                                                                                                                                                                   |
-| `page <parent> <file-name> [--type=decision]`      | Creates a blank sub page of the parent page. With `--type=decision` the page is written from the template of a decision page. It prints the path and the link. `decision` is the only type.                                                                                                        |
-| `ready <id>`                                       | Makes a draft decision page ready after the server has checked the template. Nick can then decide the decision.                                                                                                                                                                                    |
+| `done <id> <outcome>`                              | Closes a note, decision or questionnaire with one line about what you changed                                                                                                                                                                                                                      |
+| `page <parent> <file-name> [--type=<type>]`        | Creates a blank sub page of the parent page. With `--type=decision` or `--type=questionnaire`, the page is written from that template and gets the next free `d-N` or `q-N` id. It prints the path and the link.                                                                                   |
+| `ready <id>`                                       | Makes a draft decision page or questionnaire page ready after the server has checked the template. Nick can then answer it.                                                                                                                                                                        |
 | `reopen <id> <outcome>`                            | Opens a decision with changes requested again with one line about what you changed. The decision then waits for Nick.                                                                                                                                                                              |
 | `pages`                                            | Lists the pages with their titles and their open threads, in the order of their numbers                                                                                                                                                                                                            |
 | `outline <page>`                                   | Prints the headings of a page with their line numbers                                                                                                                                                                                                                                              |
@@ -95,8 +95,8 @@ When a command's output includes something that Nick can open in the browser, th
 | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `status`                                                                                            | The scratch pad's address on the second line and a `link:` line to the progress tracker under the current task |
 | Any of `inbox`, `wait` or `show`                                                                    | A `link:` line under the first line of an item                                                                 |
-| Any of `reply`, `done` or `reopen`                                                                  | A `link:` line to the thread or the decision                                                                   |
-| `page`                                                                                              | A `link:` line to the decision on the new decision page                                                        |
+| Any of `reply`, `done` or `reopen`                                                                  | A `link:` line to the thread, the decision or the questionnaire                                                |
+| `page`                                                                                              | A `link:` line to the decision or the questionnaire on the new typed page                                      |
 | `pages`                                                                                             | The address of each page at the end of its line                                                                |
 | `outline`                                                                                           | The address of each heading at the end of its line                                                             |
 | `new`                                                                                               | A `link:` line to the scratch pad                                                                              |
@@ -249,7 +249,7 @@ Refer to a task by its id on a page or in the description of a task or a subtask
 
 ## The tasks that are assigned to Nick
 
-[Assign a task to Nick](SKILL.md#assign-a-task-to-nick) in SKILL.md describes when you assign a task to Nick. This section describes what the commands print.
+Assign a task or a subtask to Nick only for work that blocks you and that only Nick can do (credentials you don't have, an approval, a command that has to run on Nick's machine, or a review of finished work). Never assign work you could do yourself. When Nick has to give input on a task or a subtask, write the details on a page and link to it from `--do` (or create a subtask assigned to Nick linking to that page, plus a follow-up subtask for yourself). This section describes what the commands print.
 
 ### The assign commands
 
@@ -378,7 +378,7 @@ pick: proposal, because a shop only downloads its own file.
 
 #### The heading above the block
 
-The heading above the block is the title of the decision. It states the choice as a question so that Nick knows what he's deciding from the heading alone. Write it as a question, such as "What should go on the first line of a description?", rather than as a topic, such as "The first line of a description". If there isn't a heading above the block, Nick won't be able to choose an option for the decision.
+The heading directly above the block is the title of the decision. It must be posed as the actual question the decision needs to answer (ending with `?`) so that a reader can read the decision block and understand it straight away. Avoid vague labels or subheadings such as `"The decision"`, `"Options"`, or `"After: solution B"`; write the question itself, such as `"Will the export job run once per shop?"`. `check` reports any heading above a decision block that doesn't end with `?`, and if there isn't a heading above the block, Nick won't be able to choose an option.
 
 If the `context:` line of an open decision is missing or empty, `check` will print a problem. It won't print a problem for a decision once Nick has decided.
 
@@ -416,7 +416,7 @@ The decision has the next free id. The inline blocks and the decision pages use 
 
 The first 2 lines of the file are the marker, which is the block `:::decision-page d-6`. The server recognises a decision page by the marker. The template under the marker has these parts:
 
-- A title as a `#` heading and a description under the title
+- A `#` title posed as the question the decision needs to answer (ending with `?`), with a description under it
 - A `## Context` section for the problem or the goal, explained with examples
 - A `## Options` section with a line of instructions and one `### Option 1: name` section
 - A `## Agent recommendation` section for the option that the agent recommends and the reason
@@ -433,18 +433,19 @@ In a decision page, "before" means the current text. "after" means the proposed 
 
 The server checks the page against the template each time the file changes. These are the problems:
 
-| Problem                                                                     | Message of `check`                                                                                                   |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| A placeholder of the template is still on the page                          | the page still has the placeholder `<title>` from the template. Replace the placeholder with real content            |
-| The page has fewer than 2 options                                           | the page has fewer than 2 options. A decision needs at least 2 options                                               |
-| A section is missing                                                        | `the "Context" section is missing. The sections are Context, Options and Agent recommendation`                       |
-| A section is renamed                                                        | `the section "Recommendation" isn't one of the sections. The sections are Context, Options and Agent recommendation` |
-| A section is written twice                                                  | the "Context" section is written twice                                                                               |
-| The sections are out of order                                               | the sections are out of order                                                                                        |
-| The description or a section doesn't have any text                          | the "Context" section doesn't have any text                                                                          |
-| An option doesn't have any text                                             | `"Option 1: name" doesn't have any text. Describe the option`                                                        |
-| An option heading doesn't follow `### Option N: name`                       | the heading isn't an option heading, or the number of the option is incorrect                                        |
-| The parent page doesn't link to the decision page (only `check` reports it) | the decision page isn't linked from its parent page pages/index.md. Add a link to idea.md on the parent page         |
+| Problem                                                                     | Message of `check`                                                                                                               |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A placeholder of the template is still on the page                          | the page still has the placeholder `<title>` from the template. Replace the placeholder with real content                        |
+| The `#` title isn't phrased as a question                                   | `"After: solution B" isn't phrased as a question. Write the title as the question the decision needs to answer, ending with "?"` |
+| The page has fewer than 2 options                                           | the page has fewer than 2 options. A decision needs at least 2 options                                                           |
+| A section is missing                                                        | `the "Context" section is missing. The sections are Context, Options and Agent recommendation`                                   |
+| A section is renamed                                                        | `the section "Recommendation" isn't one of the sections. The sections are Context, Options and Agent recommendation`             |
+| A section is written twice                                                  | the "Context" section is written twice                                                                                           |
+| The sections are out of order                                               | the sections are out of order                                                                                                    |
+| The description or a section doesn't have any text                          | the "Context" section doesn't have any text                                                                                      |
+| An option doesn't have any text                                             | `"Option 1: name" doesn't have any text. Describe the option`                                                                    |
+| An option heading doesn't follow `### Option N: name`                       | the heading isn't an option heading, or the number of the option is incorrect                                                    |
+| The parent page doesn't link to the decision page (only `check` reports it) | the decision page isn't linked from its parent page pages/index.md. Add a link to idea.md on the parent page                     |
 
 These are the placeholders:
 
@@ -592,6 +593,78 @@ The Decisions page lists one state at a time. It has a button for each of these 
 
 The page opens on Open and doesn't have an "All" button. Decided is the log of decisions.
 
+### The questionnaire page
+
+A questionnaire page is a sub page with a structured form of numbered questions for collecting multiple inputs from Nick in one place.
+
+#### Creating a questionnaire page
+
+`page <parent> <file-name> --type=questionnaire` creates a draft questionnaire page with the marker `:::questionnaire-page q-N` and prints its path and link:
+
+```text
+$ scratch-pad page --pad 2026-11-21-invoice-export how-the-job-runs.md export-requirements.md --type=questionnaire
+created /Users/nick/scratchpads/2026-11-21-invoice-export/pages/1.1-export-requirements.md (questionnaire q-1, a draft sub page of pages/1-how-the-job-runs.md)
+Write the content of the page. Run ready q-1 to make the page ready for Nick.
+link: http://127.0.0.1:4747/2026-11-21-invoice-export/how-the-job-runs.md
+```
+
+(The printed `#q-1` link opens the questionnaire page directly at `export-requirements.md#q-1`.) Keep the marker id `q-N` unchanged when you edit the page. Link to the questionnaire page from its parent page just like any other sub page.
+
+#### Template syntax
+
+Under the `:::questionnaire-page q-N` / `:::` block, write a `#` title, an introductory description under it, delete the template instruction line, and add numbered `## N. <question>` sections in order from 1:
+
+- Append `{required}` at the end of a question heading when Nick must answer it before submitting (for example, `## 1. Preferred format {required}`).
+- Write `type: radio`, `type: checkbox`, `type: text` or `type: textarea` under the heading.
+- Add optional `hint: <text>` or `placeholder: <text>` lines where helpful.
+- For `radio` and `checkbox`, list options as `- <label>` lines (at least 2 choices total). A `radio` question can also include `- other` or `- other: <label>` for a custom text box.
+
+```markdown
+:::questionnaire-page q-1
+:::
+
+# Export requirements
+
+Confirm these constraints before designing the nightly export job.
+
+## 1. Preferred export format {required}
+
+type: radio
+hint: Choose the primary nightly file format.
+
+- CSV (one row per line item)
+- Parquet (columnar archive)
+- other: Specify another format
+
+## 2. Included invoice statuses {required}
+
+type: checkbox
+
+- Paid
+- Voided
+- Refunded
+
+## 3. Nightly schedule window (UTC) {required}
+
+type: text
+placeholder: e.g. 02:00 UTC
+
+## 4. Rollback notes
+
+type: textarea
+placeholder: Optional context or constraints
+```
+
+#### Draft, Ready, Outbox and Answered states
+
+A new questionnaire page starts as a **Draft**. While in draft, Nick sees only the page title and a Draft notice (no intro, no questions, and no form controls). It does not appear in Nick's Inbox, page summaries, or search results.
+
+Run `ready q-N` once you have finished writing the page and linked it from its parent page. `ready` runs the same template checks as `check` (excluding the parent-link check that `check` reports) and opens the questionnaire in Nick's Inbox:
+
+- **Open**: Nick answers the form (`Submit answers` stays disabled and greyed out until every `{required}` question has an answer, or `Add to outbox` when Draft mode is enabled).
+- **Answered**: Once submitted, the page becomes a read-only summary, and the questionnaire waits for the agent in `inbox` / `wait --until q-N` / `show q-N`. Close it after applying Nick's answers with `done q-N "<outcome>"` (`reply` and `reopen` do not apply to questionnaires).
+- **Broken ready page**: Editing a ready questionnaire so that it breaks the template leaves it visible in Nick's Inbox or Answered view while reporting problems in `check`, `inbox` and `wait`.
+
 ### The html block
 
 An `:::html` block can contain any HTML. It can have its own styles and scripts too. The page shows the block in a sandboxed frame so that the block can't read the page or send anything on Nick's behalf. If the block links to another site, the link will open in a new tab.
@@ -620,6 +693,53 @@ An `:::agent-note` block contains a point that Nick needs to be aware of before 
 I haven't read the full code. I've only looked at the commit history.
 :::
 ```
+
+## Screenshots
+
+### Add a screenshot
+
+Copy the screenshot into the `images` folder of the scratch pad with `image add`, which prints the Markdown line to embed it:
+
+```text
+$ scratch-pad image add --pad 2026-11-21-invoice-export ./shots/failure-screen.png --alt "The screen that Nick sees when a shop fails"
+added images/failure-screen.png
+Show it on a page as: ![The screen that Nick sees when a shop fails](images/failure-screen.png)
+```
+
+A page shows PNG, JPEG, WebP, GIF or AVIF files at full width. Never write base64 image data into a Markdown page.
+
+### Extract inline screenshots
+
+If a page already contains base64 images, run `image extract` to move them to `images/` while keeping line numbers stable for existing comments:
+
+```text
+$ scratch-pad image extract --pad 2026-11-21-invoice-export
+moved 2 images from 1 page to images/
+images/retry-limit-1.png  182044 bytes from pages/1.1-retry-limit.md
+```
+
+## Sequence diagrams
+
+Look in [examples/sequence-diagrams.html](examples/sequence-diagrams.html) for examples of how to draw a sequence diagram. Copy the file into the `custom/` folder of the scratch pad, edit its data, and include it via `:::html file=custom/<name>.html`.
+
+## Grammar and improvement notes
+
+When `wait` or `inbox` prints a line like `1 grammar note waits for a subagent`, start a subagent with:
+
+```text
+Fix the grammar notes and the improvement notes that Nick wrote on the scratch pad <pad>.
+Run the tool as: scratch-pad <command>
+1. Run: inbox --pad <pad> --type grammar,improvement
+2. Change the page file of each note in the way that Nick asks for. Only change the text that the note is about.
+3. Close each note with: done --pad <pad> <id> "<one line about what you changed>"
+Don't reply to any comment, don't answer any decision and don't stop the server.
+Only the main agent runs `wait` so ignore the line "Check that `wait` is still running before you end your turn."
+```
+
+## Decisions and improvements
+
+- **Log a chat decision:** `scratch-pad decide --pad <pad> "<decision text>"` adds a decision Nick made in chat to the Decisions log.
+- **Log or edit an improvement:** `scratch-pad improve --pad <pad> "<title>" <<'EOF'` reads Markdown details from stdin and shows the entry on the Improvements tab. Use `improvement edit <number> "<title>" <<'EOF'` (providing full updated details) and `improvement delete <number>` to maintain existing entries.
 
 ## The export
 

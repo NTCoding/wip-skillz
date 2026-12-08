@@ -9,6 +9,7 @@ import {
   type ScratchPadProblem,
 } from '../page-check/page-check'
 import { readyDecisionPages } from '../decision-pages/ready-decision-pages'
+import { readyQuestionnairePages } from '../questionnaire-pages/ready-questionnaire-pages'
 import { pageCheckText } from '../page-check/page-check-text'
 import { findPage } from '../pages/page-markdown'
 import { itemName, trackerItems, type TrackerItem } from '../progress-tracker/progress-tracker'
@@ -30,6 +31,7 @@ export function checkPages(
   const found = new Set(requested.map((page) => findPage(pages, page, folder.name)))
   const checkedPages = requested.length === 0 ? pages : pages.filter((page) => found.has(page))
   const ready = readyDecisionPages(folder)
+  const readyQuestionnaires = readyQuestionnairePages(folder)
   const rendered = pages.map((page) => {
     const { file, lines } = folder.readPage(page)
     const markdown = lines.join('\n')
@@ -42,6 +44,7 @@ export function checkPages(
         readCustomFile: (custom) =>
           checkedPages.includes(page) ? folder.readCustomFile(custom) : undefined,
         readyDecisionPages: ready,
+        readyQuestionnairePages: readyQuestionnaires,
       }),
     }
   })

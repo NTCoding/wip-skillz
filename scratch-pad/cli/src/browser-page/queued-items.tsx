@@ -18,7 +18,7 @@ export interface QueuedItemActions {
   readonly editingQueuedItem: (number: number, editing: boolean) => void
 }
 
-type EditableQueuedItem = Exclude<QueuedItem, { readonly kind: 'decision' }>
+type EditableQueuedItem = Exclude<QueuedItem, { readonly kind: 'decision' | 'questionnaire' }>
 
 export function queuedItemMessage(
   actions: QueuedItemActions,
@@ -76,6 +76,16 @@ export function queuedDecisionsOnPage(
     answers: new Map([...choices, ...queued.map((item) => [item.decision, item.answer] as const)]),
     numbers: new Map(queued.map((item) => [item.decision, item.number])),
   }
+}
+
+export function queuedQuestionnaireOnPage(
+  outbox: readonly QueuedItem[],
+  page: string,
+): Extract<QueuedItem, { readonly kind: 'questionnaire' }> | undefined {
+  return outbox.find(
+    (item): item is Extract<QueuedItem, { readonly kind: 'questionnaire' }> =>
+      item.kind === 'questionnaire' && item.page === page,
+  )
 }
 
 // Returns true while Nick edits an item in the outbox. It also returns the function that the

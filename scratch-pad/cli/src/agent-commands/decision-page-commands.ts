@@ -1,21 +1,36 @@
 import { join } from 'node:path'
 import { decisionPageTemplate } from '../decision-pages/decision-page'
 import { readyDecisionPages } from '../decision-pages/ready-decision-pages'
+import {
+  questionnairePageBlockName,
+  questionnairePageTemplate,
+} from '../questionnaire-pages/questionnaire-page'
 import { renderPage, type RenderedPage } from '../rendered-page/rendered-page'
-import { InvalidDecisionIdError, isDecisionId, nextItemId } from '../items/item-id'
+import {
+  InvalidDecisionIdError,
+  isDecisionId,
+  isQuestionnaireId,
+  nextItemId,
+  nextQuestionnaireIdFrom,
+} from '../items/item-id'
 import { pageLink, textWithLink, type ItemLinks } from '../item-links/item-links'
 import { findPage } from '../pages/page-markdown'
 import { nextSubPageNumber, pageFileOf } from '../pages/page-files'
 import { isSentBack } from '../decisions/decision-review'
 import { ScratchPadError } from '../scratch-pad-error'
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
+import { makeQuestionnairePageReady } from './questionnaire-page-commands'
 
 const namePattern = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u
 const indexPage = 'pages/index.md'
 const decisionIdsInText = /^:::decision(?:-page)?[ \t]+(d-[1-9]\d*)[ \t]*$/gmu
+const questionnaireIdsInText = new RegExp(
+  `^:::${questionnairePageBlockName}[ \\t]+(q-[1-9]\\d*)[ \\t]*$`,
+  'gmu',
+)
 
 // The types of page that the command `page` creates. A type has a template that the agent fills in.
-const pageTypes = ['decision'] as const
+const pageTypes = ['decision', 'questionnaire'] as const
 const typeList = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 export class UnknownPageTypeError extends ScratchPadError {
@@ -109,6 +124,21 @@ export function nextDecisionId(folder: ScratchPadFolder): string {
   return nextItemId('decision', [...written, ...stored])
 }
 
+function nextQuestionnaireId(folder: ScratchPadFolder): string {
+  const written = folder
+    .pages()
+    .flatMap((page) =>
+      [...folder.readPageLines(page).join('\n').matchAll(questionnaireIdsInText)].map((match) =>
+        String(match[1]),
+      ),
+    )
+  const stored = folder.read((pad) => [
+    ...pad.readQuestionnaireAnswers().map((answer) => answer.id),
+    ...pad.readEvents().flatMap((event) => (event.item === undefined ? [] : [event.item])),
+  ])
+  return nextQuestionnaireIdFrom([...written, ...stored])
+}
+
 interface ParentPage {
   readonly page: string
   readonly file: string
@@ -172,6 +202,18 @@ export function createPage(
       pageLink(links, pageFileOf(file).page),
     )
   }
+  if (request.type === 'questionnaire') {
+    const id = nextQuestionnaireId(folder)
+    folder.writeNewPage(file, questionnairePageTemplate(id))
+    return textWithLink(
+      links,
+      [
+        `created ${join(folder.path, file)} (questionnaire ${id}, a draft sub page of ${parent.file})`,
+        `Write the content of the page. Run ready ${id} to make the page ready for Nick.`,
+      ].join('\n'),
+      pageLink(links, pageFileOf(file).page, id),
+    )
+  }
   const id = nextDecisionId(folder)
   folder.writeNewPage(file, decisionPageTemplate(id))
   return textWithLink(
@@ -185,7 +227,7 @@ export function createPage(
 }
 
 // The problems of the template, each with the file, the line and the heading that the line is under
-function readyProblemLines(
+export function readyProblemLines(
   file: string,
   rendered: RenderedPage,
   problems: readonly { readonly line: number; readonly text: string }[],
@@ -247,6 +289,12 @@ export function makeDecisionPageReady(
     `${id} is ready. Nick can decide the decision page.`,
     pageLink(links, decisionPage.page, id),
   )
+}
+
+export function makePageReady(folder: ScratchPadFolder, id: string, links: ItemLinks): string {
+  return isQuestionnaireId(id)
+    ? makeQuestionnairePageReady(folder, id, links)
+    : makeDecisionPageReady(folder, id, links)
 }
 
 type DecisionState = 'open' | 'changes-requested' | 'decided'

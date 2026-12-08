@@ -1,4 +1,9 @@
-import { type Answer, type ViewedPage } from './api-responses'
+import {
+  type Answer,
+  type QuestionResponse,
+  type QueuedItem,
+  type ViewedPage,
+} from './api-responses'
 import { type ThreadKindName } from './design-system/design-system'
 import { type PageElementContext } from './page-elements'
 import { wholeBlockSelection, type BlockSelection } from './selected-block'
@@ -7,14 +12,23 @@ export type PageContext = Omit<
   PageElementContext,
   | 'page'
   | 'onAnswerDecision'
+  | 'onAnswerQuestionnaire'
   | 'onRequestDecisionChanges'
   | 'onCommentOnBlock'
   | 'answersOnThisPage'
+  | 'questionnaireAnswers'
   | 'queuedDecisions'
+  | 'queuedQuestionnaire'
+  | 'draftMode'
   | 'onRemoveQueuedItem'
 >
 
 type AnswerDecision = (id: string, page: string, answer: Answer) => Promise<void>
+type AnswerQuestionnaire = (
+  id: string,
+  page: string,
+  answers: readonly QuestionResponse[],
+) => Promise<void>
 type RequestDecisionChanges = (id: string, page: string, reason: string) => Promise<void>
 
 // Nick asks the agent to change the page of a decision. He has to write a reason.
@@ -26,6 +40,7 @@ interface ElementEvents {
   readonly startDraft: (kind: ThreadKindName, selection: BlockSelection) => void
   // After Nick has answered a decision, its card is opened in the margin.
   readonly answered: (id: string, choice: Answer) => void
+  readonly answeredQuestionnaire?: (id: string, answers: readonly QuestionResponse[]) => void
 }
 
 export function queuedDecisionField(
@@ -58,12 +73,23 @@ export function elementContextOf(
   events: ElementEvents,
   queuedDecisions?: ReadonlyMap<string, number>,
   onRemoveQueuedItem?: (number: number) => Promise<void>,
+  questionnaireOptions?: {
+    readonly answers: ReadonlyMap<string, readonly QuestionResponse[]>
+    readonly answerQuestionnaire: AnswerQuestionnaire | undefined
+    readonly queuedQuestionnaire:
+      Extract<QueuedItem, { readonly kind: 'questionnaire' }> | undefined
+    readonly draftMode: boolean
+  },
 ): PageElementContext {
+  const submitQuestionnaire = questionnaireOptions?.answerQuestionnaire
   return {
     ...context,
     page,
     answersOnThisPage: choices,
+    questionnaireAnswers: questionnaireOptions?.answers,
     queuedDecisions,
+    queuedQuestionnaire: questionnaireOptions?.queuedQuestionnaire,
+    draftMode: questionnaireOptions?.draftMode,
     onRemoveQueuedItem,
     onCommentOnBlock:
       answerDecision === undefined
@@ -84,6 +110,13 @@ export function elementContextOf(
         : async (id, choice) => {
             await answerDecision(id, page.page, choice)
             events.answered(id, choice)
+          },
+    onAnswerQuestionnaire:
+      submitQuestionnaire === undefined
+        ? undefined
+        : async (id, answers) => {
+            await submitQuestionnaire(id, page.page, answers)
+            events.answeredQuestionnaire?.(id, answers)
           },
   }
 }

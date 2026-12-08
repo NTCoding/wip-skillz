@@ -4,7 +4,7 @@ import { logDecisionFromChat } from '../agent-commands/decision-log-commands'
 import { exportScratchPad } from '../agent-commands/export-commands'
 import { listPages, outlinePage } from '../agent-commands/page-commands'
 import { setGoalOfScratchPad } from '../agent-commands/progress-tracker-commands'
-import { createPage, makeDecisionPageReady } from '../agent-commands/decision-page-commands'
+import { createPage, makePageReady } from '../agent-commands/decision-page-commands'
 import { finishItem, reopenItem, replyToThread, showItem } from '../agent-commands/thread-commands'
 import { followAgentInbox, waitForAgentInbox } from '../agent-commands/wait-commands'
 import { browserPageBundle } from '../local-server/browser-page-bundle'
@@ -237,19 +237,19 @@ export const scratchPadCommands: ReadonlyMap<string, ScratchPadCommand> = new Ma
     {
       usage: 'ready <id>',
       summary:
-        'make a draft decision page ready after the server has checked the template. Nick can then decide the decision',
+        'make a draft decision or questionnaire page ready after the server has checked the template',
       options: pad,
       run: async (input: CommandInput) => {
         const folder = input.folder()
         const id = requiredWord(input.words, 0, 'id', input.usage)
-        return withWaitReminder(makeDecisionPageReady(folder, id, await linksOf(input, folder)))
+        return withWaitReminder(makePageReady(folder, id, await linksOf(input, folder)))
       },
     },
   ],
   [
     'page',
     {
-      usage: 'page <parent> <file-name> [--type=decision]',
+      usage: 'page <parent> <file-name> [--type=decision|questionnaire]',
       summary:
         'create a blank sub page of a page, or a sub page from the template of a type, and print its path and link',
       options: ['pad', 'type'],

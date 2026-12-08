@@ -98,4 +98,22 @@ describe('StoredOutbox', () => {
 
     expect(folder.read((pad) => pad.readOutbox())).toStrictEqual([{ number: 1, ...reply }])
   })
+
+  it('saves and reads back a queued questionnaire', () => {
+    const stored = storedOutbox()
+    const questionnaire = {
+      kind: 'questionnaire',
+      questionnaire: 'q-1',
+      page: 'pages/requirements.md',
+      title: 'Export requirements',
+      answers: [
+        { number: 1, question: 'Retry policy', answer: 'Backoff' },
+        { number: 2, question: 'Formats', answer: ['CSV'] },
+      ],
+      time,
+    } as const
+
+    expect(stored.save(questionnaire)).toStrictEqual({ number: 1, ...questionnaire })
+    expect(stored.read()).toStrictEqual([{ number: 1, ...questionnaire }])
+  })
 })

@@ -1,30 +1,24 @@
-import { type Answer, type DecisionAnswer } from '../decisions/decision-answer'
-import { type DecisionReview } from '../decisions/decision-review'
-import { type DecisionBlock } from '../rendered-page/decision-block'
 import {
-  nickAnswersDecision,
-  nickRequestsChanges,
   nickComments,
   nickCommentsOnTask,
   nickDeletesImprovement,
   nickEditsImprovement,
   nickEditsQueuedItem,
-  nickFinishesTask,
   nickMarksPageRead,
   nickMarksPageUnread,
   nickMarksSectionRead,
   nickQueuesComment,
-  nickQueuesDecision,
   nickQueuesReply,
   nickRemovesQueuedItem,
   nickReplies,
   nickResolves,
   nickSendsOutbox,
 } from '../nick-actions/nick-actions'
+import { nickFinishesTask } from '../nick-actions/task-nick-actions'
+import { improvementsOf } from '../nick-views/improvements-of'
 import {
   decisionLogOf,
   decisionsOfPad,
-  improvementsOf,
   nickInboxItems,
   outboxOf,
   pageSummaries,
@@ -47,16 +41,22 @@ import {
 import { imageFileOf, imageReference, UnknownImageError } from '../pad-images/pad-images'
 import { type Thread } from '../threads/thread'
 import { browserPageHtml, homePageHtml } from './browser-page'
+import {
+  nickAnswersDecisionBlock,
+  nickQueuesDecisionBlock,
+  nickQueuesQuestionnaireAnswers,
+  nickRequestsDecisionBlockChanges,
+  nickSubmitsQuestionnaire,
+} from './decision-api-actions'
 import { toolBuild } from './tool-build'
 import {
   answerRequestFrom,
   commentRequestFrom,
   improvementEditFrom,
+  questionnaireRequestFrom,
   RequestBody,
   reviewRequestFrom,
   sectionHashesFrom,
-  type AnswerRequest,
-  type ReviewRequest,
 } from './request-body'
 
 export type ApiResponse =
@@ -97,28 +97,6 @@ export class InvalidPathError extends ScratchPadError {
   }
 }
 
-export class UnknownDecisionBlockError extends ScratchPadError {
-  constructor(id: string, page: string) {
-    super(`There isn't any decision ${id} on ${page}.`)
-  }
-}
-
-export class UnknownChoiceError extends ScratchPadError {
-  constructor(id: string, choice: string, page: string, valid: readonly string[]) {
-    super(
-      `Decision ${id} on ${page} doesn't have the choice ${choice}. The choices are ${valid.join(', ')}.`,
-    )
-  }
-}
-
-export class DecisionWithoutQuestionError extends ScratchPadError {
-  constructor(id: string, page: string) {
-    super(
-      `Decision ${id} on ${page} doesn't have a heading above it, so it can't be answered. The agent has to add a heading with the question.`,
-    )
-  }
-}
-
 function json(body: unknown, status = 200): ApiResponse {
   return { kind: 'json', status, body }
 }
@@ -137,92 +115,6 @@ function padFolder(request: ApiRequest, name: string): ScratchPadFolder {
 
 function bodyOf(request: ApiRequest): RequestBody {
   return RequestBody.parse(request.body)
-}
-
-interface DecisionBlockOnPage {
-  readonly block: DecisionBlock
-  readonly question: string
-  readonly page: string
-}
-
-function decisionBlockOn(folder: ScratchPadFolder, id: string, file: string): DecisionBlockOnPage {
-  const page = viewPage(folder, file)
-  const block = page.decisions.find((decision) => decision.id === id)
-  if (block === undefined) {
-    throw new UnknownDecisionBlockError(id, page.page)
-  }
-  if (block.question === undefined) {
-    throw new DecisionWithoutQuestionError(id, page.page)
-  }
-  return { block, question: block.question, page: page.page }
-}
-
-function nickAnswersDecisionBlock(
-  folder: ScratchPadFolder,
-  id: string,
-  request: AnswerRequest,
-): DecisionAnswer {
-  const { block, question, page } = decisionBlockOn(folder, id, request.page)
-  assertChoiceOnDecision(block, request.answer, page)
-  return nickAnswersDecision(
-    folder,
-    { id: block.id, page, line: block.firstLine, question, answer: request.answer },
-    chosenOptionOf(block, request.answer),
-  )
-}
-
-function nickQueuesDecisionBlock(
-  folder: ScratchPadFolder,
-  id: string,
-  request: AnswerRequest,
-): void {
-  const { block, question, page } = decisionBlockOn(folder, id, request.page)
-  assertChoiceOnDecision(block, request.answer, page)
-  nickQueuesDecision(
-    folder,
-    { id: block.id, page, line: block.firstLine, question, answer: request.answer },
-    chosenOptionOf(block, request.answer),
-  )
-}
-
-function nickRequestsDecisionBlockChanges(
-  folder: ScratchPadFolder,
-  id: string,
-  request: ReviewRequest,
-): DecisionReview {
-  const { block, question, page } = decisionBlockOn(folder, id, request.page)
-  return nickRequestsChanges(folder, {
-    id: block.id,
-    page,
-    line: block.firstLine,
-    question,
-    reason: request.reason,
-  })
-}
-
-// The text of the option that Nick chose. A decision page has options that are numbered, whereas
-// an inline block has a proposal and an alternative.
-function chosenOptionOf(block: DecisionBlock, answer: Answer): string | undefined {
-  if (!('choice' in answer)) {
-    return undefined
-  }
-  if (block.options === undefined) {
-    return answer.choice === 'proposal' ? block.proposal : block.alternative
-  }
-  return block.options.find((option) => option.choice === answer.choice)?.label
-}
-
-function assertChoiceOnDecision(block: DecisionBlock, answer: Answer, page: string): void {
-  if (!('choice' in answer)) {
-    return
-  }
-  const valid =
-    block.options === undefined
-      ? ['proposal', 'alternative']
-      : block.options.map((option) => option.choice)
-  if (!valid.includes(answer.choice)) {
-    throw new UnknownChoiceError(block.id, answer.choice, page, valid)
-  }
 }
 
 function threadBody(folder: ScratchPadFolder, thread: Thread): { readonly thread: unknown } {
@@ -312,6 +204,15 @@ const routes: readonly Route[] = [
       decision: nickRequestsDecisionBlockChanges(folder, id, reviewRequestFrom(bodyOf(request))),
     }),
   ),
+  padRoute('POST', '/questionnaires/([^/]+)', (folder, request, id) =>
+    json({
+      questionnaire: nickSubmitsQuestionnaire(
+        folder,
+        id,
+        questionnaireRequestFrom(bodyOf(request)),
+      ),
+    }),
+  ),
   padRoute('POST', '/tasks/([^/]+)/threads', (folder, request, id) =>
     json(
       threadBody(folder, nickCommentsOnTask(folder, id, bodyOf(request).messageText('message'))),
@@ -345,6 +246,10 @@ const routes: readonly Route[] = [
   }),
   padRoute('POST', '/outbox/decisions/([^/]+)', (folder, request, id) => {
     nickQueuesDecisionBlock(folder, id, answerRequestFrom(bodyOf(request)))
+    return json(outboxOf(folder), 201)
+  }),
+  padRoute('POST', '/outbox/questionnaires/([^/]+)', (folder, request, id) => {
+    nickQueuesQuestionnaireAnswers(folder, id, questionnaireRequestFrom(bodyOf(request)))
     return json(outboxOf(folder), 201)
   }),
   padRoute('POST', '/outbox/([0-9]+)', (folder, request, number) => {

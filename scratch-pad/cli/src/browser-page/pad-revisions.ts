@@ -6,6 +6,7 @@ interface PadRevisions {
   readonly pages: number
   readonly page: Readonly<Record<string, number>>
   readonly decisions: number
+  readonly questionnaires: number
   readonly threads: number
   readonly nickInbox: number
   readonly progressTracker: number
@@ -19,6 +20,7 @@ const firstRevisions: PadRevisions = {
   pages: 0,
   page: {},
   decisions: 0,
+  questionnaires: 0,
   threads: 0,
   nickInbox: 0,
   progressTracker: 0,
@@ -55,6 +57,13 @@ function revisedBy(revisions: PadRevisions, change: PadChange): PadRevisions {
         decisions: revisions.decisions + 1,
         nickInbox: revisions.nickInbox + 1,
       }
+    case 'questionnaire':
+      return {
+        ...revisions,
+        pages: revisions.pages + 1,
+        questionnaires: revisions.questionnaires + 1,
+        nickInbox: revisions.nickInbox + 1,
+      }
     case 'progress-tracker':
       return { ...revisions, progressTracker: revisions.progressTracker + 1 }
     case 'decision-log':
@@ -73,6 +82,7 @@ function revisedAfterReconnect(revisions: PadRevisions): PadRevisions {
     ...revisions,
     pages: revisions.pages + 1,
     decisions: revisions.decisions + 1,
+    questionnaires: revisions.questionnaires + 1,
     threads: revisions.threads + 1,
     nickInbox: revisions.nickInbox + 1,
     progressTracker: revisions.progressTracker + 1,
@@ -84,7 +94,7 @@ function revisedAfterReconnect(revisions: PadRevisions): PadRevisions {
 }
 
 export function pageRevisionOf(revisions: PadRevisions, file: string): number {
-  return (revisions.page[`pages/${file}`] ?? 0) + revisions.decisions
+  return (revisions.page[`pages/${file}`] ?? 0) + revisions.decisions + revisions.questionnaires
 }
 
 export function usePadRevisions(connection: ScratchPadReading) {

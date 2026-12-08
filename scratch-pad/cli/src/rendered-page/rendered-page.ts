@@ -1,12 +1,19 @@
 import {
   decisionOfPage,
-  decisionPageHtml,
-  draftPageHtml,
-  type DecisionPageHtml,
   finishedId,
   scanDecisionPage,
   type DecisionPage,
 } from '../decision-pages/decision-page'
+import {
+  decisionPageHtml,
+  draftPageHtml,
+  type DecisionPageHtml,
+} from '../decision-pages/decision-page-html'
+import {
+  questionnairePageHtml,
+  scanQuestionnairePage,
+  type QuestionnairePage,
+} from '../questionnaire-pages/questionnaire-page'
 import { collapsedHeadingProblems } from './collapsed-heading'
 import { type DecisionBlock } from './decision-block'
 import { type CustomFileReader } from './html-block'
@@ -31,6 +38,8 @@ interface PageSource {
   // The ids of the decision pages that the agent has made ready. A decision page that isn't in the
   // set is a draft. A page without the set shows every decision page as ready.
   readonly readyDecisionPages?: ReadonlySet<string> | undefined
+  // The ids of the questionnaire pages that the agent has made ready.
+  readonly readyQuestionnairePages?: ReadonlySet<string> | undefined
 }
 
 export interface RenderedPage {
@@ -42,7 +51,9 @@ export interface RenderedPage {
   readonly problems: readonly PageProblem[]
   // Only a page with the marker of a decision page has one, even if the page is broken
   readonly decisionPage: DecisionPage | undefined
-  // A decision page is a draft until the agent has made the decision ready
+  // Only a page with the marker of a questionnaire page has one, even if the page is broken
+  readonly questionnairePage: QuestionnairePage | undefined
+  // A decision page or a questionnaire page is a draft until the agent makes it ready
   readonly draft: boolean
 }
 
@@ -149,6 +160,72 @@ function keptId(page: DecisionPage, ready: ReadonlySet<string> | undefined): str
   return page.id !== undefined && ready?.has(page.id) === true ? page.id : finishedId(page)
 }
 
+function questionnairePageView(
+  questionnairePage: QuestionnairePage | undefined,
+  ready: ReadonlySet<string> | undefined,
+): { readonly draft: boolean; readonly shown: QuestionnairePage | undefined } {
+  if (questionnairePage === undefined) {
+    return { draft: false, shown: undefined }
+  }
+  const draft =
+    questionnairePage.id !== undefined && ready !== undefined && !ready.has(questionnairePage.id)
+  return {
+    draft,
+    shown: draft ? { ...questionnairePage, problems: [] } : questionnairePage,
+  }
+}
+
+function shownPageLayout(
+  tokens: readonly Token[],
+  headings: readonly Heading[],
+  lineCount: number,
+  layout: Layout,
+  addition: DecisionPageHtml | undefined,
+  questionnaire: {
+    readonly page: QuestionnairePage | undefined
+    readonly draft: boolean
+  },
+): PageLayout {
+  if (questionnaire.page?.id !== undefined) {
+    return {
+      html: questionnairePageHtml(
+        questionnaire.page.id,
+        questionnaire.page.title,
+        questionnaire.draft ? 'draft' : 'ready',
+      ),
+      headings: headings.filter((each) => each.level === 1),
+    }
+  }
+  return addition === undefined
+    ? layout(tokens, headings, lineCount)
+    : decisionPageLayout(tokens, addition, headings)
+}
+
+function collectDraftProblems(
+  draftDecision: boolean,
+  decisionProblems: readonly PageProblem[],
+  draftQuestionnaire: boolean,
+  questionnaireProblems: readonly PageProblem[],
+): PageProblem[] {
+  return [
+    ...(draftDecision ? decisionProblems : []),
+    ...(draftQuestionnaire ? questionnaireProblems : []),
+  ]
+}
+
+function pageDecisionsFrom(
+  draft: boolean,
+  blockDecisions: readonly RenderedPage['decisions'][number][],
+  decisionPage: ReturnType<typeof scanDecisionPage>,
+  decisionId: string | undefined,
+  lines: readonly string[],
+): RenderedPage['decisions'][number][] {
+  if (decisionPage === undefined || decisionId === undefined) {
+    return draft ? [] : [...blockDecisions]
+  }
+  return [...blockDecisions, decisionOfPage(decisionPage, decisionId, lines)]
+}
+
 function rendered(
   source: PageSource,
   headingsFrom: (tokens: readonly Token[]) => Heading[],
@@ -160,18 +237,21 @@ function rendered(
   const headings = headingsFrom(tokens)
   const decisionPage = scanDecisionPage(tokens, headings, lines)
   const view = decisionPageView(decisionPage, source.readyDecisionPages, headings, lines.length)
+  const questionnairePage = scanQuestionnairePage(tokens, headings, lines)
+  const questionnaireView = questionnairePageView(questionnairePage, source.readyQuestionnairePages)
   const links = linksOf(tokens, source.page)
   const namedBlocks = renderNamedBlocks(tokens, lines, {
     headings,
     readCustomFile: source.readCustomFile,
     decisionPage: view.shown,
+    questionnairePage: questionnaireView.shown,
   })
   const { addition } = view
-  const draftProblems = decisionPage?.problems ?? []
-  const shown =
-    addition === undefined
-      ? layout(tokens, headings, lines.length)
-      : decisionPageLayout(tokens, addition, headings)
+  const draft = view.draft || questionnaireView.draft
+  const shown = shownPageLayout(tokens, headings, lines.length, layout, addition, {
+    page: questionnairePage,
+    draft: questionnaireView.draft,
+  })
   return {
     html:
       source.imageAddress === undefined
@@ -189,20 +269,27 @@ function rendered(
       })),
     ],
     // An inline decision on a draft page isn't listed anywhere until the agent makes the page ready
-    decisions: [
-      ...(view.draft ? [] : namedBlocks.decisions),
-      ...(decisionPage === undefined || view.decisionId === undefined
-        ? []
-        : [decisionOfPage(decisionPage, view.decisionId, lines)]),
-    ],
+    decisions: pageDecisionsFrom(
+      draft,
+      namedBlocks.decisions,
+      decisionPage,
+      view.decisionId,
+      lines,
+    ),
     htmlBlocks: namedBlocks.htmlBlocks,
     problems: [
       ...namedBlocks.problems,
-      ...(view.draft ? draftProblems : []),
+      ...collectDraftProblems(
+        view.draft,
+        decisionPage?.problems ?? [],
+        questionnaireView.draft,
+        questionnairePage?.problems ?? [],
+      ),
       ...collapsedHeadingProblems(tokens),
     ].toSorted(byLine),
     decisionPage,
-    draft: view.draft,
+    questionnairePage,
+    draft,
   }
 }
 

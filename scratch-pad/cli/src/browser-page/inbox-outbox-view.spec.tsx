@@ -183,6 +183,40 @@ describe('the Inbox / Outbox view', () => {
     ])
   })
 
+  it('lists queued questionnaires in the outbox with singular and plural answer counts', async () => {
+    const fake = fakeConnection()
+    fake.outbox.push(
+      {
+        kind: 'questionnaire',
+        number: 5,
+        questionnaire: 'q-1',
+        page: 'pages/index.md',
+        title: 'Export requirements',
+        answers: [{ number: 1, question: 'Time', answer: '02:00 UTC' }],
+        time: '2026-11-20T21:17:00.000Z',
+      },
+      {
+        kind: 'questionnaire',
+        number: 6,
+        questionnaire: 'q-2',
+        page: 'pages/index.md',
+        title: 'Formats',
+        answers: [
+          { number: 1, question: 'Time', answer: '02:00 UTC' },
+          { number: 2, question: 'Format', answer: ['CSV'] },
+        ],
+        time: '2026-11-20T21:18:00.000Z',
+      },
+    )
+    vi.spyOn(fake.connection, 'threadsOfPad').mockResolvedValue([])
+    await renderView(fake)
+    fireEvent.click(await screen.findByRole('button', { name: /^In the outbox/ }))
+
+    expect(screen.getByText('Nick: 1 answer')).not.toBeNull()
+    expect(screen.getByText('Nick: 2 answers')).not.toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Open the questionnaire' })).toHaveLength(2)
+  })
+
   it('says that there aren’t any items when the filter doesn’t match any item', async () => {
     const fake = fakeConnection()
     vi.spyOn(fake.connection, 'threadsOfPad').mockResolvedValue([])

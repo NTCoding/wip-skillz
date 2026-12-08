@@ -139,11 +139,11 @@ export class FollowWithTimeoutError extends ScratchPadError {
 
 // The item that the agent waits for. The id isn't looked up in the pad yet, so an agent that names
 // an item that isn't there still waits.
-const waitUntilIdPattern = /^[cdgit]-[1-9]\d*$/
+const waitUntilIdPattern = /^[cdgiqt]-[1-9]\d*$/
 
 class InvalidWaitUntilIdError extends ScratchPadError {
   constructor(text: string) {
-    super(`"${text}" isn't an id. Pass the id of the item you wait for, like t-5, c-1 or d-1.`)
+    super(`"${text}" isn't an id. Pass the id of the item you wait for, like t-5, c-1, d-1 or q-1.`)
   }
 }
 

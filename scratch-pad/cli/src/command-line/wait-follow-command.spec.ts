@@ -77,7 +77,7 @@ describe('wait --follow', () => {
     expect(
       (await runScratchPad(['wait', '--until', 'the review'], environmentWithScratchPad())).stderr,
     ).toBe(
-      `"the review" isn't an id. Pass the id of the item you wait for, like t-5, c-1 or d-1.\n`,
+      `"the review" isn't an id. Pass the id of the item you wait for, like t-5, c-1, d-1 or q-1.\n`,
     )
   })
 })
