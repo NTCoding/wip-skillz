@@ -1,0 +1,919 @@
+<!--
+  Message flow diagram template for a scratch pad page.
+  Copy this file into `custom/<name>.html` inside your scratch pad, edit `diagram`
+  below, and embed it on a page with:
+
+    :::html file=custom/<name>.html
+    :::
+
+  Data fields:
+    - title, summary: heading and short description above the canvas.
+    - participants: [{ id, name, kind, at: [col, row] }]
+        kind is 'context' | 'actor' | 'external'.
+    - steps: [{ from, to, type, name, note? }]
+        type is 'command' | 'query' | 'event'.
+        Command = blue solid arrow, Query = teal solid arrow, Event = amber dashed arrow.
+        Optional `note` explains that step in the walkthrough list.
+
+  Customising further:
+    - Re-arrange `at: [col, row]` to adjust participant spacing, or drag cards on the canvas.
+    - When viewed full size (wide screen), the step walkthrough automatically docks alongside the canvas.
+    - Keep all colours as `var(--...)` design tokens so `scratch-pad check` passes with 0 problems.
+-->
+<div class="diagram-card" id="diagram-root">
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="eyebrow">Message Flow</div>
+      <h2 class="title" id="d-title"></h2>
+      <p class="summary" id="d-summary"></p>
+      <ul class="legend">
+        <li><span class="sw command"></span>Command</li>
+        <li><span class="sw query"></span>Query</li>
+        <li><span class="sw event"></span>Event</li>
+        <li><span class="sw context"></span>Bounded context</li>
+        <li><span class="sw actor"></span>Actor</li>
+        <li><span class="sw external"></span>External</li>
+      </ul>
+    </div>
+  </header>
+  <div class="layout">
+    <div class="canvas-wrap" id="canvas-wrap">
+      <div class="board" id="board">
+        <div class="world" id="world">
+          <svg class="wires" id="wires" aria-hidden="true"></svg>
+        </div>
+      </div>
+      <div class="toolbar" role="toolbar" aria-label="Zoom">
+        <button type="button" data-act="out" aria-label="Zoom out">−</button>
+        <span class="zoom" id="zoom-label">100%</span>
+        <button type="button" data-act="in" aria-label="Zoom in">+</button>
+        <span class="sep"></span>
+        <button type="button" data-act="fit">Fit</button>
+        <button type="button" data-act="reset">Reset</button>
+        <button type="button" data-act="fullscreen" id="btn-fullscreen" hidden>Full screen</button>
+      </div>
+    </div>
+    <aside class="walkthrough" aria-label="Steps">
+      <div class="walkthrough-head">Steps</div>
+      <ol class="story" id="story"></ol>
+    </aside>
+  </div>
+</div>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  .diagram-card {
+    display: flex;
+    flex-direction: column;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface-raised);
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--text);
+  }
+  .topbar {
+    padding: var(--space-lg) var(--space-9xl) var(--space-lg) var(--space-xl);
+    border-bottom: var(--hairline) solid var(--line);
+    background: var(--diagram-header-bg);
+  }
+  .eyebrow {
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .title {
+    margin: var(--space-2xs) 0 0;
+    font-size: var(--fs-h4);
+    line-height: var(--lh-h4);
+    font-weight: var(--fw-heading);
+    color: var(--text);
+  }
+  .summary {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-sm);
+    color: var(--text-2);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: var(--space-md) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-2xs) var(--space-md) var(--space-2xs) var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-soft);
+    border: var(--hairline) solid var(--line);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+  }
+  .legend .sw {
+    width: var(--space-2xl);
+    height: var(--space-2xl);
+    border-radius: var(--r-xs);
+    border: var(--line-w-thick) solid transparent;
+  }
+  .sw.command { background: var(--diagram-command-bg); border-color: var(--diagram-command-line); }
+  .sw.query { background: var(--diagram-query-bg); border-color: var(--diagram-query-line); }
+  .sw.event { background: var(--diagram-event-bg); border-color: var(--diagram-event-line); }
+  .sw.context { background: var(--diagram-context-bg); border-color: var(--diagram-context-line); }
+  .sw.actor { background: var(--diagram-actor-bg); border-color: var(--diagram-actor-line); }
+  .sw.external { background: var(--diagram-external-bg); border-color: var(--diagram-external-line); border-style: dashed; }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 440px;
+    overflow: hidden;
+  }
+  .board {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    background-color: var(--diagram-canvas-bg);
+    background-image:
+      linear-gradient(to right, var(--diagram-canvas-grid-major) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--diagram-canvas-grid-major) 1px, transparent 1px),
+      linear-gradient(to right, var(--diagram-canvas-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--diagram-canvas-grid) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  }
+  .board.panning { cursor: grabbing; }
+  .world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+  }
+  .wires {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .wire path {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    transition: opacity 0.15s ease, stroke-width 0.15s ease;
+  }
+  .wire.command path { stroke: var(--diagram-command-line); }
+  .wire.query path { stroke: var(--diagram-query-line); }
+  .wire.event path { stroke: var(--diagram-event-line); stroke-dasharray: 6 4; }
+  .head path { stroke: none; }
+  .head.command path { fill: var(--diagram-command-line); }
+  .head.query path { fill: var(--diagram-query-line); }
+  .head.event path { fill: var(--diagram-event-line); }
+  .wire.lit path { stroke-width: 3.4; }
+
+  .node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    width: 204px;
+    min-height: 96px;
+    padding: var(--space-md) var(--space-lg);
+    border-radius: var(--r-lg);
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    transition: opacity 0.15s ease, box-shadow 0.15s ease;
+  }
+  .node.actor {
+    width: 184px;
+    border-radius: var(--r-pill);
+    background: var(--diagram-actor-bg);
+    color: var(--diagram-actor-ink);
+    border: var(--line-w-thick) solid var(--diagram-actor-line);
+  }
+  .node.external {
+    background: var(--diagram-external-bg);
+    color: var(--diagram-external-ink);
+    border: var(--line-w-thick) dashed var(--diagram-external-line);
+  }
+  .node.context {
+    background: var(--diagram-context-bg);
+    color: var(--diagram-context-ink);
+    border: var(--line-w-thick) solid var(--diagram-context-line);
+  }
+
+  .node .glyph {
+    width: var(--space-5xl);
+    height: var(--space-5xl);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .node-kind {
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .node-name {
+    font-size: var(--fs-md);
+    line-height: var(--lh-md);
+    font-weight: var(--fw-heading);
+  }
+
+  .step-card {
+    position: absolute;
+    max-width: 240px;
+    padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-3xl);
+    border-radius: var(--r-sm);
+    background: transparent;
+    cursor: grab;
+    transition: opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .step-card.command { color: var(--diagram-command-ink); }
+  .step-card.query { color: var(--diagram-query-ink); }
+  .step-card.event { color: var(--diagram-event-ink); }
+  .step-card .num {
+    position: absolute;
+    top: var(--space-xs);
+    left: calc(var(--space-sm) * -1);
+  }
+  .num {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--space-5xl);
+    height: var(--space-5xl);
+    padding: 0 var(--space-xs);
+    border-radius: var(--r-pill);
+    color: var(--on-accent);
+    font-size: var(--fs-xs);
+    line-height: 1;
+    font-weight: var(--fw-strong);
+  }
+  .num.command { background: var(--diagram-command-line); }
+  .num.query { background: var(--diagram-query-line); }
+  .num.event { background: var(--diagram-event-line); }
+
+  .msg-kind {
+    display: block;
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .msg-name {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-medium);
+  }
+
+  .walkthrough {
+    border-top: var(--hairline) solid var(--line);
+    background: var(--surface-raised);
+    padding: var(--space-lg) var(--space-xl);
+  }
+  .walkthrough-head {
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    margin-bottom: var(--space-md);
+  }
+  .story {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+  .story li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .story li:hover,
+  .story li.lit {
+    background: var(--accent-pale);
+  }
+  .story-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+  .story-route {
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-heading);
+    color: var(--text);
+  }
+  .story-route .to {
+    color: var(--text-2);
+    font-weight: var(--fw-regular);
+  }
+  .story-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    align-self: flex-start;
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--r-xs);
+    border: var(--hairline) solid transparent;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+  }
+  .story-pill.command { background: var(--diagram-command-bg); border-color: var(--diagram-command-line); color: var(--diagram-command-ink); }
+  .story-pill.query { background: var(--diagram-query-bg); border-color: var(--diagram-query-line); color: var(--diagram-query-ink); }
+  .story-pill.event { background: var(--diagram-event-bg); border-color: var(--diagram-event-line); color: var(--diagram-event-ink); }
+  .story-pill .msg-kind { display: inline; font-size: var(--fs-2xs); }
+  .story-pill .msg-name { display: inline; }
+  .story-note {
+    margin: 0;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    color: var(--text-2);
+  }
+
+  @media (min-width: 900px) {
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      align-items: stretch;
+    }
+    .walkthrough {
+      border-top: 0;
+      border-left: var(--hairline) solid var(--line);
+      overflow-y: auto;
+      max-height: var(--canvas-h, 580px);
+    }
+  }
+
+  [data-drag].dragging { cursor: grabbing; z-index: 5; box-shadow: var(--shadow-lg); }
+  .step-card.lit { background: var(--surface-raised); box-shadow: var(--shadow-md); }
+  .node.lit { box-shadow: var(--shadow-lg); }
+  .focusing .node:not(.lit),
+  .focusing .step-card:not(.lit) { opacity: 0.35; }
+  .focusing .wire:not(.lit) { opacity: 0.16; }
+
+  .toolbar {
+    position: absolute;
+    right: var(--space-md);
+    bottom: var(--space-md);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-raised);
+    border: var(--hairline) solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+  .toolbar button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-pill);
+    min-width: var(--space-7xl);
+    height: var(--space-7xl);
+    padding: 0 var(--space-lg);
+    font: var(--fw-medium) var(--fs-xs)/1 var(--font-ui);
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .toolbar button:hover { background: var(--accent-pale); color: var(--accent-strong); }
+  .toolbar .zoom {
+    min-width: 44px;
+    text-align: center;
+    color: var(--text-2);
+    font: var(--fw-medium) var(--fs-xs)/1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .toolbar .sep {
+    width: var(--hairline);
+    height: var(--space-3xl);
+    margin: 0 var(--space-2xs);
+    background: var(--line);
+  }
+</style>
+
+<script>
+{
+const diagram = {
+  title: 'Nightly CSV export — message flow',
+  summary: 'Follows a nightly export run from the scheduler trigger through invoice reads, CSV upload, and email notification.',
+  participants: [
+    { id: 'scheduler', name: 'Nightly Scheduler', kind: 'actor', at: [0, 1] },
+    { id: 'ledger', name: 'Accounting Ledger', kind: 'context', at: [1, 0] },
+    { id: 'shops', name: 'Shop Config', kind: 'context', at: [2, 0] },
+    { id: 'export', name: 'Invoice Export', kind: 'context', at: [1, 1] },
+    { id: 'storage', name: 'Shop Storage', kind: 'external', at: [2, 1] },
+    { id: 'mailer', name: 'Notifications', kind: 'context', at: [1, 2] },
+  ],
+  steps: [
+    {
+      from: 'scheduler',
+      to: 'export',
+      type: 'command',
+      name: 'RunNightlyExport',
+      note: 'Triggered at 02:00 UTC for every active shop.',
+    },
+    {
+      from: 'export',
+      to: 'ledger',
+      type: 'query',
+      name: 'GetPaidInvoices',
+      note: 'Fetches paid invoices for the previous calendar day.',
+    },
+    {
+      from: 'export',
+      to: 'shops',
+      type: 'query',
+      name: 'GetExportSettings',
+      note: 'Loads destination bucket, tax rules, and retry limits.',
+    },
+    {
+      from: 'export',
+      to: 'storage',
+      type: 'command',
+      name: 'UploadInvoiceCsv',
+      note: 'Writes one CSV file per shop; retries up to 8 times on timeout.',
+    },
+    {
+      from: 'storage',
+      to: 'export',
+      type: 'event',
+      name: 'UploadSucceeded',
+      note: 'Confirms receipt with the stored file path and checksum.',
+    },
+    {
+      from: 'export',
+      to: 'mailer',
+      type: 'event',
+      name: 'ShopExportCompleted',
+      note: 'Triggers the morning summary email with the download link.',
+    },
+  ],
+}
+
+const esc = (s = '') =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const camel = (s = '') => esc(s).replace(/([a-z0-9])([A-Z])/g, '$1<wbr>$2')
+
+document.getElementById('d-title').textContent = diagram.title
+document.getElementById('d-summary').textContent = diagram.summary
+
+const root = document.getElementById('diagram-root')
+const layoutEl = root.querySelector('.layout')
+const canvasWrap = document.getElementById('canvas-wrap')
+const board = document.getElementById('board')
+const world = document.getElementById('world')
+const wiresSvg = document.getElementById('wires')
+const storyEl = document.getElementById('story')
+const zoomLabel = document.getElementById('zoom-label')
+
+const COL = 420
+const ROW = 260
+const PAD_X = 140
+const PAD_Y = 100
+const SPREAD_X = 150
+const SPREAD_Y = 82
+const GAP = 6
+
+const KIND_LABELS = { context: 'Bounded Context', actor: 'Actor', external: 'External System' }
+const MSG_LABELS = { command: 'Command', query: 'Query', event: 'Event' }
+const ICONS = {
+  actor: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
+  external: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  context: '',
+}
+
+const parts = new Map()
+for (const p of diagram.participants) {
+  const kind = p.kind || 'context'
+  parts.set(p.id, {
+    ...p,
+    kind,
+    cx: PAD_X + p.at[0] * COL,
+    cy: PAD_Y + p.at[1] * ROW,
+  })
+}
+
+const maxCol = Math.max(...[...parts.values()].map((p) => p.at[0]))
+const maxRow = Math.max(...[...parts.values()].map((p) => p.at[1]))
+const W = PAD_X * 2 + maxCol * COL
+const H = PAD_Y * 2 + maxRow * ROW
+world.style.width = `${W}px`
+world.style.height = `${H}px`
+wiresSvg.setAttribute('width', String(W))
+wiresSvg.setAttribute('height', String(H))
+wiresSvg.innerHTML =
+  '<defs>' +
+  ['command', 'query', 'event']
+    .map((t) => `<marker id="head-${t}" class="head ${t}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>`)
+    .join('') +
+  '</defs>'
+
+for (const p of parts.values()) {
+  const el = document.createElement('div')
+  el.className = `node ${p.kind}`
+  el.id = `n-${p.id}`
+  el.dataset.drag = ''
+  el.dataset.nodeId = p.id
+  el.dataset.cx = String(p.cx)
+  el.dataset.cy = String(p.cy)
+  el.innerHTML =
+    `${ICONS[p.kind] || ''}` +
+    `<span class="node-kind">${esc(KIND_LABELS[p.kind] || p.kind)}</span>` +
+    `<span class="node-name">${esc(p.name)}</span>`
+  world.appendChild(el)
+}
+
+const pairs = new Map()
+diagram.steps.forEach((s, i) => {
+  const key = [s.from, s.to].sort().join('|')
+  pairs.set(key, [...(pairs.get(key) || []), i])
+})
+
+const stepPos = new Map()
+const stepSide = new Map()
+for (const [key, list] of pairs) {
+  const [p, q] = key.split('|').map((id) => parts.get(id))
+  if (!p || !q) continue
+  const len = Math.hypot(q.cx - p.cx, q.cy - p.cy) || 1
+  const nx = -(q.cy - p.cy) / len
+  const ny = (q.cx - p.cx) / len
+  const flat = Math.abs(q.cx - p.cx) >= Math.abs(q.cy - p.cy)
+  const diag = Math.abs(q.cx - p.cx) > 20 && Math.abs(q.cy - p.cy) > 20
+  const slopeNeg = (q.cx - p.cx) * (q.cy - p.cy) < 0
+  list.forEach((idx, k) => {
+    const off = (k - (list.length - 1) / 2) * (Math.abs(nx) * SPREAD_X + Math.abs(ny) * SPREAD_Y)
+    stepPos.set(idx, [(p.cx + q.cx) / 2 + nx * off, (p.cy + q.cy) / 2 + ny * off])
+    const baseSide = flat ? (ny * off > 0 ? 'below' : 'above') : nx * off < 0 ? 'left' : 'right'
+    const side = diag
+      ? baseSide === 'above'
+        ? slopeNeg
+          ? 'above-left'
+          : 'above-right'
+        : slopeNeg
+          ? 'below-right'
+          : 'below-left'
+      : baseSide
+    stepSide.set(idx, side)
+  })
+}
+
+const NS = 'http://www.w3.org/2000/svg'
+const wireList = []
+diagram.steps.forEach((s, i) => {
+  const pos = stepPos.get(i)
+  if (!pos) return
+  const side = stepSide.get(i) || 'above'
+  const card = document.createElement('div')
+  card.className = `step-card ${s.type}`
+  card.id = `step-${i + 1}`
+  card.dataset.drag = ''
+  card.dataset.step = String(i + 1)
+  card.dataset.beside = side
+  card.dataset.cx = String(Math.round(pos[0]))
+  card.dataset.cy = String(Math.round(pos[1]))
+  card.innerHTML =
+    `<span class="num ${s.type}">${i + 1}</span>` +
+    `<span class="msg-kind">${esc(MSG_LABELS[s.type] || s.type)}</span>` +
+    `<span class="msg-name">${camel(s.name)}</span>`
+  world.appendChild(card)
+
+  const g = document.createElementNS(NS, 'g')
+  g.setAttribute('class', `wire ${s.type}`)
+  g.dataset.step = String(i + 1)
+  const out = document.createElementNS(NS, 'path')
+  out.setAttribute('marker-end', `url(#head-${s.type})`)
+  g.append(out)
+  wiresSvg.appendChild(g)
+  wireList.push({
+    step: i + 1,
+    card,
+    g,
+    out,
+    fromEl: document.getElementById(`n-${s.from}`),
+    toEl: document.getElementById(`n-${s.to}`),
+    from: s.from,
+    to: s.to,
+  })
+
+  const li = document.createElement('li')
+  li.dataset.step = String(i + 1)
+  li.innerHTML =
+    `<span class="num ${s.type}">${i + 1}</span>` +
+    `<div class="story-body">` +
+    `<div class="story-route">${esc(parts.get(s.from)?.name || s.from)} <span class="to">→</span> ${esc(parts.get(s.to)?.name || s.to)}</div>` +
+    `<div class="story-pill ${s.type}"><span class="msg-kind">${esc(MSG_LABELS[s.type] || s.type)}</span> <span class="msg-name">${camel(s.name)}</span></div>` +
+    (s.note ? `<p class="story-note">${esc(s.note)}</p>` : '') +
+    `</div>`
+  storyEl.appendChild(li)
+})
+
+for (const card of world.querySelectorAll('[data-beside]')) {
+  const side = card.dataset.beside
+  const dy = card.offsetHeight / 2 + GAP
+  const dx = card.offsetWidth / 2 + GAP
+  if (side.includes('above')) card.dataset.cy = String(Number(card.dataset.cy) - dy)
+  if (side.includes('below')) card.dataset.cy = String(Number(card.dataset.cy) + dy)
+  if (side.includes('left')) card.dataset.cx = String(Number(card.dataset.cx) - dx)
+  if (side.includes('right')) card.dataset.cx = String(Number(card.dataset.cx) + dx)
+}
+
+for (const el of world.querySelectorAll('[data-cx]')) {
+  el.style.left = `${Number(el.dataset.cx) - el.offsetWidth / 2}px`
+  el.style.top = `${Number(el.dataset.cy) - el.offsetHeight / 2}px`
+}
+
+const view = { x: 0, y: 0, k: 1 }
+const MIN_K = 0.25
+const MAX_K = 2.5
+
+const applyView = () => {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
+  world.dataset.k = String(view.k)
+  const major = 120 * view.k
+  const minor = 24 * view.k
+  board.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`
+  board.style.backgroundPosition = `${view.x}px ${view.y}px`
+  zoomLabel.textContent = `${Math.round(view.k * 100)}%`
+}
+
+const box = (el) => {
+  const r = el.getBoundingClientRect()
+  const w = world.getBoundingClientRect()
+  const k = view.k || 1
+  return {
+    cx: (r.left - w.left + r.width / 2) / k,
+    cy: (r.top - w.top + r.height / 2) / k,
+    hw: r.width / 2 / k,
+    hh: r.height / 2 / k,
+  }
+}
+
+const edge = (b, tx, ty, m) => {
+  const dx = tx - b.cx
+  const dy = ty - b.cy
+  if (!dx && !dy) return [b.cx, b.cy]
+  const s = Math.min(dx ? (b.hw + m) / Math.abs(dx) : Infinity, dy ? (b.hh + m) / Math.abs(dy) : Infinity)
+  return [b.cx + dx * s, b.cy + dy * s]
+}
+
+const anchor = (card, c) => {
+  const side = card.dataset.beside || ''
+  return {
+    cx: c.cx + (side.includes('left') ? c.hw + GAP : side.includes('right') ? -(c.hw + GAP) : 0),
+    cy: c.cy + (side.includes('above') ? c.hh + GAP : side.includes('below') ? -(c.hh + GAP) : 0),
+  }
+}
+
+const drawWires = () => {
+  for (const w of wireList) {
+    const a = box(w.fromEl)
+    const b = box(w.toEl)
+    const c = anchor(w.card, box(w.card))
+    const len = Math.hypot(b.cx - a.cx, b.cy - a.cy) || 1
+    const nx = -(b.cy - a.cy) / len
+    const ny = (b.cx - a.cx) / len
+    const reach = (e) => Math.abs(nx) * e.hw + Math.abs(ny) * e.hh
+    const limit = 0.8 * Math.min(reach(a), reach(b))
+    const off = Math.max(-limit, Math.min(limit, (c.cx - a.cx) * nx + (c.cy - a.cy) * ny))
+    const p = { ...a, cx: a.cx + nx * off, cy: a.cy + ny * off }
+    const q = { ...b, cx: b.cx + nx * off, cy: b.cy + ny * off }
+    w.out.setAttribute('d', `M${edge(p, q.cx, q.cy, 6)} L${edge(q, p.cx, p.cy, 8)}`)
+  }
+}
+
+const contentBounds = () => {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const el of world.children) {
+    if (el.tagName === 'svg') continue
+    const x = el.offsetLeft + Number(el.dataset.dx || 0)
+    const y = el.offsetTop + Number(el.dataset.dy || 0)
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    x1 = Math.max(x1, x + el.offsetWidth)
+    y1 = Math.max(y1, y + el.offsetHeight)
+  }
+  return [x0, y0, x1, y1]
+}
+
+const fit = () => {
+  const [x0, y0, x1, y1] = contentBounds()
+  const w = Math.max(1, x1 - x0)
+  const h = Math.max(1, y1 - y0)
+  const pad = 44
+  const k = Math.min((board.clientWidth - pad) / w, (board.clientHeight - pad - 28) / h, 1)
+  view.k = Math.max(MIN_K, k)
+  view.x = (board.clientWidth - w * view.k) / 2 - x0 * view.k
+  view.y = Math.max(pad / 2, (board.clientHeight - 28 - h * view.k) / 2) - y0 * view.k
+  applyView()
+}
+
+const zoomAt = (k, px, py) => {
+  const next = Math.min(MAX_K, Math.max(MIN_K, k))
+  view.x = px - ((px - view.x) * next) / view.k
+  view.y = py - ((py - view.y) * next) / view.k
+  view.k = next
+  applyView()
+}
+
+const setOffset = (el, dx, dy) => {
+  el.dataset.dx = String(dx)
+  el.dataset.dy = String(dy)
+  el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+}
+
+let gesture = null
+board.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  const el = e.target.closest('[data-drag]')
+  gesture = el
+    ? { kind: 'drag', el, x: e.clientX, y: e.clientY, dx: Number(el.dataset.dx || 0), dy: Number(el.dataset.dy || 0), moved: false }
+    : { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+  board.setPointerCapture(e.pointerId)
+  if (!el) board.classList.add('panning')
+})
+
+let wireRaf = false
+board.addEventListener('pointermove', (e) => {
+  if (!gesture) return
+  const mx = e.clientX - gesture.x
+  const my = e.clientY - gesture.y
+  if (gesture.kind === 'pan') {
+    view.x = gesture.vx + mx
+    view.y = gesture.vy + my
+    applyView()
+    return
+  }
+  if (!gesture.moved && Math.hypot(mx, my) < 3) return
+  gesture.moved = true
+  gesture.el.classList.add('dragging')
+  setOffset(gesture.el, gesture.dx + mx / view.k, gesture.dy + my / view.k)
+  if (!wireRaf) {
+    wireRaf = true
+    requestAnimationFrame(() => {
+      wireRaf = false
+      drawWires()
+    })
+  }
+})
+
+const endGesture = () => {
+  if (gesture?.kind === 'drag') gesture.el.classList.remove('dragging')
+  gesture = null
+  board.classList.remove('panning')
+}
+board.addEventListener('pointerup', endGesture)
+board.addEventListener('pointercancel', endGesture)
+
+board.addEventListener(
+  'wheel',
+  (e) => {
+    if (!e.ctrlKey && !e.metaKey) return
+    e.preventDefault()
+    const r = board.getBoundingClientRect()
+    const d = Math.max(-60, Math.min(60, e.deltaY))
+    zoomAt(view.k * Math.exp(-d * 0.006), e.clientX - r.left, e.clientY - r.top)
+  },
+  { passive: false },
+)
+
+const clearFocus = () => {
+  world.classList.remove('focusing')
+  for (const el of root.querySelectorAll('.lit')) el.classList.remove('lit')
+}
+
+const focusStep = (stepNum) => {
+  clearFocus()
+  world.classList.add('focusing')
+  const w = wireList.find((each) => each.step === stepNum)
+  if (!w) return
+  w.g.classList.add('lit')
+  w.card.classList.add('lit')
+  w.fromEl.classList.add('lit')
+  w.toEl.classList.add('lit')
+  storyEl.querySelector(`li[data-step="${stepNum}"]`)?.classList.add('lit')
+}
+
+const focusNode = (id) => {
+  clearFocus()
+  world.classList.add('focusing')
+  document.getElementById(`n-${id}`)?.classList.add('lit')
+  for (const w of wireList) {
+    if (w.from === id || w.to === id) {
+      w.g.classList.add('lit')
+      w.card.classList.add('lit')
+      w.fromEl.classList.add('lit')
+      w.toEl.classList.add('lit')
+      storyEl.querySelector(`li[data-step="${w.step}"]`)?.classList.add('lit')
+    }
+  }
+}
+
+world.addEventListener('pointerover', (e) => {
+  const stepEl = e.target.closest('.step-card')
+  if (stepEl) {
+    focusStep(Number(stepEl.dataset.step))
+    return
+  }
+  const node = e.target.closest('.node')
+  if (node) {
+    focusNode(node.dataset.nodeId)
+    return
+  }
+  clearFocus()
+})
+world.addEventListener('pointerleave', clearFocus)
+
+storyEl.addEventListener('pointerover', (e) => {
+  const li = e.target.closest('li[data-step]')
+  if (li) focusStep(Number(li.dataset.step))
+})
+storyEl.addEventListener('pointerleave', clearFocus)
+
+const fsBtn = document.getElementById('btn-fullscreen')
+if (document.fullscreenEnabled) {
+  fsBtn.hidden = false
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
+    requestAnimationFrame(fit)
+  })
+}
+
+const centre = () => [board.clientWidth / 2, board.clientHeight / 2]
+const actions = {
+  in: () => zoomAt(view.k * 1.2, ...centre()),
+  out: () => zoomAt(view.k / 1.2, ...centre()),
+  fit,
+  reset: () => {
+    for (const el of world.querySelectorAll('[data-drag]')) setOffset(el, 0, 0)
+    drawWires()
+    fit()
+  },
+  fullscreen: () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else root.requestFullscreen?.()
+  },
+}
+document.querySelector('.toolbar').addEventListener('click', (e) => {
+  const act = e.target.closest('button')?.dataset.act
+  if (act) actions[act]?.()
+})
+
+let lastW = 0
+const syncHeight = () => {
+  const w = layoutEl.clientWidth
+  if (!w || w === lastW) return
+  lastW = w
+  const wide = w >= 900
+  const canvasW = wide ? w - 330 : w
+  const h = wide ? Math.max(480, Math.min(680, Math.round(canvasW * 0.62))) : Math.max(380, Math.min(500, Math.round(canvasW * 0.65)))
+  canvasWrap.style.height = `${h}px`
+  layoutEl.style.setProperty('--canvas-h', `${h}px`)
+  fit()
+  drawWires()
+}
+new ResizeObserver(syncHeight).observe(layoutEl)
+syncHeight()
+}
+</script>

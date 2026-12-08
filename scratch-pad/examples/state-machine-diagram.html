@@ -1,0 +1,790 @@
+<!--
+  State machine / lifecycle diagram template for a scratch pad page.
+  Copy this file into `custom/<name>.html` inside your scratch pad, edit `diagram`
+  below, and embed it on a page with:
+
+    :::html file=custom/<name>.html
+    :::
+
+  Data fields:
+    - title, summary: heading and short description above the canvas.
+    - initial: optional { to, label? } — UML entry dot pointing into the starting state.
+    - states: [{ id, name, detail?, terminal?, at: [col, row] }]
+        Set `terminal: true` for final states (rendered with a double border).
+    - transitions: [{ from, to, label, guard?, bend?, loopSide? }]
+        `bend` (px) curves a transition (+ bends right of arrow direction, - bends left).
+        Opposite pairs between the same two states bend automatically when `bend` is omitted.
+        For self-loops (`from === to`), `loopSide` is 'top' (default) or 'bottom'.
+
+  Customising further:
+    - Drag any state on the canvas to rearrange; curves, self-loops, and labels update live.
+    - Keep all colours as `var(--...)` design tokens so `scratch-pad check` passes with 0 problems.
+-->
+<div class="diagram-card" id="diagram-root">
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="eyebrow">State Machine</div>
+      <h2 class="title" id="d-title"></h2>
+      <p class="summary" id="d-summary"></p>
+      <ul class="legend">
+        <li><span class="sw initial"></span>Initial</li>
+        <li><span class="sw normal"></span>State</li>
+        <li><span class="sw terminal"></span>Terminal state</li>
+      </ul>
+    </div>
+  </header>
+  <div class="canvas-wrap" id="canvas-wrap">
+    <div class="board" id="board">
+      <div class="world" id="world">
+        <svg class="wires" id="wires" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Zoom">
+      <button type="button" data-act="out" aria-label="Zoom out">−</button>
+      <span class="zoom" id="zoom-label">100%</span>
+      <button type="button" data-act="in" aria-label="Zoom in">+</button>
+      <span class="sep"></span>
+      <button type="button" data-act="fit">Fit</button>
+      <button type="button" data-act="reset">Reset</button>
+      <button type="button" data-act="fullscreen" id="btn-fullscreen" hidden>Full screen</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  .diagram-card {
+    display: flex;
+    flex-direction: column;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface-raised);
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--text);
+  }
+  .topbar {
+    padding: var(--space-lg) var(--space-9xl) var(--space-lg) var(--space-xl);
+    border-bottom: var(--hairline) solid var(--line);
+    background: var(--diagram-header-bg);
+  }
+  .eyebrow {
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .title {
+    margin: var(--space-2xs) 0 0;
+    font-size: var(--fs-h4);
+    line-height: var(--lh-h4);
+    font-weight: var(--fw-heading);
+    color: var(--text);
+  }
+  .summary {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-sm);
+    color: var(--text-2);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: var(--space-md) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-2xs) var(--space-md) var(--space-2xs) var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-soft);
+    border: var(--hairline) solid var(--line);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+  }
+  .legend .sw {
+    width: var(--space-2xl);
+    height: var(--space-2xl);
+    border-radius: var(--r-xs);
+    border: var(--line-w-thick) solid var(--diagram-store-line);
+    background: var(--diagram-store-bg);
+  }
+  .sw.initial {
+    border-radius: var(--r-round);
+    border-color: var(--diagram-context-line);
+    background: var(--diagram-context-line);
+  }
+  .sw.terminal {
+    border-color: var(--diagram-container-line);
+    background: var(--diagram-container-bg);
+    box-shadow:
+      inset 0 0 0 2px var(--diagram-container-bg),
+      inset 0 0 0 3.5px var(--diagram-container-line);
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 480px;
+    overflow: hidden;
+  }
+  .board {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    background-color: var(--diagram-canvas-bg);
+    background-image:
+      linear-gradient(to right, var(--diagram-canvas-grid-major) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--diagram-canvas-grid-major) 1px, transparent 1px),
+      linear-gradient(to right, var(--diagram-canvas-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--diagram-canvas-grid) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  }
+  .board.panning { cursor: grabbing; }
+  .world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+  }
+  .wires {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .wire path {
+    fill: none;
+    stroke: var(--diagram-wire);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    transition: opacity 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease;
+  }
+  .head path { fill: var(--diagram-wire); stroke: none; }
+  .wire.lit path { stroke: var(--accent); stroke-width: 3; }
+
+  .start-dot {
+    position: absolute;
+    width: var(--space-5xl);
+    height: var(--space-5xl);
+    border-radius: var(--r-round);
+    background: var(--diagram-context-line);
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    transition: opacity 0.15s ease;
+  }
+  .world .state {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    width: 192px;
+    min-height: 82px;
+    padding: var(--space-md) var(--space-xl);
+    border-radius: var(--r-lg);
+    text-align: center;
+    background: var(--diagram-store-bg);
+    color: var(--diagram-store-ink);
+    border: var(--line-w-thick) solid var(--diagram-store-line);
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .world .state.terminal {
+    background: var(--diagram-container-bg);
+    color: var(--diagram-container-ink);
+    border-color: var(--diagram-container-line);
+    box-shadow:
+      inset 0 0 0 3px var(--diagram-container-bg),
+      inset 0 0 0 4.5px var(--diagram-container-line),
+      var(--shadow-sm);
+  }
+  .state-name {
+    font-size: var(--fs-md);
+    line-height: var(--lh-md);
+    font-weight: var(--fw-heading);
+  }
+  .state-detail {
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    opacity: 0.9;
+  }
+
+  .tr-label {
+    position: absolute;
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--text);
+    border: var(--hairline) solid transparent;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .tr-name {
+    display: block;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+  }
+  .tr-guard {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    color: var(--text-2);
+  }
+
+  [data-drag]:hover { box-shadow: var(--shadow-md); }
+  [data-drag].dragging { cursor: grabbing; z-index: 5; box-shadow: var(--shadow-lg); }
+  .world .state.lit { box-shadow: var(--shadow-lg); }
+  .world .state.terminal.lit {
+    box-shadow:
+      inset 0 0 0 3px var(--diagram-container-bg),
+      inset 0 0 0 4.5px var(--diagram-container-line),
+      var(--shadow-lg);
+  }
+  .tr-label.lit {
+    background: var(--surface-raised);
+    border-color: var(--accent);
+    color: var(--accent-strong);
+    box-shadow: var(--shadow-md);
+  }
+  .focusing .state:not(.lit),
+  .focusing .start-dot:not(.lit),
+  .focusing .tr-label:not(.lit) { opacity: 0.32; }
+  .focusing .wire:not(.lit) { opacity: 0.15; }
+
+  .toolbar {
+    position: absolute;
+    right: var(--space-md);
+    bottom: var(--space-md);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-raised);
+    border: var(--hairline) solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+  .toolbar button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-pill);
+    min-width: var(--space-7xl);
+    height: var(--space-7xl);
+    padding: 0 var(--space-lg);
+    font: var(--fw-medium) var(--fs-xs)/1 var(--font-ui);
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .toolbar button:hover { background: var(--accent-pale); color: var(--accent-strong); }
+  .toolbar .zoom {
+    min-width: 44px;
+    text-align: center;
+    color: var(--text-2);
+    font: var(--fw-medium) var(--fs-xs)/1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .toolbar .sep {
+    width: var(--hairline);
+    height: var(--space-3xl);
+    margin: 0 var(--space-2xs);
+    background: var(--line);
+  }
+</style>
+
+<script>
+{
+const diagram = {
+  title: 'Jira Issue — State Lifecycle',
+  summary: 'Models how a sprint issue moves between states via developer actions, blockers, code review, and reopening.',
+  initial: { to: 'todo', label: 'Create issue' },
+  states: [
+    { id: 'todo', name: 'To Do', detail: 'Triaged in sprint', at: [0, 1] },
+    { id: 'blocked', name: 'Blocked', detail: 'Waiting on dependency', at: [1, 0] },
+    { id: 'in-progress', name: 'In Progress', detail: 'Developer working', at: [1, 1] },
+    { id: 'in-review', name: 'In Review', detail: 'PR open for review', at: [2, 1] },
+    { id: 'done', name: 'Done', detail: 'Merged & released', terminal: true, at: [3, 1] },
+    { id: 'wont-do', name: "Won't Do", detail: 'Duplicate or out of scope', terminal: true, at: [0, 2] },
+  ],
+  transitions: [
+    { from: 'todo', to: 'in-progress', label: 'Start work', guard: 'assignee set' },
+    { from: 'in-progress', to: 'blocked', label: 'Flag blocker' },
+    { from: 'blocked', to: 'in-progress', label: 'Resolve blocker' },
+    { from: 'in-progress', to: 'in-review', label: 'Open PR', guard: 'CI green' },
+    { from: 'in-review', to: 'in-progress', label: 'Request changes' },
+    { from: 'in-review', to: 'in-review', label: 'Push review fix' },
+    { from: 'in-review', to: 'done', label: 'Approve & merge', guard: '2 approvals' },
+    { from: 'done', to: 'in-progress', label: 'Reopen', guard: 'regression found', bend: -210 },
+    { from: 'todo', to: 'wont-do', label: 'Cancel', guard: 'duplicate' },
+    { from: 'in-progress', to: 'wont-do', label: 'Abandon' },
+  ],
+}
+
+const esc = (s = '') =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+document.getElementById('d-title').textContent = diagram.title
+document.getElementById('d-summary').textContent = diagram.summary
+
+const root = document.getElementById('diagram-root')
+const canvasWrap = document.getElementById('canvas-wrap')
+const board = document.getElementById('board')
+const world = document.getElementById('world')
+const wiresSvg = document.getElementById('wires')
+const zoomLabel = document.getElementById('zoom-label')
+
+const COL = 360
+const ROW = 230
+const PAD_X = 270
+const PAD_Y = 120
+
+const maxCol = Math.max(0, ...diagram.states.map((s) => s.at[0]))
+const maxRow = Math.max(0, ...diagram.states.map((s) => s.at[1]))
+const W = PAD_X + maxCol * COL + 180
+const H = PAD_Y * 2 + maxRow * ROW
+world.style.width = `${W}px`
+world.style.height = `${H}px`
+wiresSvg.setAttribute('width', String(W))
+wiresSvg.setAttribute('height', String(H))
+wiresSvg.innerHTML =
+  '<defs><marker id="head-tr" class="head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>'
+
+const stateEls = new Map()
+const statePos = new Map()
+for (const s of diagram.states) {
+  const cx = PAD_X + s.at[0] * COL
+  const cy = PAD_Y + s.at[1] * ROW
+  statePos.set(s.id, { cx, cy })
+  const el = document.createElement('div')
+  el.className = `state${s.terminal ? ' terminal' : ''}`
+  el.id = `s-${s.id}`
+  el.dataset.drag = ''
+  el.dataset.stateId = s.id
+  el.dataset.cx = String(cx)
+  el.dataset.cy = String(cy)
+  el.innerHTML =
+    `<span class="state-name">${esc(s.name)}</span>` +
+    (s.detail ? `<span class="state-detail">${esc(s.detail)}</span>` : '')
+  world.appendChild(el)
+  stateEls.set(s.id, el)
+}
+
+const NS = 'http://www.w3.org/2000/svg'
+const edgeList = []
+
+if (diagram.initial && stateEls.has(diagram.initial.to)) {
+  const targetPos = statePos.get(diagram.initial.to)
+  const dot = document.createElement('div')
+  dot.className = 'start-dot'
+  dot.id = 's-__initial__'
+  dot.dataset.drag = ''
+  dot.dataset.stateId = '__initial__'
+  dot.dataset.cx = String(targetPos.cx - 230)
+  dot.dataset.cy = String(targetPos.cy)
+  world.appendChild(dot)
+  stateEls.set('__initial__', dot)
+
+  const g = document.createElementNS(NS, 'g')
+  g.setAttribute('class', 'wire')
+  g.dataset.edgeIndex = 'init'
+  const pathEl = document.createElementNS(NS, 'path')
+  pathEl.setAttribute('marker-end', 'url(#head-tr)')
+  g.appendChild(pathEl)
+  wiresSvg.appendChild(g)
+
+  let labelEl = null
+  if (diagram.initial.label) {
+    labelEl = document.createElement('div')
+    labelEl.className = 'tr-label'
+    labelEl.dataset.edgeIndex = 'init'
+    labelEl.innerHTML = `<span class="tr-name">${esc(diagram.initial.label)}</span>`
+    world.appendChild(labelEl)
+  }
+
+  edgeList.push({
+    index: 'init',
+    from: '__initial__',
+    to: diagram.initial.to,
+    fromEl: dot,
+    toEl: stateEls.get(diagram.initial.to),
+    bend: 0,
+    loopSide: 'top',
+    g,
+    pathEl,
+    labelEl,
+  })
+}
+
+// Pair opposite or duplicate transitions between the same two states so they curve apart.
+const pairs = new Map()
+diagram.transitions.forEach((t, i) => {
+  if (t.from === t.to) return
+  const key = [t.from, t.to].sort().join('|')
+  pairs.set(key, [...(pairs.get(key) || []), i])
+})
+
+const autoBend = new Map()
+for (const [, list] of pairs) {
+  if (list.length < 2) continue
+  const first = diagram.transitions[list[0]]
+  const pA = statePos.get(first.from)
+  const pB = statePos.get(first.to)
+  const vertical = pA && pB && Math.abs(pB.cy - pA.cy) > Math.abs(pB.cx - pA.cx)
+  const spread = vertical ? 130 : 90
+  list.forEach((idx, k) => {
+    const t = diagram.transitions[idx]
+    if (typeof t.bend === 'number') return
+    const sameDir = t.from === first.from && t.to === first.to
+    const slot = (k - (list.length - 1) / 2) * spread
+    // Flip sign when `from` and `to` reverse so curves bow to opposite sides.
+    autoBend.set(idx, sameDir ? slot : -slot)
+  })
+}
+
+diagram.transitions.forEach((t, i) => {
+  const g = document.createElementNS(NS, 'g')
+  g.setAttribute('class', 'wire')
+  g.dataset.edgeIndex = String(i)
+  const pathEl = document.createElementNS(NS, 'path')
+  pathEl.setAttribute('marker-end', 'url(#head-tr)')
+  g.appendChild(pathEl)
+  wiresSvg.appendChild(g)
+
+  let labelEl = null
+  if (t.label || t.guard) {
+    labelEl = document.createElement('div')
+    labelEl.className = 'tr-label'
+    labelEl.dataset.edgeIndex = String(i)
+    labelEl.innerHTML =
+      `<span class="tr-name">${esc(t.label || '')}</span>` +
+      (t.guard ? `<span class="tr-guard">[${esc(t.guard)}]</span>` : '')
+    world.appendChild(labelEl)
+  }
+
+  edgeList.push({
+    index: i,
+    from: t.from,
+    to: t.to,
+    fromEl: stateEls.get(t.from),
+    toEl: stateEls.get(t.to),
+    bend: typeof t.bend === 'number' ? t.bend : autoBend.get(i) || 0,
+    loopSide: t.loopSide || 'top',
+    g,
+    pathEl,
+    labelEl,
+  })
+})
+
+for (const el of world.querySelectorAll('[data-cx]')) {
+  el.style.left = `${Number(el.dataset.cx) - el.offsetWidth / 2}px`
+  el.style.top = `${Number(el.dataset.cy) - el.offsetHeight / 2}px`
+}
+
+const view = { x: 0, y: 0, k: 1 }
+const MIN_K = 0.25
+const MAX_K = 2.5
+
+const applyView = () => {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
+  world.dataset.k = String(view.k)
+  const major = 120 * view.k
+  const minor = 24 * view.k
+  board.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`
+  board.style.backgroundPosition = `${view.x}px ${view.y}px`
+  zoomLabel.textContent = `${Math.round(view.k * 100)}%`
+}
+
+const box = (el) => {
+  const r = el.getBoundingClientRect()
+  const w = world.getBoundingClientRect()
+  const k = view.k || 1
+  return {
+    cx: (r.left - w.left + r.width / 2) / k,
+    cy: (r.top - w.top + r.height / 2) / k,
+    hw: r.width / 2 / k,
+    hh: r.height / 2 / k,
+  }
+}
+
+const edge = (b, tx, ty, m) => {
+  const dx = tx - b.cx
+  const dy = ty - b.cy
+  if (!dx && !dy) return [b.cx, b.cy]
+  const s = Math.min(dx ? (b.hw + m) / Math.abs(dx) : Infinity, dy ? (b.hh + m) / Math.abs(dy) : Infinity)
+  return [b.cx + dx * s, b.cy + dy * s]
+}
+
+const routeTransition = (e) => {
+  const a = box(e.fromEl)
+  const b = box(e.toEl)
+
+  if (e.from === e.to) {
+    const dir = e.loopSide === 'bottom' ? 1 : -1
+    const yEdge = a.cy + dir * a.hh
+    const p0 = [a.cx - 32, yEdge + dir * 2]
+    const p1 = [a.cx - 56, yEdge + dir * 74]
+    const p2 = [a.cx + 56, yEdge + dir * 74]
+    const p3 = [a.cx + 32, yEdge + dir * 7]
+    const labelY = 0.125 * (p0[1] + p3[1]) + 0.375 * (p1[1] + p2[1])
+    return {
+      d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`,
+      labelAt: [a.cx, labelY],
+      outNormal: [0, dir],
+    }
+  }
+
+  const dx = b.cx - a.cx
+  const dy = b.cy - a.cy
+  const len = Math.hypot(dx, dy) || 1
+  const nx = -dy / len
+  const ny = dx / len
+
+  if (!e.bend) {
+    const p0 = edge(a, b.cx, b.cy, 4)
+    const p1 = edge(b, a.cx, a.cy, 7)
+    const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]
+    let outNormal
+    if (Math.abs(dx) < 20) outNormal = [-1, 0]
+    else if (Math.abs(dy) < 20) outNormal = [0, -1]
+    else outNormal = ny > 0 ? [nx, ny] : [-nx, -ny]
+    return {
+      d: `M${p0[0]},${p0[1]} L${p1[0]},${p1[1]}`,
+      labelAt: mid,
+      outNormal,
+    }
+  }
+
+  const ctrl = [(a.cx + b.cx) / 2 + nx * e.bend, (a.cy + b.cy) / 2 + ny * e.bend]
+  const p0 = edge(a, ctrl[0], ctrl[1], 4)
+  const p1 = edge(b, ctrl[0], ctrl[1], 7)
+  const mid = [0.25 * p0[0] + 0.5 * ctrl[0] + 0.25 * p1[0], 0.25 * p0[1] + 0.5 * ctrl[1] + 0.25 * p1[1]]
+  const sign = e.bend >= 0 ? 1 : -1
+  return {
+    d: `M${p0[0]},${p0[1]} Q${ctrl[0]},${ctrl[1]} ${p1[0]},${p1[1]}`,
+    labelAt: mid,
+    outNormal: [nx * sign, ny * sign],
+  }
+}
+
+const drawWires = () => {
+  const GAP = 8
+  for (const e of edgeList) {
+    if (!e.fromEl || !e.toEl) continue
+    const { d, labelAt, outNormal } = routeTransition(e)
+    e.pathEl.setAttribute('d', d)
+    if (e.labelEl) {
+      const hw = e.labelEl.offsetWidth / 2
+      const hh = e.labelEl.offsetHeight / 2
+      const dist = Math.abs(outNormal[0]) * hw + Math.abs(outNormal[1]) * hh + GAP
+      const lx = labelAt[0] + outNormal[0] * dist
+      const ly = labelAt[1] + outNormal[1] * dist
+      e.labelEl.style.left = `${Math.round(lx - hw)}px`
+      e.labelEl.style.top = `${Math.round(ly - hh)}px`
+    }
+  }
+}
+
+const contentBounds = () => {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const el of world.children) {
+    if (el.tagName === 'svg') continue
+    const x = el.offsetLeft + Number(el.dataset.dx || 0)
+    const y = el.offsetTop + Number(el.dataset.dy || 0)
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    x1 = Math.max(x1, x + el.offsetWidth)
+    y1 = Math.max(y1, y + el.offsetHeight)
+  }
+  return [x0, y0, x1, y1]
+}
+
+const fit = () => {
+  const [x0, y0, x1, y1] = contentBounds()
+  const w = Math.max(1, x1 - x0)
+  const h = Math.max(1, y1 - y0)
+  const pad = 44
+  const k = Math.min((board.clientWidth - pad) / w, (board.clientHeight - pad - 28) / h, 1)
+  view.k = Math.max(MIN_K, k)
+  view.x = (board.clientWidth - w * view.k) / 2 - x0 * view.k
+  view.y = Math.max(pad / 2, (board.clientHeight - 28 - h * view.k) / 2) - y0 * view.k
+  applyView()
+}
+
+const zoomAt = (k, px, py) => {
+  const next = Math.min(MAX_K, Math.max(MIN_K, k))
+  view.x = px - ((px - view.x) * next) / view.k
+  view.y = py - ((py - view.y) * next) / view.k
+  view.k = next
+  applyView()
+}
+
+const setOffset = (el, dx, dy) => {
+  el.dataset.dx = String(dx)
+  el.dataset.dy = String(dy)
+  el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+}
+
+let gesture = null
+board.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  const el = e.target.closest('[data-drag]')
+  gesture = el
+    ? { kind: 'drag', el, x: e.clientX, y: e.clientY, dx: Number(el.dataset.dx || 0), dy: Number(el.dataset.dy || 0), moved: false }
+    : { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+  board.setPointerCapture(e.pointerId)
+  if (!el) board.classList.add('panning')
+})
+
+let wireRaf = false
+board.addEventListener('pointermove', (e) => {
+  if (!gesture) return
+  const mx = e.clientX - gesture.x
+  const my = e.clientY - gesture.y
+  if (gesture.kind === 'pan') {
+    view.x = gesture.vx + mx
+    view.y = gesture.vy + my
+    applyView()
+    return
+  }
+  if (!gesture.moved && Math.hypot(mx, my) < 3) return
+  gesture.moved = true
+  gesture.el.classList.add('dragging')
+  setOffset(gesture.el, gesture.dx + mx / view.k, gesture.dy + my / view.k)
+  if (!wireRaf) {
+    wireRaf = true
+    requestAnimationFrame(() => {
+      wireRaf = false
+      drawWires()
+    })
+  }
+})
+
+const endGesture = () => {
+  if (gesture?.kind === 'drag') gesture.el.classList.remove('dragging')
+  gesture = null
+  board.classList.remove('panning')
+}
+board.addEventListener('pointerup', endGesture)
+board.addEventListener('pointercancel', endGesture)
+
+board.addEventListener(
+  'wheel',
+  (e) => {
+    if (!e.ctrlKey && !e.metaKey) return
+    e.preventDefault()
+    const r = board.getBoundingClientRect()
+    const d = Math.max(-60, Math.min(60, e.deltaY))
+    zoomAt(view.k * Math.exp(-d * 0.006), e.clientX - r.left, e.clientY - r.top)
+  },
+  { passive: false },
+)
+
+const clearFocus = () => {
+  world.classList.remove('focusing')
+  for (const el of world.querySelectorAll('.lit')) el.classList.remove('lit')
+}
+
+const focusState = (id) => {
+  clearFocus()
+  world.classList.add('focusing')
+  stateEls.get(id)?.classList.add('lit')
+  for (const e of edgeList) {
+    if (e.from === id || e.to === id) {
+      e.g.classList.add('lit')
+      e.labelEl?.classList.add('lit')
+      e.fromEl?.classList.add('lit')
+      e.toEl?.classList.add('lit')
+    }
+  }
+}
+
+const focusEdge = (idx) => {
+  clearFocus()
+  world.classList.add('focusing')
+  const e = edgeList.find((each) => String(each.index) === String(idx))
+  if (!e) return
+  e.g.classList.add('lit')
+  e.labelEl?.classList.add('lit')
+  e.fromEl?.classList.add('lit')
+  e.toEl?.classList.add('lit')
+}
+
+world.addEventListener('pointerover', (e) => {
+  const state = e.target.closest('.state, .start-dot')
+  if (state) {
+    focusState(state.dataset.stateId)
+    return
+  }
+  const label = e.target.closest('.tr-label')
+  if (label) {
+    focusEdge(label.dataset.edgeIndex)
+    return
+  }
+  clearFocus()
+})
+world.addEventListener('pointerleave', clearFocus)
+
+const fsBtn = document.getElementById('btn-fullscreen')
+if (document.fullscreenEnabled) {
+  fsBtn.hidden = false
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
+    requestAnimationFrame(fit)
+  })
+}
+
+const centre = () => [board.clientWidth / 2, board.clientHeight / 2]
+const actions = {
+  in: () => zoomAt(view.k * 1.2, ...centre()),
+  out: () => zoomAt(view.k / 1.2, ...centre()),
+  fit,
+  reset: () => {
+    for (const el of world.querySelectorAll('[data-drag]')) setOffset(el, 0, 0)
+    drawWires()
+    fit()
+  },
+  fullscreen: () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else root.requestFullscreen?.()
+  },
+}
+document.querySelector('.toolbar').addEventListener('click', (e) => {
+  const act = e.target.closest('button')?.dataset.act
+  if (act) actions[act]?.()
+})
+
+let lastW = 0
+const syncHeight = () => {
+  const w = canvasWrap.clientWidth
+  if (!w || w === lastW) return
+  lastW = w
+  const h = w > 860 ? Math.max(480, Math.min(720, Math.round(w * 0.54))) : Math.max(400, Math.min(540, Math.round(w * 0.66)))
+  canvasWrap.style.height = `${h}px`
+  fit()
+  drawWires()
+}
+new ResizeObserver(syncHeight).observe(canvasWrap)
+syncHeight()
+}
+</script>

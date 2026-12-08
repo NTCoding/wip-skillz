@@ -148,6 +148,45 @@
   --warning-line: #f3dc9f;
   --warning-ink: #7a5600;
 
+  /* Diagrams */
+  --diagram-canvas-bg: #fff;
+  --diagram-canvas-grid: #f3f5f8;
+  --diagram-canvas-grid-major: #e6ebf0;
+  --diagram-header-bg: #f8fafc;
+  --diagram-wire: #2c3e50;
+  --diagram-boundary-bg: #f3f9f3;
+  --diagram-boundary-line: #4d8a4b;
+  --diagram-system-bg: #146b12;
+  --diagram-system-fg: #fff;
+  --diagram-system-line: #0f510e;
+  --diagram-container-bg: #e3f4e3;
+  --diagram-container-line: #1a8917;
+  --diagram-container-ink: #0d4a0b;
+  --diagram-store-bg: #e6f1fb;
+  --diagram-store-line: #185fa5;
+  --diagram-store-ink: #0c447c;
+  --diagram-actor-bg: #fff3b0;
+  --diagram-actor-line: #9a7d00;
+  --diagram-actor-ink: #5c4b00;
+  --diagram-external-bg: #eeedfe;
+  --diagram-external-line: #534ab7;
+  --diagram-external-ink: #3c3489;
+  --diagram-command-bg: #e6f1fb;
+  --diagram-command-line: #185fa5;
+  --diagram-command-ink: #0c447c;
+  --diagram-query-bg: #e1f5ee;
+  --diagram-query-line: #0f6e56;
+  --diagram-query-ink: #085041;
+  --diagram-event-bg: #fddcb5;
+  --diagram-event-line: #a85007;
+  --diagram-event-ink: #6b3206;
+  --diagram-context-bg: #fff;
+  --diagram-context-line: #2c3e50;
+  --diagram-context-ink: #1e293b;
+  --diagram-error-bg: #fef2f2;
+  --diagram-error-line: #b91c1c;
+  --diagram-error-ink: #7f1d1d;
+
   /* Inline code */
   --code-inline-bg: #f2f2f2;
   --code-inline-fg: inherit;

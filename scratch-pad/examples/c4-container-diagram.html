@@ -1,0 +1,857 @@
+<!--
+  C4 Container diagram template for a scratch pad page.
+  Copy this file into `custom/<name>.html` inside your scratch pad, edit `diagram`
+  below, and embed it on a page with:
+
+    :::html file=custom/<name>.html
+    :::
+
+  Data fields:
+    - title, summary: heading and short description above the canvas.
+    - boundary: { name, label } — dashed box enclosing every node without `outside: true`.
+    - nodes: [{ id, name, kind, tech?, description, outside?, badge?, at: [col, row] }]
+        kind is 'person' | 'webapp' | 'service' | 'worker' | 'database' | 'queue' | 'external'.
+        Set `outside: true` for actors and external systems outside the system boundary.
+        Set optional `badge` (e.g. 'new', 'changed') to highlight changed containers.
+    - relations: [{ from, to, label, tech? }]
+
+  Customising further:
+    - Adjust `at: [col, row]` to fine-tune container placement; the boundary resizes automatically.
+    - Keep all colours as `var(--...)` design tokens so `scratch-pad check` passes with 0 problems.
+-->
+<div class="diagram-card" id="diagram-root">
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="eyebrow">C4 Container</div>
+      <h2 class="title" id="d-title"></h2>
+      <p class="summary" id="d-summary"></p>
+      <ul class="legend">
+        <li><span class="sw container"></span>Container</li>
+        <li><span class="sw store"></span>Data store / Queue</li>
+        <li><span class="sw person"></span>Person</li>
+        <li><span class="sw external"></span>External system</li>
+      </ul>
+    </div>
+  </header>
+  <div class="canvas-wrap" id="canvas-wrap">
+    <div class="board" id="board">
+      <div class="world" id="world">
+        <div class="boundary" id="boundary">
+          <div class="boundary-head">
+            <span class="boundary-name" id="b-name"></span>
+            <span class="boundary-kind" id="b-kind"></span>
+          </div>
+        </div>
+        <svg class="wires" id="wires" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Zoom">
+      <button type="button" data-act="out" aria-label="Zoom out">−</button>
+      <span class="zoom" id="zoom-label">100%</span>
+      <button type="button" data-act="in" aria-label="Zoom in">+</button>
+      <span class="sep"></span>
+      <button type="button" data-act="fit">Fit</button>
+      <button type="button" data-act="reset">Reset</button>
+      <button type="button" data-act="fullscreen" id="btn-fullscreen" hidden>Full screen</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  .diagram-card {
+    display: flex;
+    flex-direction: column;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface-raised);
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--text);
+  }
+  .topbar {
+    padding: var(--space-lg) var(--space-9xl) var(--space-lg) var(--space-xl);
+    border-bottom: var(--hairline) solid var(--line);
+    background: var(--diagram-header-bg);
+  }
+  .eyebrow {
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-strong);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .title {
+    margin: var(--space-2xs) 0 0;
+    font-size: var(--fs-h4);
+    line-height: var(--lh-h4);
+    font-weight: var(--fw-heading);
+    color: var(--text);
+  }
+  .summary {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-sm);
+    color: var(--text-2);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: var(--space-md) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-2xs) var(--space-md) var(--space-2xs) var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-soft);
+    border: var(--hairline) solid var(--line);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+  }
+  .legend .sw {
+    width: var(--space-2xl);
+    height: var(--space-2xl);
+    border-radius: var(--r-xs);
+    border: var(--line-w-thick) solid transparent;
+  }
+  .sw.container { background: var(--diagram-container-bg); border-color: var(--diagram-container-line); }
+  .sw.store { background: var(--diagram-store-bg); border-color: var(--diagram-store-line); }
+  .sw.person { background: var(--diagram-actor-bg); border-color: var(--diagram-actor-line); }
+  .sw.external { background: var(--diagram-external-bg); border-color: var(--diagram-external-line); border-style: dashed; }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 480px;
+    overflow: hidden;
+  }
+  .board {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    background-color: var(--diagram-canvas-bg);
+    background-image:
+      linear-gradient(to right, var(--diagram-canvas-grid-major) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--diagram-canvas-grid-major) 1px, transparent 1px),
+      linear-gradient(to right, var(--diagram-canvas-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--diagram-canvas-grid) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  }
+  .board.panning { cursor: grabbing; }
+  .world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+  }
+  .boundary {
+    position: absolute;
+    border-radius: var(--r-lg);
+    background: var(--diagram-boundary-bg);
+    border: var(--line-w-thick) dashed var(--diagram-boundary-line);
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+  .boundary-head {
+    position: absolute;
+    left: var(--space-xl);
+    top: var(--space-md);
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-md);
+  }
+  .boundary-name {
+    font-size: var(--fs-sm);
+    line-height: var(--lh-sm);
+    font-weight: var(--fw-heading);
+    color: var(--text);
+  }
+  .boundary-kind {
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-2);
+  }
+  .wires {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .wire path {
+    fill: none;
+    stroke: var(--diagram-wire);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transition: opacity 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease;
+  }
+  .head path { fill: var(--diagram-wire); stroke: none; }
+  .wire.lit path { stroke: var(--accent); stroke-width: 2.8; }
+
+  .node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    width: 216px;
+    min-height: 112px;
+    padding: var(--space-lg) var(--space-xl);
+    border-radius: var(--r-lg);
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    transition: opacity 0.15s ease, box-shadow 0.15s ease;
+  }
+  .node.webapp,
+  .node.service,
+  .node.worker {
+    background: var(--diagram-container-bg);
+    color: var(--diagram-container-ink);
+    border: var(--line-w-thick) solid var(--diagram-container-line);
+  }
+  .node.database,
+  .node.queue {
+    background: var(--diagram-store-bg);
+    color: var(--diagram-store-ink);
+    border: var(--line-w-thick) solid var(--diagram-store-line);
+  }
+  .node.person {
+    width: 192px;
+    background: var(--diagram-actor-bg);
+    color: var(--diagram-actor-ink);
+    border: var(--line-w-thick) solid var(--diagram-actor-line);
+  }
+  .node.external {
+    width: 204px;
+    background: var(--diagram-external-bg);
+    color: var(--diagram-external-ink);
+    border: var(--line-w-thick) dashed var(--diagram-external-line);
+  }
+  .node-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+  }
+  .node .glyph {
+    width: var(--space-5xl);
+    height: var(--space-5xl);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .node-badge {
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--r-pill);
+    background: var(--diagram-system-bg);
+    color: var(--diagram-system-fg);
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-tight);
+    font-weight: var(--fw-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .node-name {
+    font-size: var(--fs-md);
+    line-height: var(--lh-md);
+    font-weight: var(--fw-heading);
+  }
+  .node-tech {
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    opacity: 0.85;
+  }
+  .node-desc {
+    margin-top: var(--space-2xs);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    opacity: 0.92;
+  }
+
+  .rel {
+    position: absolute;
+    max-width: 176px;
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--r-md);
+    background: var(--surface-raised);
+    color: var(--text);
+    border: var(--hairline) solid var(--diagram-wire);
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+    cursor: grab;
+    transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .rel-label {
+    display: block;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-xs);
+    font-weight: var(--fw-medium);
+  }
+  .rel-tech {
+    display: block;
+    margin-top: var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-xs);
+    color: var(--text-2);
+  }
+
+  [data-drag]:hover { box-shadow: var(--shadow-md); }
+  [data-drag].dragging { cursor: grabbing; z-index: 5; box-shadow: var(--shadow-lg); }
+  .rel.lit { border-color: var(--accent); color: var(--accent-strong); box-shadow: var(--shadow-md); }
+  .node.lit { box-shadow: var(--shadow-lg); }
+  .focusing .node:not(.lit),
+  .focusing .rel:not(.lit) { opacity: 0.35; }
+  .focusing .wire:not(.lit) { opacity: 0.18; }
+
+  .toolbar {
+    position: absolute;
+    right: var(--space-md);
+    bottom: var(--space-md);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-raised);
+    border: var(--hairline) solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+  .toolbar button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-pill);
+    min-width: var(--space-7xl);
+    height: var(--space-7xl);
+    padding: 0 var(--space-lg);
+    font: var(--fw-medium) var(--fs-xs)/1 var(--font-ui);
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .toolbar button:hover { background: var(--accent-pale); color: var(--accent-strong); }
+  .toolbar .zoom {
+    min-width: 44px;
+    text-align: center;
+    color: var(--text-2);
+    font: var(--fw-medium) var(--fs-xs)/1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .toolbar .sep {
+    width: var(--hairline);
+    height: var(--space-3xl);
+    margin: 0 var(--space-2xs);
+    background: var(--line);
+  }
+</style>
+
+<script>
+{
+const diagram = {
+  title: 'Invoice Export — Containers',
+  summary: 'Deployable containers inside Invoice Export, their data stores, and how the nightly worker runs.',
+  boundary: {
+    name: 'Invoice Export',
+    label: 'Software System',
+  },
+  nodes: [
+    {
+      id: 'shop-owner',
+      name: 'Shop owner',
+      kind: 'person',
+      outside: true,
+      description: 'Downloads CSV exports and checks run history.',
+      at: [0, 0],
+    },
+    {
+      id: 'billing-admin',
+      name: 'Billing admin',
+      kind: 'person',
+      outside: true,
+      description: 'Sets retry limits and invoice templates.',
+      at: [0, 1],
+    },
+    {
+      id: 'portal',
+      name: 'Portal UI',
+      kind: 'webapp',
+      tech: 'React SPA',
+      description: 'Shows export status and schedule settings.',
+      at: [1, 0],
+    },
+    {
+      id: 'api',
+      name: 'Export API',
+      kind: 'service',
+      tech: 'Node.js · HTTP',
+      description: 'Serves shop status and validates schedule changes.',
+      at: [1, 1],
+    },
+    {
+      id: 'db',
+      name: 'Export DB',
+      kind: 'database',
+      tech: 'PostgreSQL',
+      description: 'Stores shop configs, job runs, and retry counts.',
+      at: [1, 2],
+    },
+    {
+      id: 'worker',
+      name: 'Nightly Worker',
+      kind: 'worker',
+      tech: 'Node.js · Cron',
+      badge: 'changed',
+      description: 'Builds per-shop CSVs and runs exponential backoff.',
+      at: [2, 0],
+    },
+    {
+      id: 'queue',
+      name: 'Retry Queue',
+      kind: 'queue',
+      tech: 'SQS',
+      description: 'Buffers failed shop uploads for delayed retries.',
+      at: [2, 2],
+    },
+    {
+      id: 'ledger',
+      name: 'Accounting ledger',
+      kind: 'external',
+      outside: true,
+      description: 'Provides paid invoices and shop tax IDs.',
+      at: [3, 0],
+    },
+    {
+      id: 'storage',
+      name: 'Shop storage',
+      kind: 'external',
+      outside: true,
+      description: 'Target SFTP/S3 bucket for each shop.',
+      at: [3, 1],
+    },
+    {
+      id: 'mailer',
+      name: 'Email service',
+      kind: 'external',
+      outside: true,
+      description: 'Sends download links and morning alerts.',
+      at: [3, 2],
+    },
+  ],
+  relations: [
+    { from: 'shop-owner', to: 'portal', label: 'Views status', tech: 'HTTPS' },
+    { from: 'billing-admin', to: 'portal', label: 'Edits retry rules', tech: 'HTTPS' },
+    { from: 'portal', to: 'api', label: 'Calls API', tech: 'JSON / HTTPS' },
+    { from: 'api', to: 'db', label: 'Reads & writes', tech: 'SQL' },
+    { from: 'worker', to: 'db', label: 'Logs job runs', tech: 'SQL' },
+    { from: 'worker', to: 'queue', label: 'Enqueues failed shop', tech: 'SQS' },
+    { from: 'worker', to: 'ledger', label: 'Reads paid invoices', tech: 'REST' },
+    { from: 'worker', to: 'storage', label: 'Uploads CSVs', tech: 'SFTP / S3' },
+    { from: 'worker', to: 'mailer', label: 'Sends links & alerts', tech: 'SMTP' },
+  ],
+}
+
+const esc = (s = '') =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+document.getElementById('d-title').textContent = diagram.title
+document.getElementById('d-summary').textContent = diagram.summary
+document.getElementById('b-name').textContent = diagram.boundary.name
+document.getElementById('b-kind').textContent = `[${diagram.boundary.label}]`
+
+const root = document.getElementById('diagram-root')
+const canvasWrap = document.getElementById('canvas-wrap')
+const board = document.getElementById('board')
+const world = document.getElementById('world')
+const boundaryEl = document.getElementById('boundary')
+const wiresSvg = document.getElementById('wires')
+const zoomLabel = document.getElementById('zoom-label')
+
+const COL = 380
+const ROW = 250
+const PAD_X = 150
+const PAD_Y = 120
+const SPREAD_X = 190
+const SPREAD_Y = 66
+
+const ICONS = {
+  person: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
+  webapp: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>',
+  service: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/></svg>',
+  worker: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v4l3 2"/></svg>',
+  database: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>',
+  queue: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M9 7v10M15 7v10"/></svg>',
+  external: '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+}
+
+const nodesMap = new Map()
+for (const n of diagram.nodes) {
+  const cx = PAD_X + n.at[0] * COL
+  const cy = PAD_Y + n.at[1] * ROW
+  nodesMap.set(n.id, { ...n, cx, cy })
+}
+
+const maxCol = Math.max(...diagram.nodes.map((n) => n.at[0]))
+const maxRow = Math.max(...diagram.nodes.map((n) => n.at[1]))
+const W = PAD_X * 2 + maxCol * COL
+const H = PAD_Y * 2 + maxRow * ROW
+world.style.width = `${W}px`
+world.style.height = `${H}px`
+wiresSvg.setAttribute('width', String(W))
+wiresSvg.setAttribute('height', String(H))
+wiresSvg.innerHTML =
+  '<defs><marker id="head-rel" class="head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>'
+
+const internalEls = []
+for (const n of nodesMap.values()) {
+  const el = document.createElement('div')
+  el.className = `node ${n.kind}`
+  el.id = `n-${n.id}`
+  el.dataset.drag = ''
+  el.dataset.nodeId = n.id
+  el.dataset.cx = String(n.cx)
+  el.dataset.cy = String(n.cy)
+  el.innerHTML =
+    `<div class="node-top">${ICONS[n.kind] || ''}${n.badge ? `<span class="node-badge">${esc(n.badge)}</span>` : ''}</div>` +
+    `<span class="node-name">${esc(n.name)}</span>` +
+    (n.tech ? `<span class="node-tech">[${esc(n.tech)}]</span>` : '') +
+    (n.description ? `<span class="node-desc">${esc(n.description)}</span>` : '')
+  world.appendChild(el)
+  if (!n.outside) internalEls.push(el)
+}
+
+const pairs = new Map()
+diagram.relations.forEach((r, i) => {
+  const key = [r.from, r.to].sort().join('|')
+  pairs.set(key, [...(pairs.get(key) || []), i])
+})
+
+const relPos = new Map()
+for (const [key, list] of pairs) {
+  const [p, q] = key.split('|').map((id) => nodesMap.get(id))
+  if (!p || !q) continue
+  const len = Math.hypot(q.cx - p.cx, q.cy - p.cy) || 1
+  const nx = -(q.cy - p.cy) / len
+  const ny = (q.cx - p.cx) / len
+  list.forEach((idx, k) => {
+    const off = (k - (list.length - 1) / 2) * (Math.abs(nx) * SPREAD_X + Math.abs(ny) * SPREAD_Y)
+    relPos.set(idx, [(p.cx + q.cx) / 2 + nx * off, (p.cy + q.cy) / 2 + ny * off])
+  })
+}
+
+const NS = 'http://www.w3.org/2000/svg'
+const wireList = []
+diagram.relations.forEach((r, i) => {
+  const pos = relPos.get(i)
+  if (!pos) return
+  const card = document.createElement('div')
+  card.className = 'rel'
+  card.id = `rel-${i + 1}`
+  card.dataset.drag = ''
+  card.dataset.relIndex = String(i)
+  card.dataset.from = r.from
+  card.dataset.to = r.to
+  card.dataset.cx = String(Math.round(pos[0]))
+  card.dataset.cy = String(Math.round(pos[1]))
+  card.innerHTML =
+    `<span class="rel-label">${esc(r.label)}</span>` +
+    (r.tech ? `<span class="rel-tech">[${esc(r.tech)}]</span>` : '')
+  world.appendChild(card)
+
+  const g = document.createElementNS(NS, 'g')
+  g.setAttribute('class', 'wire')
+  g.dataset.relIndex = String(i)
+  const into = document.createElementNS(NS, 'path')
+  const out = document.createElementNS(NS, 'path')
+  out.setAttribute('marker-end', 'url(#head-rel)')
+  g.append(into, out)
+  wiresSvg.appendChild(g)
+  wireList.push({
+    card,
+    g,
+    into,
+    out,
+    fromEl: document.getElementById(`n-${r.from}`),
+    toEl: document.getElementById(`n-${r.to}`),
+    from: r.from,
+    to: r.to,
+  })
+})
+
+for (const el of world.querySelectorAll('[data-cx]')) {
+  el.style.left = `${Number(el.dataset.cx) - el.offsetWidth / 2}px`
+  el.style.top = `${Number(el.dataset.cy) - el.offsetHeight / 2}px`
+}
+
+const updateBoundary = () => {
+  if (!internalEls.length) {
+    boundaryEl.hidden = true
+    return
+  }
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const el of internalEls) {
+    const x = el.offsetLeft + Number(el.dataset.dx || 0)
+    const y = el.offsetTop + Number(el.dataset.dy || 0)
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    x1 = Math.max(x1, x + el.offsetWidth)
+    y1 = Math.max(y1, y + el.offsetHeight)
+  }
+  const padX = 44
+  const padTop = 52
+  const padBottom = 36
+  boundaryEl.style.left = `${x0 - padX}px`
+  boundaryEl.style.top = `${y0 - padTop}px`
+  boundaryEl.style.width = `${x1 - x0 + padX * 2}px`
+  boundaryEl.style.height = `${y1 - y0 + padTop + padBottom}px`
+}
+
+const view = { x: 0, y: 0, k: 1 }
+const MIN_K = 0.25
+const MAX_K = 2.5
+
+const applyView = () => {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
+  world.dataset.k = String(view.k)
+  const major = 120 * view.k
+  const minor = 24 * view.k
+  board.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`
+  board.style.backgroundPosition = `${view.x}px ${view.y}px`
+  zoomLabel.textContent = `${Math.round(view.k * 100)}%`
+}
+
+const box = (el) => {
+  const r = el.getBoundingClientRect()
+  const w = world.getBoundingClientRect()
+  const k = view.k || 1
+  return {
+    cx: (r.left - w.left + r.width / 2) / k,
+    cy: (r.top - w.top + r.height / 2) / k,
+    hw: r.width / 2 / k,
+    hh: r.height / 2 / k,
+  }
+}
+
+const edge = (b, tx, ty, m) => {
+  const dx = tx - b.cx
+  const dy = ty - b.cy
+  if (!dx && !dy) return [b.cx, b.cy]
+  const s = Math.min(dx ? (b.hw + m) / Math.abs(dx) : Infinity, dy ? (b.hh + m) / Math.abs(dy) : Infinity)
+  return [b.cx + dx * s, b.cy + dy * s]
+}
+
+const drawWires = () => {
+  updateBoundary()
+  for (const w of wireList) {
+    const a = box(w.fromEl)
+    const c = box(w.card)
+    const b = box(w.toEl)
+    w.into.setAttribute('d', `M${edge(a, c.cx, c.cy, 4)} L${edge(c, a.cx, a.cy, 0)}`)
+    w.out.setAttribute('d', `M${edge(c, b.cx, b.cy, 0)} L${edge(b, c.cx, c.cy, 7)}`)
+  }
+}
+
+const contentBounds = () => {
+  updateBoundary()
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const el of world.children) {
+    if (el.tagName === 'svg') continue
+    const x = el.offsetLeft + Number(el.dataset.dx || 0)
+    const y = el.offsetTop + Number(el.dataset.dy || 0)
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    x1 = Math.max(x1, x + el.offsetWidth)
+    y1 = Math.max(y1, y + el.offsetHeight)
+  }
+  return [x0, y0, x1, y1]
+}
+
+const fit = () => {
+  const [x0, y0, x1, y1] = contentBounds()
+  const w = Math.max(1, x1 - x0)
+  const h = Math.max(1, y1 - y0)
+  const pad = 44
+  const k = Math.min((board.clientWidth - pad) / w, (board.clientHeight - pad - 28) / h, 1)
+  view.k = Math.max(MIN_K, k)
+  view.x = (board.clientWidth - w * view.k) / 2 - x0 * view.k
+  view.y = Math.max(pad / 2, (board.clientHeight - 28 - h * view.k) / 2) - y0 * view.k
+  applyView()
+}
+
+const zoomAt = (k, px, py) => {
+  const next = Math.min(MAX_K, Math.max(MIN_K, k))
+  view.x = px - ((px - view.x) * next) / view.k
+  view.y = py - ((py - view.y) * next) / view.k
+  view.k = next
+  applyView()
+}
+
+const setOffset = (el, dx, dy) => {
+  el.dataset.dx = String(dx)
+  el.dataset.dy = String(dy)
+  el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+}
+
+let gesture = null
+board.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  const el = e.target.closest('[data-drag]')
+  gesture = el
+    ? { kind: 'drag', el, x: e.clientX, y: e.clientY, dx: Number(el.dataset.dx || 0), dy: Number(el.dataset.dy || 0), moved: false }
+    : { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+  board.setPointerCapture(e.pointerId)
+  if (!el) board.classList.add('panning')
+})
+
+let wireRaf = false
+board.addEventListener('pointermove', (e) => {
+  if (!gesture) return
+  const mx = e.clientX - gesture.x
+  const my = e.clientY - gesture.y
+  if (gesture.kind === 'pan') {
+    view.x = gesture.vx + mx
+    view.y = gesture.vy + my
+    applyView()
+    return
+  }
+  if (!gesture.moved && Math.hypot(mx, my) < 3) return
+  gesture.moved = true
+  gesture.el.classList.add('dragging')
+  setOffset(gesture.el, gesture.dx + mx / view.k, gesture.dy + my / view.k)
+  if (!wireRaf) {
+    wireRaf = true
+    requestAnimationFrame(() => {
+      wireRaf = false
+      drawWires()
+    })
+  }
+})
+
+const endGesture = () => {
+  if (gesture?.kind === 'drag') gesture.el.classList.remove('dragging')
+  gesture = null
+  board.classList.remove('panning')
+}
+board.addEventListener('pointerup', endGesture)
+board.addEventListener('pointercancel', endGesture)
+
+board.addEventListener(
+  'wheel',
+  (e) => {
+    if (!e.ctrlKey && !e.metaKey) return
+    e.preventDefault()
+    const r = board.getBoundingClientRect()
+    const d = Math.max(-60, Math.min(60, e.deltaY))
+    zoomAt(view.k * Math.exp(-d * 0.006), e.clientX - r.left, e.clientY - r.top)
+  },
+  { passive: false },
+)
+
+const clearFocus = () => {
+  world.classList.remove('focusing')
+  for (const el of world.querySelectorAll('.lit')) el.classList.remove('lit')
+}
+
+const focusNode = (id) => {
+  clearFocus()
+  world.classList.add('focusing')
+  document.getElementById(`n-${id}`)?.classList.add('lit')
+  for (const w of wireList) {
+    if (w.from === id || w.to === id) {
+      w.g.classList.add('lit')
+      w.card.classList.add('lit')
+      w.fromEl.classList.add('lit')
+      w.toEl.classList.add('lit')
+    }
+  }
+}
+
+const focusRel = (idx) => {
+  clearFocus()
+  world.classList.add('focusing')
+  const w = wireList[idx]
+  if (!w) return
+  w.g.classList.add('lit')
+  w.card.classList.add('lit')
+  w.fromEl.classList.add('lit')
+  w.toEl.classList.add('lit')
+}
+
+world.addEventListener('pointerover', (e) => {
+  const node = e.target.closest('.node')
+  if (node) {
+    focusNode(node.dataset.nodeId)
+    return
+  }
+  const rel = e.target.closest('.rel')
+  if (rel) {
+    focusRel(Number(rel.dataset.relIndex))
+    return
+  }
+  clearFocus()
+})
+world.addEventListener('pointerleave', clearFocus)
+
+const fsBtn = document.getElementById('btn-fullscreen')
+if (document.fullscreenEnabled) {
+  fsBtn.hidden = false
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
+    requestAnimationFrame(fit)
+  })
+}
+
+const centre = () => [board.clientWidth / 2, board.clientHeight / 2]
+const actions = {
+  in: () => zoomAt(view.k * 1.2, ...centre()),
+  out: () => zoomAt(view.k / 1.2, ...centre()),
+  fit,
+  reset: () => {
+    for (const el of world.querySelectorAll('[data-drag]')) setOffset(el, 0, 0)
+    drawWires()
+    fit()
+  },
+  fullscreen: () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else root.requestFullscreen?.()
+  },
+}
+document.querySelector('.toolbar').addEventListener('click', (e) => {
+  const act = e.target.closest('button')?.dataset.act
+  if (act) actions[act]?.()
+})
+
+let lastW = 0
+const syncHeight = () => {
+  const w = canvasWrap.clientWidth
+  if (!w || w === lastW) return
+  lastW = w
+  const h = w > 860 ? Math.max(480, Math.min(720, Math.round(w * 0.56))) : Math.max(420, Math.min(540, Math.round(w * 0.68)))
+  canvasWrap.style.height = `${h}px`
+  fit()
+  drawWires()
+}
+new ResizeObserver(syncHeight).observe(canvasWrap)
+syncHeight()
+}
+</script>

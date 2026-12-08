@@ -671,16 +671,17 @@ An `:::html` block can contain any HTML. It can have its own styles and scripts 
 
 Use these tokens rather than raw values so that the block looks like the rest of the page:
 
-| Group    | Tokens                                                                                 |
-| -------- | -------------------------------------------------------------------------------------- |
-| Text     | `--text`, `--text-2`, `--text-label`                                                   |
-| Surfaces | `--surface-reading`, `--surface-raised`, `--surface-soft`, `--surface-muted`, `--tint` |
-| Accents  | `--accent`, `--accent-strong`, `--accent-pale`, `--warning-bg`, `--warning-ink`        |
-| States   | `--state-done`, `--state-doing`, `--state-todo`                                        |
-| Lines    | `--line`, `--line-soft`, `--line-strong`                                               |
-| Fonts    | `--font-body`, `--font-ui`, `--font-mono`, `--fs-ui`, `--fs-sm`, `--fs-md`, `--lh-ui`  |
-| Spacing  | `--space-xs` to `--space-9xl`                                                          |
-| Corners  | `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`                                     |
+| Group    | Tokens                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text     | `--text`, `--text-2`, `--text-label`                                                                                                                                                                                                                                                                                                                                                                     |
+| Surfaces | `--surface-reading`, `--surface-raised`, `--surface-soft`, `--surface-muted`, `--tint`                                                                                                                                                                                                                                                                                                                   |
+| Accents  | `--accent`, `--accent-strong`, `--accent-pale`, `--warning-bg`, `--warning-ink`                                                                                                                                                                                                                                                                                                                          |
+| States   | `--state-done`, `--state-doing`, `--state-todo`                                                                                                                                                                                                                                                                                                                                                          |
+| Lines    | `--line`, `--line-soft`, `--line-strong`                                                                                                                                                                                                                                                                                                                                                                 |
+| Fonts    | `--font-body`, `--font-ui`, `--font-mono`, `--fs-ui`, `--fs-sm`, `--fs-md`, `--lh-ui`                                                                                                                                                                                                                                                                                                                    |
+| Spacing  | `--space-xs` to `--space-9xl`                                                                                                                                                                                                                                                                                                                                                                            |
+| Corners  | `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`                                                                                                                                                                                                                                                                                                                                                       |
+| Diagrams | `--diagram-canvas-bg`, `--diagram-canvas-grid`, `--diagram-canvas-grid-major`, `--diagram-header-bg`, `--diagram-wire`, `--diagram-boundary-bg`, `--diagram-boundary-line`, `--diagram-system-*`, `--diagram-container-*`, `--diagram-store-*`, `--diagram-actor-*`, `--diagram-external-*`, `--diagram-command-*`, `--diagram-query-*`, `--diagram-event-*`, `--diagram-context-*`, `--diagram-error-*` |
 
 The frame sets the text's font and colour from the same tokens.
 
@@ -718,9 +719,24 @@ moved 2 images from 1 page to images/
 images/retry-limit-1.png  182044 bytes from pages/1.1-retry-limit.md
 ```
 
-## Sequence diagrams
+## Diagrams
 
-Look in [examples/sequence-diagrams.html](examples/sequence-diagrams.html) for examples of how to draw a sequence diagram. Copy the file into the `custom/` folder of the scratch pad, edit its data, and include it via `:::html file=custom/<name>.html`.
+Use one of the templates in `examples/` instead of writing diagram coordinates from scratch. Copy the template into the `custom/` folder of the scratch pad, edit its data object, and include it on a page with `:::html file=custom/<name>.html`.
+
+| Template                                                          | When to use it                                                          | Key data fields                                                                                |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [c4-context-diagram.html](examples/c4-context-diagram.html)       | Actors, the system in the middle, and external systems around it        | `system`, `nodes` (`person`, `external`, `system`), `relations`                                |
+| [c4-container-diagram.html](examples/c4-container-diagram.html)   | Web apps, APIs, workers, databases, and queues inside a system boundary | `boundary`, `nodes` (`at: [col, row]`, `outside`, `badge`), `relations`                        |
+| [message-flow-diagram.html](examples/message-flow-diagram.html)   | Commands, queries, and events across bounded contexts with step notes   | `participants` (`context`, `actor`, `external`), `steps` (`command`, `query`, `event`, `note`) |
+| [process-flow-diagram.html](examples/process-flow-diagram.html)   | Multi-actor processes, swimlanes, decision branches, and retry loops    | `lanes` (optional), `nodes` (`start`, `step`, `decision`, `event`, `end`), `edges`             |
+| [state-machine-diagram.html](examples/state-machine-diagram.html) | Entity lifecycles, states, guards, and self-loops                       | `initial` (optional), `states` (`terminal`), `transitions` (`label`, `guard`, `bend`)          |
+| [sequence-diagrams.html](examples/sequence-diagrams.html)         | Synchronous call-and-reply lifelines for one focused flow               | `participants` (`[name, mark]`), `messages` (`[from, to, label, colour, dashed]`)              |
+
+### Customising canvas diagrams
+
+- **Canvas & full-size mode:** The C4, message flow, process, and state machine templates render on a hairline-grid pan-and-zoom canvas inside `FullSizeView`, so Nick can expand any diagram to fill the window. In `message-flow-diagram.html`, the step walkthrough sits below the canvas inline and docks alongside it automatically in full-size mode.
+- **Further edits:** You can customise the copied HTML, CSS, or script in `custom/<name>.html` directly (for example to add badges, extra layout rows, or custom overlays).
+- **Rules for `scratch-pad check` and sandboxed frames:** Keep all colours as `var(--...)` design tokens (raw hex, `rgb()`, or named colours in `<style>`, `style=""`, or SVG attributes fail `check`). Do not use `localStorage` (sandboxed frames have an opaque origin) or `vh` height units (size height from container width instead).
 
 ## Grammar and improvement notes
 
