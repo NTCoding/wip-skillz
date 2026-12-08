@@ -188,17 +188,19 @@ describe('respondToApiRequest for the pages', () => {
     })
   })
 
-  it('returns the progress tracker, the log of decisions and the improvements when they are asked for', () => {
+  it('returns the progress tracker, the log of decisions, the improvements and the glossary when they are asked for', () => {
     const home = homeWithExportJob()
 
     expect([
       jsonBody(get(home, `${padApi}/progress-tracker`)),
       jsonBody(get(home, `${padApi}/decision-log`)),
       jsonBody(get(home, `${padApi}/improvements`)),
+      jsonBody(get(home, `${padApi}/glossary`)),
     ]).toStrictEqual([
       { title: 'Export job', goal: undefined, tasks: [], waiting: undefined },
       { decisions: [] },
       { improvements: [], notes: [] },
+      { terms: [] },
     ])
   })
 

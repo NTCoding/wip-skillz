@@ -44,6 +44,6 @@ describe('the descriptions of the tasks', () => {
         subtasks: [],
       },
     ])
-    expect(pragma(folder, 'user_version')).toBe(13)
+    expect(pragma(folder, 'user_version')).toBe(14)
   })
 })

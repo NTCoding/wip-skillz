@@ -1,0 +1,98 @@
+.glossary-list__group + .glossary-list__group {
+  margin-top: var(--gap-h2);
+}
+
+.glossary-list__group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin: var(--space-0) var(--space-0) var(--space-xs);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--hairline) solid var(--line);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-heading);
+  letter-spacing: var(--ls-h2);
+}
+
+.glossary-list__group-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: var(--underline-offset-link);
+}
+
+.glossary-list__group-link:hover {
+  color: var(--glossary-ink);
+}
+
+.glossary-list__group-count {
+  margin-left: auto;
+  padding: var(--space-2xs) var(--space-md);
+  border-radius: var(--r-pill);
+  background: var(--highlight-glossary);
+  color: var(--glossary-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-sm);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--ls-none);
+}
+
+.glossary-list__entries {
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.glossary-list__entry {
+  padding: var(--space-5xl) var(--space-0) var(--space-6xl);
+}
+
+.glossary-list__entry + .glossary-list__entry {
+  border-top: var(--hairline) solid var(--line-soft);
+}
+
+.glossary-list__entry[data-active='true'] {
+  padding: var(--space-5xl) var(--space-3xl) var(--space-6xl);
+  border-left: var(--line-w-quote) solid var(--glossary-ink);
+  border-radius: var(--r-md);
+  background: var(--highlight-glossary);
+}
+
+.glossary-list__term {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin: var(--space-0);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-heading);
+  letter-spacing: var(--ls-h3);
+}
+
+.glossary-list__icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--glossary-ink);
+}
+
+.glossary-list__aliases {
+  margin: var(--space-xs) var(--space-0) var(--space-0);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+}
+
+.glossary-list__definition {
+  margin: var(--space-md) var(--space-0) var(--space-0);
+}
+
+.glossary-list__definition > * + * {
+  margin-top: var(--gap-block);
+}

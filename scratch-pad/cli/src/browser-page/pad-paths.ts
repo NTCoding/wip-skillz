@@ -3,6 +3,7 @@ export const indexFile = 'index.md'
 export const progressTrackerPath = 'progress-tracker'
 export const decisionLogPath = 'decisions'
 export const improvementsPath = 'improvements'
+export const glossaryPath = 'glossary'
 export const inboxOutboxPath = 'inbox-outbox'
 
 export function padPath(pad: string): string {
@@ -38,4 +39,9 @@ export function improvementsHref(pad: string, section?: string): string {
 
 export function improvementAnchor(number: number): string {
   return `improvement-${number}`
+}
+
+export function glossaryHref(pad: string, term?: string): string {
+  const path = `${padPath(pad)}${glossaryPath}`
+  return term === undefined ? path : `${path}#${encodeURIComponent(term)}`
 }

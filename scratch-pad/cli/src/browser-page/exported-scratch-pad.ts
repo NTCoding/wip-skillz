@@ -39,6 +39,7 @@ export function exportedScratchPad(json: string): ScratchPadReading {
     decisionLog: () => Promise.resolve(data.decisionLog),
     decisions: () => Promise.resolve(data.decisions),
     improvements: () => Promise.resolve(data.improvements),
+    glossary: () => Promise.resolve(data.glossary),
     outbox: () => Promise.resolve({ items: [] }),
     readMarks: () => Promise.resolve({ pages: [] }),
     threadsOfPad: () => Promise.resolve([]),

@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import {
   type DecisionLogEntry,
+  type Glossary,
   type Improvements,
   type NickInbox,
   type PadChange,
@@ -203,6 +204,28 @@ export const improvements: Improvements = {
   ],
 }
 
+export const glossary: Glossary = {
+  terms: [
+    {
+      slug: 'backoff-window',
+      term: 'Backoff window',
+      scope: undefined,
+      aliases: ['backoff windows'],
+      definition: 'The waiting period before [the first retry](first-retry.md).',
+      html: '<p>The waiting period before <a href="first-retry.md">the first retry</a>.</p>\n',
+      links: [
+        {
+          kind: 'page',
+          href: 'first-retry.md',
+          page: 'pages/first-retry.md',
+          headingId: undefined,
+        },
+      ],
+      time: '2026-11-20T21:20:00.000Z',
+    },
+  ],
+}
+
 export const indexInbox: NickInbox = {
   threads: [retryQuestion],
   decisions: [
@@ -316,6 +339,7 @@ export function fakeConnection(): FakeConnection {
     decisionLog: () => Promise.resolve(decisionLog),
     decisions: () => Promise.resolve(decisionsOfPad),
     improvements: () => Promise.resolve(improvements),
+    glossary: () => Promise.resolve(glossary),
     readMarks: () => Promise.resolve({ pages: [...readMarks] }),
     threadsOfPad: () =>
       Promise.resolve(
@@ -366,6 +390,7 @@ export const exportedPadJson = JSON.stringify(
     decisionLog,
     decisions: decisionsOfPad,
     improvements,
+    glossary,
   },
   (_key, value: unknown) => value ?? null,
 )

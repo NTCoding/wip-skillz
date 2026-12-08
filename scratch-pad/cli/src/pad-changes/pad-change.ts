@@ -7,6 +7,7 @@ export type PadChange =
   | { readonly kind: 'questionnaire'; readonly id: string }
   | { readonly kind: 'decision-log' }
   | { readonly kind: 'improvements' }
+  | { readonly kind: 'glossary' }
   | { readonly kind: 'outbox' }
   | { readonly kind: 'read-marks' }
   | { readonly kind: 'progress-tracker' }
@@ -55,6 +56,9 @@ const changesOfKind: Readonly<
   'improvement-logged': () => [{ kind: 'improvements' }],
   'improvement-edited': () => [{ kind: 'improvements' }],
   'improvement-deleted': () => [{ kind: 'improvements' }],
+  'glossary-term-added': () => [{ kind: 'glossary' }],
+  'glossary-term-edited': () => [{ kind: 'glossary' }],
+  'glossary-term-deleted': () => [{ kind: 'glossary' }],
   'item-queued': () => outboxChange,
   'queued-item-edited': () => outboxChange,
   'queued-item-removed': () => outboxChange,

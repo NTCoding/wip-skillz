@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   decisionLogLink,
+  glossaryLink,
   improvementLink,
   improvementsLink,
   itemLinks,
@@ -70,6 +71,11 @@ describe('the links of the views', () => {
 
   it('returns the address of the improvements without an anchor', () => {
     expect(improvementsLink(servedLinks)).toBe(`${exportJobAddress}improvements`)
+  })
+
+  it('returns the address of the glossary with or without a term anchor', () => {
+    expect(glossaryLink(servedLinks)).toBe(`${exportJobAddress}glossary`)
+    expect(glossaryLink(servedLinks, 'tax-number')).toBe(`${exportJobAddress}glossary#tax-number`)
   })
 })
 

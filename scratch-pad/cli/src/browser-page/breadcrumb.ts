@@ -24,6 +24,9 @@ export function breadcrumbOf(
   if (route.kind === 'improvements') {
     return { parents: [], current: 'Improvements' }
   }
+  if (route.kind === 'glossary') {
+    return { parents: [], current: 'Glossary' }
+  }
   if (route.kind === 'inbox-outbox') {
     return { parents: [], current: 'Inbox / Outbox' }
   }

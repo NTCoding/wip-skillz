@@ -52,7 +52,8 @@ function textPiecesOf(node: Node): TextPiece[] {
   if (
     !(node instanceof Element) ||
     tagsWithoutPageText.has(node.tagName) ||
-    node.hasAttribute('data-task-reference')
+    node.hasAttribute('data-task-reference') ||
+    node.getAttribute('role') === 'tooltip'
   ) {
     return []
   }

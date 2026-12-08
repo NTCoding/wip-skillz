@@ -424,6 +424,12 @@ The code for the search is in these files:
 | `text-highlights.tsx`         | Highlights the matches under the heading of the result that Nick has opened. It uses `Highlight` with `kind` set to `'search'`.                   |
 | `components/command-palette/` | Shows the search field and the results over the dimmed page. ↑ and ↓ move the selection. Escape or a click on the dimmed page closes the palette. |
 
+## How the glossary works
+
+The glossary stores terms, optional page scopes (`scope`, nullable for pad-wide terms), optional aliases, and Markdown definitions in `pad.db` (`glossary_terms` table) and serves them from `/glossary` (also included in `export.html`). Page-scoped entries use `<page-slug>--<term-slug>` as their slug so multiple scopes can define the same term independently. Glossary appears as the last item in the left navigation views list (`PadSidebar`) and groups entries into Pad-wide, page sections in sidebar order, and orphaned deleted-page scopes via `GlossaryList` (`components/glossary-list/`).
+
+When rendering a page, `glossary-scope.ts` (`scopedGlossaryTerms`) filters the glossary to the current page, its ancestor pages in `parentsOf` order, and pad-wide entries, ordered most-specific first so narrower scopes override broader definitions for the same phrase without leaking across sibling subtrees. `glossary-highlights.ts` scans eligible prose text nodes (skipping headings, links, code, warnings, and decision labels) for defined terms and aliases using longest-first, case-insensitive, Unicode word-boundary matching. `text-highlights.tsx` wraps each matched span in `GlossaryTerm` (`components/glossary-term/`), preserving any overlapping thread or search `Highlight` marks inside so comment anchors stay intact. Hovering or focusing `GlossaryTerm` displays the definition popover with its scope pill (`Pad-wide`, `This page`, or ancestor page title), and clicking expands and scrolls to the collapsible `Terms on this page` drawer (`PageGlossary`, wired by `page-glossary-section.tsx`) at the bottom of the page while keeping `/glossary#<slug>` on the anchor `href`.
+
 ## How the export uses the same page
 
 `scratch-pad export` writes one HTML file, which contains the same bundle that the server sends to the browser. It also contains the scratch pad's data in a `<script id="scratch-pad-export">` element. If that element is there, `start-browser-page.tsx` reads the element and starts the page in its read-only mode. The export differs from the page from the server in these 6 ways:

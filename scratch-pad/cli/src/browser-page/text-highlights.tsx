@@ -1,6 +1,15 @@
 import { type ReactNode } from 'react'
-import { type QueuedComment, type ThreadType } from './api-responses'
-import { Highlight } from './design-system/design-system'
+import {
+  type GlossaryTerm as GlossaryTermEntry,
+  type QueuedComment,
+  type ThreadType,
+} from './api-responses'
+import { GlossaryTerm, Highlight } from './design-system/design-system'
+import {
+  glossaryPreviewParagraphs,
+  glossarySpansIn,
+  type GlossarySpan,
+} from './glossary-highlights'
 import { headingTags } from './page-elements'
 import { queuedKey } from './queued-items'
 import { type BlockSelection } from './selected-block'
@@ -256,35 +265,96 @@ function pieceOf(node: Text, spans: readonly MarkedSpan[], start: number, end: n
   )
 }
 
-function piecesOf(node: Text, spans: readonly MarkedSpan[]): readonly ReactNode[] {
-  const cuts = [...new Set([node.length, ...spans.flatMap((span) => [span.start, span.end])])]
-    .filter((cut) => cut > 0)
-    .toSorted((first, second) => first - second)
+interface GlossaryHighlightContext {
+  readonly terms: readonly GlossaryTermEntry[]
+  readonly scopeLabelOf: (term: GlossaryTermEntry) => string
+  readonly glossaryHref: (slug: string) => string
+  readonly onSelect: (slug: string) => void
+}
+
+function renderPlainRange(
+  node: Text,
+  spans: readonly MarkedSpan[],
+  from: number,
+  to: number,
+): readonly ReactNode[] {
+  const cuts = [
+    ...new Set([
+      to,
+      ...spans.flatMap((span) => [span.start, span.end]).filter((cut) => cut > from && cut < to),
+    ]),
+  ].toSorted((first, second) => first - second)
   return cuts.reduce<{ readonly start: number; readonly pieces: readonly ReactNode[] }>(
     (done, end) => ({
       start: end,
       pieces: [...done.pieces, pieceOf(node, spans, done.start, end)],
     }),
-    { start: 0, pieces: [] },
+    { start: from, pieces: [] },
   ).pieces
+}
+
+function piecesOf(
+  node: Text,
+  spans: readonly MarkedSpan[],
+  glossarySpans: readonly GlossarySpan[],
+  glossary: GlossaryHighlightContext | undefined,
+): readonly ReactNode[] {
+  if (glossary === undefined || glossarySpans.length === 0) {
+    return renderPlainRange(node, spans, 0, node.length)
+  }
+  const done = glossarySpans.reduce<{
+    readonly cursor: number
+    readonly pieces: readonly ReactNode[]
+  }>(
+    (state, span) => {
+      const before =
+        span.start > state.cursor ? renderPlainRange(node, spans, state.cursor, span.start) : []
+      const termNode = (
+        <GlossaryTerm
+          key={`glossary-${span.start}`}
+          term={span.term.term}
+          scopeLabel={glossary.scopeLabelOf(span.term)}
+          paragraphs={glossaryPreviewParagraphs(span.term.html)}
+          href={glossary.glossaryHref(span.term.slug)}
+          onNavigate={() => glossary.onSelect(span.term.slug)}
+        >
+          {renderPlainRange(node, spans, span.start, span.end)}
+        </GlossaryTerm>
+      )
+      return {
+        cursor: span.end,
+        pieces: [...state.pieces, ...before, termNode],
+      }
+    },
+    { cursor: 0, pieces: [] },
+  )
+  return done.cursor < node.length
+    ? [...done.pieces, ...renderPlainRange(node, spans, done.cursor, node.length)]
+    : done.pieces
 }
 
 export function highlightedTexts(
   body: Element,
   highlights: readonly TextHighlight[],
   match?: SearchMatchOnPage,
+  glossary?: GlossaryHighlightContext,
 ): ReadonlyMap<Node, readonly ReactNode[]> {
   const spans = [
     ...highlights.flatMap((highlight) => markedSpans(body, highlight)),
     ...searchSpans(body, match),
   ]
-  const nodes = [...new Set(spans.map((span) => span.node))]
+  const glossarySpans = glossary === undefined ? [] : glossarySpansIn(body, glossary.terms)
+  const nodes = [
+    ...new Set([...spans.map((span) => span.node), ...glossarySpans.map((span) => span.node)]),
+  ]
   return new Map(
     nodes.map((node) => [
       node,
       piecesOf(
         node,
         spans.filter((span) => span.node === node),
+        glossarySpans.filter((span) => span.node === node),
+        glossary,
       ),
     ]),
   )

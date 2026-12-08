@@ -22,6 +22,7 @@ export const padTables = [
   'read_sections',
   'thread_reads',
   'questionnaire_answers',
+  'glossary_terms',
 ] as const
 
 function oneOf(column: string, values: readonly string[]): string {
@@ -426,8 +427,19 @@ INSERT INTO outbox
 DROP TABLE outbox_before_questionnaires;
 `
 
+const glossaryTermsTable = `
+CREATE TABLE IF NOT EXISTS glossary_terms (
+  slug TEXT PRIMARY KEY ${notEmpty('slug')},
+  term TEXT NOT NULL ${notEmpty('term')},
+  scope TEXT ${notEmpty('scope')},
+  aliases_json TEXT NOT NULL,
+  definition TEXT NOT NULL ${notEmpty('definition')},
+  time TEXT NOT NULL
+) STRICT;
+`
+
 export const padSchema: PadSchema = {
-  version: 13,
+  version: 14,
   firstTables: firstPadTables,
   migrations: [
     { version: 2, sql: improvementsTable },
@@ -442,6 +454,7 @@ export const padSchema: PadSchema = {
     { version: 11, sql: agentWaitTable },
     { version: 12, sql: threadReadsTable, fill: markEveryThreadRead },
     { version: 13, sql: questionnairesAndOutbox },
+    { version: 14, sql: glossaryTermsTable },
   ],
 }
 

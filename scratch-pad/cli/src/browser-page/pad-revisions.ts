@@ -12,6 +12,7 @@ interface PadRevisions {
   readonly progressTracker: number
   readonly decisionLog: number
   readonly improvements: number
+  readonly glossary: number
   readonly outbox: number
   readonly readMarks: number
 }
@@ -26,6 +27,7 @@ const firstRevisions: PadRevisions = {
   progressTracker: 0,
   decisionLog: 0,
   improvements: 0,
+  glossary: 0,
   outbox: 0,
   readMarks: 0,
 }
@@ -70,6 +72,8 @@ function revisedBy(revisions: PadRevisions, change: PadChange): PadRevisions {
       return { ...revisions, decisionLog: revisions.decisionLog + 1 }
     case 'improvements':
       return { ...revisions, improvements: revisions.improvements + 1 }
+    case 'glossary':
+      return { ...revisions, glossary: revisions.glossary + 1 }
     case 'outbox':
       return { ...revisions, outbox: revisions.outbox + 1 }
     case 'read-marks':
@@ -88,6 +92,7 @@ function revisedAfterReconnect(revisions: PadRevisions): PadRevisions {
     progressTracker: revisions.progressTracker + 1,
     decisionLog: revisions.decisionLog + 1,
     improvements: revisions.improvements + 1,
+    glossary: revisions.glossary + 1,
     outbox: revisions.outbox + 1,
     readMarks: revisions.readMarks + 1,
   }

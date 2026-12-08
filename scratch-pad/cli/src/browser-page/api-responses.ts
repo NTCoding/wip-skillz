@@ -187,6 +187,21 @@ export const improvementsResponse = z.object({
   notes: z.array(improvementNote),
 })
 
+const glossaryTerm = z.object({
+  slug: z.string(),
+  term: z.string(),
+  scope: optionalText,
+  aliases: z.array(z.string()),
+  definition: z.string(),
+  html: z.string(),
+  links: z.array(pageLink),
+  time: z.string(),
+})
+
+export const glossaryResponse = z.object({
+  terms: z.array(glossaryTerm),
+})
+
 const threadType = z.enum(['comment', 'grammar', 'improvement'])
 
 const anchor = z.object({
@@ -370,6 +385,7 @@ export const exportedPadData = z.object({
   decisionLog: z.array(decisionLogEntry),
   decisions: decisionsResponse,
   improvements: improvementsResponse,
+  glossary: glossaryResponse,
 })
 
 export const padChange = z.discriminatedUnion('kind', [
@@ -379,6 +395,7 @@ export const padChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('questionnaire'), id: z.string() }),
   z.object({ kind: z.literal('decision-log') }),
   z.object({ kind: z.literal('improvements') }),
+  z.object({ kind: z.literal('glossary') }),
   z.object({ kind: z.literal('outbox') }),
   z.object({ kind: z.literal('read-marks') }),
   z.object({ kind: z.literal('progress-tracker') }),
@@ -392,6 +409,8 @@ export type DecisionLogEntry = z.infer<typeof decisionLogEntry>
 export type DecisionReview = z.infer<typeof decisionReview>
 export type DecisionsOfPad = z.infer<typeof decisionsResponse>
 export type Improvements = z.infer<typeof improvementsResponse>
+export type GlossaryTerm = z.infer<typeof glossaryTerm>
+export type Glossary = z.infer<typeof glossaryResponse>
 export type PadChange = z.infer<typeof padChange>
 export type Answer = z.infer<typeof answer>
 export type ThreadType = z.infer<typeof threadType>

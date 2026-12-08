@@ -34,7 +34,7 @@ System-prompt expectations map to the scratch pad too:
 
 ### Link to everything that you mention in the chat
 
-Nick opens pages from chat via links, so write every mentioned page, heading, decision, questionnaire, thread, task, progress tracker, decision log, or improvement as a Markdown link copied from tool output (see [The links](reference.md#the-links)). If the server isn't running, run `scratch-pad start --pad <folder>` first and read links from non-mutating commands (`status`, `show`, `pages`, `outline`, `tasks`). Never re-run `decide`, `improve`, `reply`, or `done` just to get a link.
+Nick opens pages from chat via links, so write every mentioned page, heading, decision, questionnaire, thread, task, progress tracker, decision log, improvement, or glossary term as a Markdown link copied from tool output (see [The links](reference.md#the-links)). If the server isn't running, run `scratch-pad start --pad <folder>` first and read links from non-mutating commands (`status`, `show`, `pages`, `outline`, `tasks`, `glossary`). Never re-run `decide`, `improve`, `reply`, or `done` just to get a link.
 
 ### Start and work the scratch pad
 
@@ -75,4 +75,5 @@ Read the relevant section of [reference.md](reference.md) before using a feature
 - **Custom HTML & sequence diagrams:** Embed sandboxed visualisations or custom files with `:::html` and design tokens. See [The html block](reference.md#the-html-block) and [Sequence diagrams](reference.md#sequence-diagrams).
 - **Screenshots:** Add image files or extract inline base64 images via `image add` / `image extract`. See [Screenshots](reference.md#screenshots).
 - **Decisions log & improvements:** Record chat decisions (`decide`) and log/edit tool or harness improvements (`improve`). See [Decisions and improvements](reference.md#decisions-and-improvements).
+- **Glossary:** When you are writing and mention terms that the reader might not understand, add them to the glossary: either the scratchpad-wide or page-scoped glossary. See [The glossary](reference.md#the-glossary).
 - **Sharing & standalone export:** Export a self-contained read-only `export.html` with `export`. See [The export](reference.md#the-export).

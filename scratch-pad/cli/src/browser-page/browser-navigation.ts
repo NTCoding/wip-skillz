@@ -45,7 +45,11 @@ export function scrollTargetOf(
   // Whether the improvements or the progress tracker are read, which a link can point into
   viewRead: boolean,
 ): string | undefined {
-  if (route.kind === 'improvements' || route.kind === 'progress-tracker') {
+  if (
+    route.kind === 'improvements' ||
+    route.kind === 'progress-tracker' ||
+    route.kind === 'glossary'
+  ) {
     if (!viewRead) {
       return undefined
     }

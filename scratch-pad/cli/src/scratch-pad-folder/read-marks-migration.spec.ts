@@ -45,6 +45,6 @@ describe('the read marks of a scratch pad', () => {
       ['pages/index.md', 'retry-policy'],
       ['pages/retry-limit.md', 'the-default'],
     ])
-    expect(pragma(folder, 'user_version')).toBe(13)
+    expect(pragma(folder, 'user_version')).toBe(14)
   })
 })

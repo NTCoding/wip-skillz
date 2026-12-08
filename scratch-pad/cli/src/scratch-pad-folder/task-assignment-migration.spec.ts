@@ -72,7 +72,7 @@ describe('the assignments of the tasks', () => {
         ],
       },
     ])
-    expect(userVersion(folder)).toBe(13)
+    expect(userVersion(folder)).toBe(14)
   })
 
   it('saves the assignment of a subtask of version 6 after pad.db is migrated', () => {

@@ -900,6 +900,43 @@ Complete [Export requirements](export-requirements.md) before the retry window c
       demo.agent('page', '2-retry-limit.md', 'access-review.md', '--type=questionnaire')
     },
   },
+  {
+    feature:
+      'A scoped hybrid glossary: pad-wide terms (CSV) and page-scoped terms (--page invoice-template.md for Tax number, --page retry-limit.md for Timeout inherited across retry subpages) are highlighted inline with a leading book icon, show their scope on hover, expand the collapsible Terms on this page drawer on click, and appear grouped by scope on the Glossary page in the left navigation.',
+    add: async (demo) => {
+      demo.agent(
+        'glossary',
+        'add',
+        'CSV',
+        '--definition',
+        'Comma-separated values file written once per shop every night.',
+      )
+      demo.agent(
+        'glossary',
+        'add',
+        'Tax number',
+        '--page',
+        'invoice-template.md',
+        '--aliases',
+        'tax numbers',
+        {
+          input:
+            'The VAT registration identifier printed at the top right of an invoice. See [Tax number](invoice-template.md#tax-number) for guest handling.',
+        },
+      )
+      demo.agent(
+        'glossary',
+        'add',
+        'Timeout',
+        '--page',
+        'retry-limit.md',
+        '--aliases',
+        'timeouts',
+        '--definition',
+        'When a shop storage connection closes after 20 seconds without answering.',
+      )
+    },
+  },
 ]
 
 // Adds every example of `featureExamples` to the scratch pad `pad` while its server is running at

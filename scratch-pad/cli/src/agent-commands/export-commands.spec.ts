@@ -11,6 +11,7 @@ import {
 import { type ScratchPadFolder } from '../scratch-pad-folder/scratch-pad-folder'
 import { commentAndGrammarNoteAndDecision } from './agent-commands-fixtures'
 import { ExportNotWrittenError, exportScratchPad } from './export-commands'
+import { addGlossaryTerm } from './glossary-commands'
 import { addTaskToTracker, describeTaskInTracker } from './progress-tracker-commands'
 import { unservedLinks } from '../item-links/item-links-fixtures'
 
@@ -62,14 +63,16 @@ describe('exportScratchPad', () => {
     expect(data.decisionLog.map((entry) => entry.source)).toStrictEqual(['page'])
   })
 
-  it('writes the improvements in the data that the browser page reads when the scratch pad is exported', () => {
+  it('writes the improvements and glossary in the data that the browser page reads when the scratch pad is exported', () => {
     const folder = scratchPadWithTwoPages()
+    addGlossaryTerm(folder, 'CSV', 'Comma-separated values.', [], unservedLinks)
     exportScratchPad(folder, { out: undefined, bundle })
     const data = exportedPadData.parse(
       exportedData(readFileSync(join(folder.path, 'export.html'), 'utf8')),
     )
 
     expect(data.improvements.notes.map((note) => note.id)).toStrictEqual(['g-1'])
+    expect(data.glossary.terms.map((entry) => entry.slug)).toStrictEqual(['csv'])
   })
 
   it('writes the HTML of the description of each task in the data of the export', () => {

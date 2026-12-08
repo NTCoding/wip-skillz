@@ -6,6 +6,7 @@ import {
   exportedPadJson,
   exportPad,
   fakeNarrowWindow,
+  glossary,
   improvements,
   invoiceTemplatePage,
   progressTracker,
@@ -51,8 +52,9 @@ describe('exportedScratchPad', () => {
     expect(await exported.decisionLog()).toStrictEqual(decisionLog)
   })
 
-  it('returns the improvements from the data of the export', async () => {
+  it('returns the improvements and glossary from the data of the export', async () => {
     expect(await exported.improvements()).toStrictEqual(improvements)
+    expect(await exported.glossary()).toStrictEqual(glossary)
   })
 
   it('returns an empty Inbox and doesn’t return any threads when the page doesn’t have any', async () => {
@@ -210,6 +212,7 @@ describe('ScratchPadApp in an export', () => {
     expect(screen.getByRole('link', { name: 'Improvements' }).getAttribute('href')).toBe(
       '#/improvements',
     )
+    expect(screen.getByRole('link', { name: 'Glossary' }).getAttribute('href')).toBe('#/glossary')
   })
 
   it('shows the description of a task below the list of tasks in the export', async () => {
