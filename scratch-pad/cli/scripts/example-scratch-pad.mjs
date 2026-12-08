@@ -306,6 +306,23 @@ The screen names the shop and the invoice that the job couldn't read.
     },
   },
   {
+    feature:
+      'A comment with a screenshot that Nick added. Nick adds an image with the picture button under a comment or a reply box, by dropping a file on the box or by pasting a screenshot. The agent reads the file in the images folder',
+    // The example sends the screenshot to the same route as the browser does, so the example also
+    // checks that the server saves the file.
+    add: async (demo) => {
+      const { reference } = await demo.post('images', {
+        contentType: 'image/png',
+        base64: failureScreen,
+      })
+      await demo.comment('comment', '2-retry-limit.md', {
+        selectedText:
+          'A failure is a timeout of the storage of the shop or an error of the network.',
+        message: `The shop of this screen has invoices, so this is a failure.\n\n![the failure screen](${reference})`,
+      })
+    },
+  },
+  {
     feature: 'A text block that shows Markdown in a box',
     add: (demo) =>
       demo.changePage(

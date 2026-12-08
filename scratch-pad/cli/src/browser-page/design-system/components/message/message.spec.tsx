@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { ImageUploadsProvider, imageAddressOf } from '../../image-uploads-context'
 import { NavigationProvider } from '../../navigation-context'
 import { Message } from './message'
 
@@ -114,6 +115,62 @@ describe('Message', () => {
     it('shows every other Markdown character as it was written', () => {
       shown('Is **5** retries `enough`?\nYes_ no_')
       expect(screen.getByText(/retries/).textContent).toBe('Is **5** retries `enough`?\nYes_ no_')
+    })
+  })
+
+  describe('images in the text', () => {
+    const uploads = {
+      upload: () => Promise.resolve('images/failure.png'),
+      addressOf: (reference: string) => imageAddressOf('export-job', reference),
+    }
+    const shown = (text: string, withUploads = true) =>
+      render(
+        <ImageUploadsProvider uploads={withUploads ? uploads : undefined}>
+          <Message
+            author="nick"
+            text={text}
+            time="2026-11-20T21:09:00.000Z"
+            shownTime="20 Nov, 21:09"
+          />
+        </ImageUploadsProvider>,
+      )
+
+    it('shows an image of the scratch pad below the text of the message', () => {
+      const { container } = shown('The export fails here.\n\n![the failure](images/failure.png)')
+      expect(container.querySelector('.message__text')?.textContent).toBe(
+        'The export fails here.\n\n',
+      )
+      expect(
+        screen
+          .getByRole('button', { name: 'Open the failure at full size' })
+          .querySelector('img')
+          ?.getAttribute('src'),
+      ).toBe('/api/scratch-pads/export-job/images/failure.png')
+    })
+
+    it('shows a message that only has an image without an empty paragraph', () => {
+      const { container } = shown('![the failure](images/failure.png)')
+      expect(container.querySelector('.message__text')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Open the failure at full size' })).toBeDefined()
+    })
+
+    it('shows every image of the message', () => {
+      shown('![first](images/a.png) and ![second](images/b.png)')
+      expect(
+        screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+      ).toStrictEqual(['Open first at full size', 'Open second at full size'])
+    })
+
+    it('shows the reference as it was written when it isn’t a file in the images folder', () => {
+      const { container } = shown('![tracker](https://example.com/tracker.png)')
+      expect(container.textContent).toContain('![tracker](https://example.com/tracker.png)')
+      expect(screen.queryByRole('img')).toBeNull()
+    })
+
+    it('shows the reference as it was written when there isn’t a server, like in an export', () => {
+      const { container } = shown('![the failure](images/failure.png)', false)
+      expect(container.textContent).toContain('![the failure](images/failure.png)')
+      expect(container.querySelector('img')).toBeNull()
     })
   })
 })

@@ -40,6 +40,7 @@ import {
   UnknownScratchPadError,
 } from '../scratch-pads-home/scratch-pads-home'
 import { imageFileOf, imageReference, UnknownImageError } from '../pad-images/pad-images'
+import { saveUploadedImage } from '../pad-images/uploaded-image'
 import { type Thread } from '../threads/thread'
 import { browserPageHtml, homePageHtml } from './browser-page'
 import {
@@ -53,6 +54,7 @@ import { toolBuild } from './tool-build'
 import {
   answerRequestFrom,
   commentRequestFrom,
+  imageUploadFrom,
   improvementEditFrom,
   questionnaireRequestFrom,
   RequestBody,
@@ -187,6 +189,12 @@ const routes: readonly Route[] = [
   padRoute('GET', '/read-marks', (folder) => json(readMarksOf(folder))),
   padRoute('GET', '/threads', (folder) => json({ threads: threadsOfPad(folder) })),
   padRoute('GET', '/changes', (folder) => ({ kind: 'changes', folder })),
+  // Nick adds an image to a comment. The server saves it in the images folder and answers with the
+  // reference that the comment shows it with.
+  padRoute('POST', '/images', (folder, request) => {
+    const { contentType, base64 } = imageUploadFrom(bodyOf(request))
+    return json({ reference: saveUploadedImage(folder, contentType, base64) }, 201)
+  }),
   padRoute('POST', '/threads', (folder, request) =>
     json(threadBody(folder, nickComments(folder, commentRequestFrom(bodyOf(request)))), 201),
   ),

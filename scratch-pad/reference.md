@@ -725,6 +725,18 @@ moved 2 images from 1 page to images/
 images/retry-limit-1.png  182044 bytes from pages/1.1-retry-limit.md
 ```
 
+### A screenshot that Nick adds to a comment
+
+Nick can add an image to a comment or to a reply, by choosing a file, by dropping a file on the box or by pasting a screenshot. The server saves the image in the `images` folder of the scratch pad, like `images/comment-4f2a9c1b.png`, and the message of Nick ends with a line that shows it:
+
+```text
+Nick: The shop of this screen has invoices, so this is a failure.
+
+    ![the failure screen](images/comment-4f2a9c1b.png)
+```
+
+When a message has such a line, read the file with your own tools before you reply, because the screenshot is often the point of the comment. The file is in the `images` folder of the scratch pad, like `~/scratchpads/<pad>/images/comment-4f2a9c1b.png`. You can show the same file on a page with the same reference, and an image in a reply of yours is shown to Nick below your text.
+
 ## Diagrams
 
 Use one of the templates in `examples/` instead of writing diagram coordinates from scratch. Copy the template into the `custom/` folder of the scratch pad, edit its data object, and include it on a page with `:::html file=custom/<name>.html`.

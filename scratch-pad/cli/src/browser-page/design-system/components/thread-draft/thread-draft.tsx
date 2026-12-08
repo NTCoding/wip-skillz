@@ -42,6 +42,7 @@ export function ThreadDraft(props: ThreadDraftProps) {
         }
         onCancel={onCancel}
         focusOnMount
+        images
       />
     </MarginCard>
   )

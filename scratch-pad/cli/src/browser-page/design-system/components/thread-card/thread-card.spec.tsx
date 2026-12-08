@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ImageUploadsProvider } from '../../image-uploads-context'
 import { type ThreadQuote } from '../selected-text-quote/selected-text-quote'
 import { ThreadCard, type ThreadMessage, type ThreadState } from './thread-card'
 
@@ -278,5 +279,30 @@ describe('ThreadCard', () => {
     const view = await openFullSize()
     expect(view.getAttribute('aria-label')).toBe('Thread')
     expect(within(view).queryByRole('blockquote')).toBeNull()
+  })
+
+  it('lets Nick add an image to a reply and shows the image of a message, when the page can save images', () => {
+    render(
+      <ImageUploadsProvider
+        uploads={{
+          upload: () => Promise.resolve('images/a.png'),
+          addressOf: (reference) => `/shots/${reference}`,
+        }}
+      >
+        <ThreadCard
+          id="c-1"
+          kind="comment"
+          messages={[{ ...question, text: 'It fails.\n\n![the failure](images/a.png)' }]}
+          state="waits-for-nick"
+          outcome={undefined}
+          textChanged={false}
+          active={false}
+          onActivate={() => undefined}
+          onReply={() => Promise.resolve()}
+        />
+      </ImageUploadsProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Add an image' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Open the failure at full size' })).toBeDefined()
   })
 })

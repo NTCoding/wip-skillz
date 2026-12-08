@@ -285,6 +285,7 @@ const fakeActions = {
       messages: [{ author: 'nick', text: thread.message, time: '2026-11-20T21:20:00.000Z' }],
     }),
   startTaskThread: fakeStartTaskThread,
+  uploadImage: () => Promise.resolve('images/comment-1a2b3c4d.png'),
   replyToThread: (id: string, message: string) =>
     Promise.resolve<Thread>({
       ...retryQuestion,

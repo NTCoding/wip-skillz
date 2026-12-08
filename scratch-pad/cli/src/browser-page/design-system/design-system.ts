@@ -32,6 +32,7 @@ export { Highlight } from './components/highlight/highlight'
 export { HtmlBlock, type HtmlBlockFrameSource } from './components/html-block/html-block'
 export { Icon } from './components/icon/icon'
 export { IconButton } from './components/icon-button/icon-button'
+export { ImageAttachment } from './components/image-attachment/image-attachment'
 export { ImageBlock } from './components/image-block/image-block'
 export {
   ImprovementForm,
@@ -123,3 +124,4 @@ export { TopBarPanel, type TopBarPanelHandle } from './components/top-bar-panel/
 export { GalleryPanel } from './gallery/gallery-panel'
 export { type Navigate } from './navigation-click'
 export { NavigationProvider } from './navigation-context'
+export { ImageUploadsProvider, imageAddressOf, type ImageUploads } from './image-uploads-context'
