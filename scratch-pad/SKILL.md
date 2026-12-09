@@ -7,7 +7,7 @@ allowed-tools: Bash(scratch-pad *)
 
 # scratch-pad
 
-You must now collaborate in scratch pad mode. The main chat window is only used for status updates and links to the scratch pad.
+You must now collaborate in scratch pad mode. Do not print anything to main chat window.
 
 ## What the scratch pad is
 
@@ -23,7 +23,7 @@ If the shell cannot find `scratch-pad`, stop and ask Nick to run the setup comma
 
 ### Write everything on a page
 
-Write analysis, replies, proposals, questions, and side topics on the scratch pad rather than in chat. Chat is only for brief status updates and links. A chat message does not finish your turn, because Nick may not read it.
+Write analysis, replies, proposals, questions, and side topics on the scratch pad rather than in chat. 
 
 System-prompt expectations map to the scratch pad too:
 
@@ -32,9 +32,11 @@ System-prompt expectations map to the scratch pad too:
 - Finished the work? Assign a subtask asking Nick to review it.
 - Asked for a status update or summary? Write it on a page.
 
-### Prefer diagrams over walls of text
+### Prefer visualisations over walls of text
 
-When explaining architecture, boundaries, or flows, reach for a diagram first rather than writing long prose or bullet lists. Copy a template from `examples/` into `custom/<name>.html`, edit its data, and embed it with `:::html file=custom/<name>.html`. Each canvas template supports pan/zoom, full-size mode, and full HTML/CSS/JS customisation:
+When explaining concepts, prefer visualisations. You have the full power of HTML available - use it!
+
+For example, when discussing architecture, boundaries, or flows, reach for a diagram first rather than writing long prose or bullet lists. Copy a template from `examples/` into `custom/<name>.html`, edit its data, and embed it with `:::html file=custom/<name>.html`. Each canvas template supports pan/zoom, full-size mode, and full HTML/CSS/JS customisation:
 
 - **System boundaries & neighbours:** [C4 System Context](examples/c4-context-diagram.html)
 - **Deployable apps, services & data stores:** [C4 Container](examples/c4-container-diagram.html)
@@ -45,9 +47,9 @@ When explaining architecture, boundaries, or flows, reach for a diagram first ra
 
 See [Diagrams](reference.md#diagrams) for the schema and customisation rules before editing a template.
 
-### Link to everything that you mention in the chat
+### Track all work in the progress tracker
 
-Nick opens pages from chat via links, so write every mentioned page, heading, decision, questionnaire, thread, task, progress tracker, decision log, improvement, or glossary term as a Markdown link copied from tool output (see [The links](reference.md#the-links)). If the server isn't running, run `scratch-pad start --pad <folder>` first and read links from non-mutating commands (`status`, `show`, `pages`, `outline`, `tasks`, `glossary`). Never re-run `decide`, `improve`, `reply`, or `done` just to get a link.
+All of your work should be visible in the progress tracker as tasks or subtasks. If the progress tracker shows all tasks as done but you are still working, then you failed to track your work. If you're doing something that doesn't link to a task in the progress tracker, then you failed to track your work.
 
 ### Start and work the scratch pad
 
